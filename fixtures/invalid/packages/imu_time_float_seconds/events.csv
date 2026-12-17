@@ -1,0 +1,4 @@
+t_mono_ns,event,detail
+5000200000000,preflight_passed,synthetic
+5000500000000,recording_start,
+5007500000000,recording_stop,

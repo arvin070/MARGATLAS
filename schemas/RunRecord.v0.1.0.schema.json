@@ -1,0 +1,131 @@
+{
+  "$id": "https://margatlas.local/schemas/RunRecord.v0.1.0.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Written as run.json by every processing run so it can be reproduced.",
+  "properties": {
+    "code_revision": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "git commit (+ '-dirty'); null outside a repository",
+      "title": "Code Revision"
+    },
+    "contract": {
+      "const": "margatlas.RunRecord",
+      "default": "margatlas.RunRecord",
+      "title": "Contract",
+      "type": "string"
+    },
+    "contract_version": {
+      "const": "0.1.0",
+      "default": "0.1.0",
+      "title": "Contract Version",
+      "type": "string"
+    },
+    "ended_utc": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Ended Utc"
+    },
+    "environment": {
+      "additionalProperties": {
+        "type": "string"
+      },
+      "title": "Environment",
+      "type": "object"
+    },
+    "inputs": {
+      "additionalProperties": {
+        "type": "string"
+      },
+      "description": "input path -> SHA-256",
+      "title": "Inputs",
+      "type": "object"
+    },
+    "module": {
+      "title": "Module",
+      "type": "string"
+    },
+    "module_version": {
+      "title": "Module Version",
+      "type": "string"
+    },
+    "outputs": {
+      "additionalProperties": {
+        "type": "string"
+      },
+      "title": "Outputs",
+      "type": "object"
+    },
+    "parameters": {
+      "additionalProperties": true,
+      "title": "Parameters",
+      "type": "object"
+    },
+    "parameters_sha256": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Parameters Sha256",
+      "type": "string"
+    },
+    "random_seed": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Random Seed"
+    },
+    "run_id": {
+      "description": "processing run id: 'run_' + 26 Crockford base32 chars",
+      "pattern": "^run_[0-9A-HJKMNP-TV-Z]{26}$",
+      "title": "Run Id",
+      "type": "string"
+    },
+    "started_utc": {
+      "format": "date-time",
+      "title": "Started Utc",
+      "type": "string"
+    },
+    "status": {
+      "enum": [
+        "running",
+        "succeeded",
+        "failed"
+      ],
+      "title": "Status",
+      "type": "string"
+    }
+  },
+  "required": [
+    "run_id",
+    "module",
+    "module_version",
+    "code_revision",
+    "parameters",
+    "parameters_sha256",
+    "inputs",
+    "environment",
+    "started_utc",
+    "status"
+  ],
+  "title": "RunRecord",
+  "type": "object"
+}

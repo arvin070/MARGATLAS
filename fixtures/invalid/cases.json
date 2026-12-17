@@ -1,0 +1,58 @@
+{
+  "duplicate_file_entry": {
+    "description": "same path listed twice",
+    "expected_error_code": "MANIFEST_INVALID"
+  },
+  "duplicate_survey_prefix_wrong": {
+    "description": "survey_id uses a non-survey prefix",
+    "expected_error_code": "MANIFEST_INVALID"
+  },
+  "gnss_latitude_out_of_range": {
+    "description": "lat_deg 100.2 (lon/lat confused or corrupt)",
+    "expected_error_code": "ROW_INVALID"
+  },
+  "gnss_time_backwards": {
+    "description": "two GNSS rows out of order",
+    "expected_error_code": "TIME_NOT_MONOTONIC"
+  },
+  "gyro_degrees_per_second": {
+    "description": "gyroscope sample in deg/s instead of rad/s",
+    "expected_error_code": "ROW_INVALID"
+  },
+  "hash_mismatch": {
+    "description": "gnss.csv modified after the manifest was written",
+    "expected_error_code": "FILE_HASH_MISMATCH"
+  },
+  "imu_time_float_seconds": {
+    "description": "t_mono_ns written as float seconds",
+    "expected_error_code": "ROW_INVALID"
+  },
+  "missing_stream_file": {
+    "description": "imu.csv listed but absent",
+    "expected_error_code": "FILE_MISSING"
+  },
+  "mock_gnss_claimed_recorded": {
+    "description": "synthetic data relabelled 'recorded' with mock fixes (must be rejected)",
+    "expected_error_code": "MOCK_LOCATION_IN_RECORDED"
+  },
+  "mount_height_centimetres": {
+    "description": "camera_height_m given in cm (110)",
+    "expected_error_code": "MANIFEST_INVALID"
+  },
+  "naive_utc_timestamp": {
+    "description": "capture.started_utc without timezone",
+    "expected_error_code": "MANIFEST_INVALID"
+  },
+  "no_recording_stop": {
+    "description": "complete session without recording_stop",
+    "expected_error_code": "RECORDING_WINDOW_INVALID"
+  },
+  "path_traversal": {
+    "description": "file path escapes the package with '..'",
+    "expected_error_code": "MANIFEST_INVALID"
+  },
+  "synthetic_unlabelled": {
+    "description": "data_status synthetic but no synthetic block",
+    "expected_error_code": "MANIFEST_INVALID"
+  }
+}

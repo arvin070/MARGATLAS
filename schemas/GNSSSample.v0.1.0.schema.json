@@ -1,0 +1,157 @@
+{
+  "$id": "https://margatlas.local/schemas/GNSSSample.v0.1.0.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "One android.location.Location fix. CSV row in gnss.csv (column order = field order).",
+  "properties": {
+    "alt_wgs84_m": {
+      "anyOf": [
+        {
+          "maximum": 9000,
+          "minimum": -500,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Alt Wgs84 M"
+    },
+    "bearing_acc_deg": {
+      "anyOf": [
+        {
+          "exclusiveMinimum": 0,
+          "maximum": 180,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Bearing Acc Deg"
+    },
+    "bearing_deg": {
+      "anyOf": [
+        {
+          "exclusiveMaximum": 360,
+          "minimum": 0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "clockwise from true north",
+      "title": "Bearing Deg"
+    },
+    "h_acc_m": {
+      "anyOf": [
+        {
+          "exclusiveMinimum": 0,
+          "maximum": 10000,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "68% horizontal radius",
+      "title": "H Acc M"
+    },
+    "is_mock": {
+      "description": "Location.isMock(); mock/emulator fixes are never field data",
+      "title": "Is Mock",
+      "type": "boolean"
+    },
+    "lat_deg": {
+      "maximum": 90,
+      "minimum": -90,
+      "title": "Lat Deg",
+      "type": "number"
+    },
+    "lon_deg": {
+      "maximum": 180,
+      "minimum": -180,
+      "title": "Lon Deg",
+      "type": "number"
+    },
+    "provider": {
+      "enum": [
+        "gps",
+        "fused",
+        "network",
+        "unknown"
+      ],
+      "title": "Provider",
+      "type": "string"
+    },
+    "speed_acc_mps": {
+      "anyOf": [
+        {
+          "exclusiveMinimum": 0,
+          "maximum": 90,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Speed Acc Mps"
+    },
+    "speed_mps": {
+      "anyOf": [
+        {
+          "maximum": 90,
+          "minimum": 0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Speed Mps"
+    },
+    "t_mono_ns": {
+      "description": "Location.getElapsedRealtimeNanos()",
+      "minimum": 0,
+      "title": "T Mono Ns",
+      "type": "integer"
+    },
+    "utc_time_ms": {
+      "description": "Location.getTime(), ms since Unix epoch (UTC); >= 2000-01-01",
+      "minimum": 946684800000,
+      "title": "Utc Time Ms",
+      "type": "integer"
+    },
+    "v_acc_m": {
+      "anyOf": [
+        {
+          "exclusiveMinimum": 0,
+          "maximum": 10000,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "V Acc M"
+    }
+  },
+  "required": [
+    "t_mono_ns",
+    "utc_time_ms",
+    "lat_deg",
+    "lon_deg",
+    "provider",
+    "is_mock"
+  ],
+  "title": "GNSSSample",
+  "type": "object"
+}

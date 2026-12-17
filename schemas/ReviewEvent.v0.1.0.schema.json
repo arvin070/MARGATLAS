@@ -1,0 +1,145 @@
+{
+  "$defs": {
+    "ReviewStatus": {
+      "enum": [
+        "unreviewed",
+        "confirmed",
+        "rejected",
+        "corrected",
+        "needs_more_evidence"
+      ],
+      "title": "ReviewStatus",
+      "type": "string"
+    }
+  },
+  "$id": "https://margatlas.local/schemas/ReviewEvent.v0.1.0.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Append-only engineer action on a record. Records are never edited in place: the review log is\nreplayed on top of the immutable inferred records.",
+  "properties": {
+    "action": {
+      "enum": [
+        "confirm",
+        "reject",
+        "correct",
+        "request_evidence",
+        "comment"
+      ],
+      "title": "Action",
+      "type": "string"
+    },
+    "comment": {
+      "anyOf": [
+        {
+          "maxLength": 4000,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Comment"
+    },
+    "contract": {
+      "const": "margatlas.ReviewEvent",
+      "default": "margatlas.ReviewEvent",
+      "title": "Contract",
+      "type": "string"
+    },
+    "contract_version": {
+      "const": "0.1.0",
+      "default": "0.1.0",
+      "title": "Contract Version",
+      "type": "string"
+    },
+    "corrections": {
+      "anyOf": [
+        {
+          "additionalProperties": true,
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Corrections"
+    },
+    "new_status": {
+      "$ref": "#/$defs/ReviewStatus"
+    },
+    "previous_status": {
+      "$ref": "#/$defs/ReviewStatus"
+    },
+    "review_event_id": {
+      "description": "review event id: 'rev_' + 26 Crockford base32 chars",
+      "pattern": "^rev_[0-9A-HJKMNP-TV-Z]{26}$",
+      "title": "Review Event Id",
+      "type": "string"
+    },
+    "reviewed_utc": {
+      "format": "date-time",
+      "title": "Reviewed Utc",
+      "type": "string"
+    },
+    "reviewer_id": {
+      "description": "pseudonymous reviewer code",
+      "maxLength": 64,
+      "minLength": 1,
+      "title": "Reviewer Id",
+      "type": "string"
+    },
+    "reviewer_role": {
+      "enum": [
+        "engineer",
+        "analyst"
+      ],
+      "title": "Reviewer Role",
+      "type": "string"
+    },
+    "supersedes_review_event_id": {
+      "anyOf": [
+        {
+          "description": "review event id: 'rev_' + 26 Crockford base32 chars",
+          "pattern": "^rev_[0-9A-HJKMNP-TV-Z]{26}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Supersedes Review Event Id"
+    },
+    "target_contract": {
+      "enum": [
+        "margatlas.HazardRecord",
+        "margatlas.AssetObservation",
+        "margatlas.VisualDetection",
+        "margatlas.WidthSample",
+        "margatlas.RoadSegment"
+      ],
+      "title": "Target Contract",
+      "type": "string"
+    },
+    "target_id": {
+      "pattern": "^(ast|cal|det|evd|hzd|pose|rev|rseg|run|svy|trk|vseg|wid)_[0-9A-HJKMNP-TV-Z]{26}$",
+      "title": "Target Id",
+      "type": "string"
+    }
+  },
+  "required": [
+    "review_event_id",
+    "target_id",
+    "target_contract",
+    "reviewer_id",
+    "reviewer_role",
+    "action",
+    "previous_status",
+    "new_status",
+    "reviewed_utc"
+  ],
+  "title": "ReviewEvent",
+  "type": "object"
+}

@@ -1,0 +1,221 @@
+{
+  "$defs": {
+    "CameraIntrinsics": {
+      "additionalProperties": false,
+      "properties": {
+        "cx_px": {
+          "minimum": 0,
+          "title": "Cx Px",
+          "type": "number"
+        },
+        "cy_px": {
+          "minimum": 0,
+          "title": "Cy Px",
+          "type": "number"
+        },
+        "distortion": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "number"
+              },
+              "maxItems": 5,
+              "minItems": 5,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Distortion"
+        },
+        "distortion_model": {
+          "default": "none",
+          "enum": [
+            "none",
+            "brown_conrady_k1k2p1p2k3"
+          ],
+          "title": "Distortion Model",
+          "type": "string"
+        },
+        "fx_px": {
+          "exclusiveMinimum": 0,
+          "title": "Fx Px",
+          "type": "number"
+        },
+        "fy_px": {
+          "exclusiveMinimum": 0,
+          "title": "Fy Px",
+          "type": "number"
+        },
+        "height_px": {
+          "exclusiveMinimum": 0,
+          "title": "Height Px",
+          "type": "integer"
+        },
+        "reprojection_rms_px": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Reprojection Rms Px"
+        },
+        "source": {
+          "enum": [
+            "checkerboard_calibration",
+            "camera2_lens_intrinsic_calibration",
+            "nominal_fov"
+          ],
+          "title": "Source",
+          "type": "string"
+        },
+        "width_px": {
+          "description": "image size these intrinsics apply to",
+          "exclusiveMinimum": 0,
+          "title": "Width Px",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "width_px",
+        "height_px",
+        "fx_px",
+        "fy_px",
+        "cx_px",
+        "cy_px",
+        "source"
+      ],
+      "title": "CameraIntrinsics",
+      "type": "object"
+    }
+  },
+  "$id": "https://margatlas.local/schemas/DeviceCalibration.v0.1.0.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Per device + camera + resolution calibration, referenced by ``calibration_id``.\n\nCamera frame: OpenCV convention (x right, y down, z forward along the optical axis).\nDevice/IMU frame: Android sensor frame (x right, y up, z out of screen, natural orientation).\n``R_device_from_camera`` rotates camera-frame vectors into the device frame (row-major 3x3).",
+  "properties": {
+    "R_device_from_camera": {
+      "anyOf": [
+        {
+          "maxItems": 9,
+          "minItems": 9,
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "type": "array"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "R Device From Camera"
+    },
+    "calibrated_utc": {
+      "format": "date-time",
+      "title": "Calibrated Utc",
+      "type": "string"
+    },
+    "calibration_id": {
+      "description": "device calibration id: 'cal_' + 26 Crockford base32 chars",
+      "pattern": "^cal_[0-9A-HJKMNP-TV-Z]{26}$",
+      "title": "Calibration Id",
+      "type": "string"
+    },
+    "camera_id": {
+      "title": "Camera Id",
+      "type": "string"
+    },
+    "contract": {
+      "const": "margatlas.DeviceCalibration",
+      "default": "margatlas.DeviceCalibration",
+      "title": "Contract",
+      "type": "string"
+    },
+    "contract_version": {
+      "const": "0.1.0",
+      "default": "0.1.0",
+      "title": "Contract Version",
+      "type": "string"
+    },
+    "device_manufacturer": {
+      "title": "Device Manufacturer",
+      "type": "string"
+    },
+    "device_model": {
+      "title": "Device Model",
+      "type": "string"
+    },
+    "imu_camera_time_offset_ns": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "t_camera = t_imu + offset; null when not estimated",
+      "title": "Imu Camera Time Offset Ns"
+    },
+    "intrinsics": {
+      "$ref": "#/$defs/CameraIntrinsics"
+    },
+    "method_notes": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Method Notes"
+    }
+  },
+  "required": [
+    "calibration_id",
+    "device_manufacturer",
+    "device_model",
+    "camera_id",
+    "intrinsics",
+    "calibrated_utc"
+  ],
+  "title": "DeviceCalibration",
+  "type": "object"
+}

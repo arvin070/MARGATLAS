@@ -1,0 +1,70 @@
+# MARGATLAS
+
+Low-cost smartphone road surveying and infrastructure hazard intelligence (Road Safety Hackathon 2027,
+Team Magnum Opus, Chennai Institute of Technology; also scoped against KKH-18).
+
+> **Status: M01 (repository + data contracts) only.** No capture app, trained model, backend or
+> dashboard exists yet. All data in this repository is **synthetic** and labelled as such.
+> See [docs/STATUS.md](docs/STATUS.md).
+
+## Repository layout
+
+| Path | Contents | Module |
+|---|---|---|
+| `processing/` | Python package `margatlas`: contracts, package validator, synthetic fixture generator, CLI | M01 (later M03–M07) |
+| `schemas/` | Portable JSON Schema (draft 2020-12) generated from the Pydantic contracts | M01 |
+| `fixtures/` | Tiny **synthetic** valid/invalid survey packages and JSONL record fixtures | M01 |
+| `tests/` | Cross-language contract tests (fixtures checked against exported JSON Schema) | M01 |
+| `scripts/` | Setup, quality gate, fixture regeneration | M01 |
+| `docs/` | Architecture, contracts, data exchange, environment, status, roadmap | M01 |
+| `mobile/` | Kotlin Android capture app | M02 (not started) |
+| `backend/` | FastAPI + PostGIS | later (not started) |
+| `frontend/` | React/TypeScript/MapLibre dashboard | later (not started) |
+
+## Setup (EndeavourOS / Arch Linux)
+
+```bash
+git clone <this repo> margatlas && cd margatlas
+scripts/setup_endeavouros.sh            # reports tools; add --install to pacman-install git/uv/ffmpeg
+```
+
+The script installs a uv-managed CPython 3.12 (the system Python 3.14 is not used: later ML/geo
+wheels target 3.12), runs `uv sync --locked` from `processing/uv.lock`, copies `.env.example` to
+`.env`, and runs the full quality gate.
+
+Manual equivalent:
+
+```bash
+cd processing
+uv python install 3.12
+uv sync --locked
+uv run pytest
+```
+
+## Everyday commands (run inside `processing/`)
+
+```bash
+uv run margatlas validate ../fixtures/synthetic/valid_minimal       # human-readable report
+uv run margatlas validate --json <package_dir>                       # machine-readable report
+uv run margatlas records ../fixtures/records/valid_records.jsonl     # validate JSONL contract records
+uv run margatlas synth /tmp/pkg --video                              # SYNTHETIC package (needs ffmpeg)
+uv run margatlas schemas export                                      # regenerate ../schemas
+uv run python ../scripts/make_fixtures.py                            # regenerate ../fixtures
+../scripts/check.sh                                                  # lint + format + drift + tests
+```
+
+Exit status is 0 when valid, 1 when invalid.
+
+## Ground rules (apply to every module)
+
+* Recorded, inferred, synthetic and human-verified data are kept apart (`data_status`) and never mixed.
+* SI units in field names; WGS84 `[lon, lat]`; UTM for metric work; monotonic `t_mono_ns` + UTC anchors.
+* Every inferred value keeps evidence, provenance, algorithm/model version, quality flags and uncertainty.
+  Unknown is `null` with a reason, never an invented number.
+* Raw survey data is never modified and never committed (`.gitignore` blocks `data/`, `surveys/`, `*.mp4`).
+* Data stays local by default. Engineers make the final engineering decisions (`ReviewEvent`).
+* Capture is mounted, hands-free, offline, started/stopped while stationary.
+
+Docs: [ARCHITECTURE](docs/ARCHITECTURE.md) · [CONTRACTS](docs/CONTRACTS.md) ·
+[DATA_EXCHANGE](docs/DATA_EXCHANGE.md) · [ENVIRONMENT](docs/ENVIRONMENT.md) ·
+[ROADMAP](docs/ROADMAP.md) · [STATUS](docs/STATUS.md)

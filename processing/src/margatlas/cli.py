@@ -1,0 +1,107 @@
+"""Command-line entry point: ``margatlas <command>``."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from pathlib import Path
+
+
+def _cmd_validate(a: argparse.Namespace) -> int:
+    from .package.validate import ValidationConfig, validate_package
+
+    rep = validate_package(a.package, ValidationConfig(probe_video=not a.no_video_probe))
+    d = rep.to_dict()
+    if a.report:
+        Path(a.report).write_text(json.dumps(d, indent=2, default=str) + "\n", encoding="utf-8")
+    if a.json:
+        print(json.dumps(d, indent=2, default=str))
+    else:
+        print(f"{'VALID' if rep.valid else 'INVALID'}: {rep.package_path} (survey {rep.survey_id}, {rep.data_status})")
+        for i in rep.issues:
+            loc = f" [{i.file}{':' + str(i.row) if i.row else ''}]" if i.file else ""
+            print(f"  {i.severity.upper():7} {i.code}{loc}: {i.message}")
+        for code, n in rep.suppressed_issue_counts.items():
+            print(f"  ... {n} more {code}")
+    return 0 if rep.valid else 1
+
+
+def _cmd_records(a: argparse.Namespace) -> int:
+    from .contracts.records import validate_jsonl
+
+    ok = True
+    known: set[str] = set()
+    for p in a.files:
+        rep = validate_jsonl(p, known)
+        ok &= rep.valid
+        print(f"{'VALID' if rep.valid else 'INVALID'}: {p} ({rep.records} records {rep.by_contract})")
+        for i in rep.issues:
+            print(f"  line {i.line} {i.code}: {i.message}")
+    return 0 if ok else 1
+
+
+def _cmd_schemas(a: argparse.Namespace) -> int:
+    from .contracts import CONTRACTS, export_schemas, json_schema, schema_filename
+
+    out = Path(a.out)
+    if a.check:
+        stale = []
+        for name in sorted(CONTRACTS):
+            p = out / schema_filename(name)
+            want = json.dumps(json_schema(name), indent=2, sort_keys=True) + "\n"
+            if not p.is_file() or p.read_text(encoding="utf-8") != want:
+                stale.append(p.name)
+        expected = {schema_filename(n) for n in CONTRACTS}
+        extra = sorted(p.name for p in out.glob("*.schema.json") if p.name not in expected)
+        if stale or extra:
+            print(f"schemas out of date: {stale} unexpected: {extra}; run 'margatlas schemas export'")
+            return 1
+        print(f"{len(CONTRACTS)} schemas up to date in {out}")
+        return 0
+    for p in export_schemas(out):
+        print(p)
+    return 0
+
+
+def _cmd_synth(a: argparse.Namespace) -> int:
+    from .package.synthetic import generate
+
+    p = generate(a.out, seed=a.seed, duration_s=a.duration, with_video=a.video)
+    print(f"SYNTHETIC package written to {p}")
+    return 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(prog="margatlas")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+
+    v = sub.add_parser("validate", help="validate a survey package directory")
+    v.add_argument("package")
+    v.add_argument("--json", action="store_true", help="print the full JSON report")
+    v.add_argument("--report", help="also write the JSON report to this path (outside the package)")
+    v.add_argument("--no-video-probe", action="store_true")
+    v.set_defaults(fn=_cmd_validate)
+
+    r = sub.add_parser("records", help="validate JSON Lines files of contract records")
+    r.add_argument("files", nargs="+")
+    r.set_defaults(fn=_cmd_records)
+
+    s = sub.add_parser("schemas", help="export or check JSON Schemas")
+    s.add_argument("action", choices=["export", "check"])
+    s.add_argument("--out", default=str(Path(__file__).resolve().parents[3] / "schemas"))
+    s.set_defaults(fn=lambda a: _cmd_schemas(argparse.Namespace(out=a.out, check=a.action == "check")))
+
+    y = sub.add_parser("synth", help="write a SYNTHETIC test package")
+    y.add_argument("out")
+    y.add_argument("--seed", type=int, default=7)
+    y.add_argument("--duration", type=float, default=40.0)
+    y.add_argument("--video", action="store_true")
+    y.set_defaults(fn=_cmd_synth)
+
+    a = ap.parse_args(argv)
+    return a.fn(a)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

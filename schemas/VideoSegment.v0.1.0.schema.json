@@ -1,0 +1,168 @@
+{
+  "$defs": {
+    "PtsMapping": {
+      "additionalProperties": false,
+      "description": "How encoded-video presentation timestamps map to the monotonic sensor clock.\n\nCameraX ``Recorder`` does not expose a per-encoded-frame sensor timestamp, so the phone records\ncamera HAL ``SENSOR_TIMESTAMP`` values (CaptureResult) as anchors and the ingest step estimates\n``t_mono_ns = t_mono_at_pts0_ns + pts_ns``. The uncertainty must be stated, not assumed zero.",
+      "properties": {
+        "method": {
+          "enum": [
+            "per_frame_sensor_timestamp",
+            "anchor_offset_estimate",
+            "recording_event_only",
+            "unknown"
+          ],
+          "title": "Method",
+          "type": "string"
+        },
+        "notes": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Notes"
+        },
+        "t_mono_at_pts0_ns": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "T Mono At Pts0 Ns"
+        },
+        "uncertainty_ns": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Uncertainty Ns"
+        }
+      },
+      "required": [
+        "method"
+      ],
+      "title": "PtsMapping",
+      "type": "object"
+    }
+  },
+  "$id": "https://margatlas.local/schemas/VideoSegment.v0.1.0.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "calibration_id": {
+      "anyOf": [
+        {
+          "description": "device calibration id: 'cal_' + 26 Crockford base32 chars",
+          "pattern": "^cal_[0-9A-HJKMNP-TV-Z]{26}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Calibration Id"
+    },
+    "camera_timestamps_path": {
+      "anyOf": [
+        {
+          "description": "package-relative POSIX path; no '..', no leading '/'",
+          "maxLength": 255,
+          "pattern": "^[A-Za-z0-9_\\-][A-Za-z0-9_.\\-]*(/[A-Za-z0-9_\\-][A-Za-z0-9_.\\-]*)*$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Camera Timestamps Path"
+    },
+    "codec": {
+      "title": "Codec",
+      "type": "string"
+    },
+    "height_px": {
+      "exclusiveMinimum": 0,
+      "title": "Height Px",
+      "type": "integer"
+    },
+    "nominal_fps": {
+      "exclusiveMinimum": 0,
+      "maximum": 240,
+      "title": "Nominal Fps",
+      "type": "number"
+    },
+    "pts_mapping": {
+      "$ref": "#/$defs/PtsMapping"
+    },
+    "rotation_deg": {
+      "default": 0,
+      "enum": [
+        0,
+        90,
+        180,
+        270
+      ],
+      "title": "Rotation Deg",
+      "type": "integer"
+    },
+    "segment_id": {
+      "description": "video segment id: 'vseg_' + 26 Crockford base32 chars",
+      "pattern": "^vseg_[0-9A-HJKMNP-TV-Z]{26}$",
+      "title": "Segment Id",
+      "type": "string"
+    },
+    "t_mono_end_ns": {
+      "minimum": 0,
+      "title": "T Mono End Ns",
+      "type": "integer"
+    },
+    "t_mono_start_ns": {
+      "description": "recording start event time (VideoRecordEvent.Start)",
+      "minimum": 0,
+      "title": "T Mono Start Ns",
+      "type": "integer"
+    },
+    "video_path": {
+      "description": "package-relative POSIX path; no '..', no leading '/'",
+      "maxLength": 255,
+      "pattern": "^[A-Za-z0-9_\\-][A-Za-z0-9_.\\-]*(/[A-Za-z0-9_\\-][A-Za-z0-9_.\\-]*)*$",
+      "title": "Video Path",
+      "type": "string"
+    },
+    "width_px": {
+      "exclusiveMinimum": 0,
+      "title": "Width Px",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "segment_id",
+    "video_path",
+    "codec",
+    "width_px",
+    "height_px",
+    "nominal_fps",
+    "t_mono_start_ns",
+    "t_mono_end_ns",
+    "pts_mapping"
+  ],
+  "title": "VideoSegment",
+  "type": "object"
+}

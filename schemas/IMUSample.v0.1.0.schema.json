@@ -1,0 +1,57 @@
+{
+  "$id": "https://margatlas.local/schemas/IMUSample.v0.1.0.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "One SensorEvent in the Android device frame. accelerometer in m/s^2, gyroscope in rad/s.",
+  "properties": {
+    "accuracy": {
+      "anyOf": [
+        {
+          "maximum": 3,
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Accuracy"
+    },
+    "sensor": {
+      "enum": [
+        "accelerometer",
+        "gyroscope"
+      ],
+      "title": "Sensor",
+      "type": "string"
+    },
+    "t_mono_ns": {
+      "description": "SensorEvent.timestamp (elapsedRealtimeNanos base)",
+      "minimum": 0,
+      "title": "T Mono Ns",
+      "type": "integer"
+    },
+    "x": {
+      "title": "X",
+      "type": "number"
+    },
+    "y": {
+      "title": "Y",
+      "type": "number"
+    },
+    "z": {
+      "title": "Z",
+      "type": "number"
+    }
+  },
+  "required": [
+    "t_mono_ns",
+    "sensor",
+    "x",
+    "y",
+    "z"
+  ],
+  "title": "IMUSample",
+  "type": "object"
+}

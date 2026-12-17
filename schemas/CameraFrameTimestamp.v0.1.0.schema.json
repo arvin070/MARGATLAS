@@ -1,0 +1,52 @@
+{
+  "$id": "https://margatlas.local/schemas/CameraFrameTimestamp.v0.1.0.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Camera HAL timing anchor (Camera2 CaptureResult via CameraX interop), not an encoded-frame PTS.",
+  "properties": {
+    "exposure_ns": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Exposure Ns"
+    },
+    "frame_number": {
+      "description": "CaptureResult.getFrameNumber()",
+      "minimum": 0,
+      "title": "Frame Number",
+      "type": "integer"
+    },
+    "rolling_shutter_skew_ns": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Rolling Shutter Skew Ns"
+    },
+    "t_sensor_ns": {
+      "description": "CaptureResult.SENSOR_TIMESTAMP (start of exposure)",
+      "minimum": 0,
+      "title": "T Sensor Ns",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "frame_number",
+    "t_sensor_ns"
+  ],
+  "title": "CameraFrameTimestamp",
+  "type": "object"
+}

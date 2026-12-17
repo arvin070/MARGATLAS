@@ -1,0 +1,20 @@
+# Lint + test gate. Runs on GitHub-hosted runners only (no paid/external services, no secrets,
+# no deployment). Nothing here uploads survey data.
+name: ci
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  processing:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.13.15"
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
+      - run: uv python install 3.12
+      - run: scripts/check.sh

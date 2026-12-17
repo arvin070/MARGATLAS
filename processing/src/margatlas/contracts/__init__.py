@@ -1,0 +1,91 @@
+"""Versioned data contracts shared by mobile capture, processing, backend and frontend.
+
+The Pydantic models are the source of truth; portable JSON Schema files in ``schemas/`` are generated
+from them (``margatlas schemas export``) and checked for drift in CI.
+"""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+from .capture import (
+    CameraFrameTimestamp,
+    DeviceCalibration,
+    FramePTS,
+    GNSSSample,
+    IMUSample,
+    SessionEvent,
+    SurveyManifest,
+    VideoSegment,
+)
+from .common import CONTRACT_VERSION, EvidenceReference, Provenance, Uncertainty
+from .derived import (
+    AssetObservation,
+    HazardRecord,
+    PoseEstimate,
+    ReviewEvent,
+    RoadSegment,
+    RunRecord,
+    VisualDetection,
+    WidthSample,
+)
+
+CONTRACTS = {
+    m.__name__: m
+    for m in (
+        SurveyManifest,
+        DeviceCalibration,
+        VideoSegment,
+        FramePTS,
+        CameraFrameTimestamp,
+        GNSSSample,
+        IMUSample,
+        SessionEvent,
+        PoseEstimate,
+        RoadSegment,
+        WidthSample,
+        VisualDetection,
+        AssetObservation,
+        HazardRecord,
+        EvidenceReference,
+        Uncertainty,
+        Provenance,
+        ReviewEvent,
+        RunRecord,
+    )
+}
+
+# Primary-key field of every record contract exchanged as JSON Lines.
+ID_FIELDS = {
+    "PoseEstimate": "pose_id",
+    "RoadSegment": "road_segment_id",
+    "WidthSample": "width_sample_id",
+    "VisualDetection": "detection_id",
+    "AssetObservation": "asset_observation_id",
+    "HazardRecord": "hazard_id",
+    "ReviewEvent": "review_event_id",
+}
+
+
+def schema_filename(name: str) -> str:
+    return f"{name}.v{CONTRACT_VERSION}.schema.json"
+
+
+def json_schema(name: str) -> dict:
+    s = CONTRACTS[name].model_json_schema()
+    return {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$id": f"https://margatlas.local/schemas/{schema_filename(name)}",
+        **s,
+    }
+
+
+def export_schemas(out_dir: Path) -> list[Path]:
+    out_dir.mkdir(parents=True, exist_ok=True)
+    written = []
+    for name in sorted(CONTRACTS):
+        p = out_dir / schema_filename(name)
+        p.write_text(json.dumps(json_schema(name), indent=2, sort_keys=True) + "\n", encoding="utf-8")
+        written.append(p)
+    return written

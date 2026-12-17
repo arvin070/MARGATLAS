@@ -1,0 +1,21 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+*.egg-info/
+dist/
+build/
+# Data: raw survey packages and outputs never go to git (privacy: video + location)
+data/
+surveys/
+outputs/
+*.mp4
+*.mkv
+# Node / Android (later modules)
+node_modules/
+.gradle/
+local.properties
+*.apk
+*.keystore
+.idea/

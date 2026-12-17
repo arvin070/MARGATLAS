@@ -1,0 +1,64 @@
+{
+  "$defs": {
+    "Unit": {
+      "enum": [
+        "m",
+        "s",
+        "ns",
+        "m/s",
+        "m/s^2",
+        "rad/s",
+        "deg",
+        "px",
+        "1"
+      ],
+      "title": "Unit",
+      "type": "string"
+    }
+  },
+  "$id": "https://margatlas.local/schemas/Uncertainty.v0.1.0.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Uncertainty of one scalar. ``unit`` must equal the unit of the quantity it qualifies.",
+  "properties": {
+    "confidence_level": {
+      "description": "e.g. 0.68 for 1-sigma, 0.95",
+      "exclusiveMaximum": 1,
+      "exclusiveMinimum": 0,
+      "title": "Confidence Level",
+      "type": "number"
+    },
+    "kind": {
+      "enum": [
+        "std_dev",
+        "half_width_ci",
+        "accuracy_radius"
+      ],
+      "title": "Kind",
+      "type": "string"
+    },
+    "method": {
+      "description": "how it was obtained, e.g. 'android_h_acc', 'bootstrap'",
+      "minLength": 1,
+      "title": "Method",
+      "type": "string"
+    },
+    "unit": {
+      "$ref": "#/$defs/Unit"
+    },
+    "value": {
+      "minimum": 0,
+      "title": "Value",
+      "type": "number"
+    }
+  },
+  "required": [
+    "value",
+    "unit",
+    "kind",
+    "confidence_level",
+    "method"
+  ],
+  "title": "Uncertainty",
+  "type": "object"
+}

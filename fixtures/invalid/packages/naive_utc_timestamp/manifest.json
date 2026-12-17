@@ -1,0 +1,71 @@
+{
+  "contract": "margatlas.SurveyManifest",
+  "contract_version": "0.1.0",
+  "survey_id": "svy_4J1Y9M9DXB1PGWDWJ99NDHDCNX",
+  "data_status": "synthetic",
+  "synthetic": {
+    "generator": "margatlas.package.synthetic",
+    "generator_version": "0.1.0",
+    "seed": 11
+  },
+  "created_utc": "2026-01-15T04:30:13Z",
+  "time_base": "android_elapsed_realtime_ns",
+  "device": {
+    "manufacturer": "SYNTHETIC",
+    "model": "SYNTHETIC",
+    "android_sdk_int": null,
+    "capture_app_version": "margatlas.package.synthetic/0.1.0",
+    "camera_timestamp_source": "realtime",
+    "measured_rates_hz": {
+      "gnss": 1.0,
+      "accelerometer": 50.0,
+      "gyroscope": 50.0
+    }
+  },
+  "calibration_id": null,
+  "mount": {
+    "vehicle_class": "two_wheeler",
+    "mount_type": "handlebar_clamp",
+    "secured_hands_free": true,
+    "camera_height_m": 1.1,
+    "camera_height_method": "estimated",
+    "camera_lateral_offset_m": 0.0,
+    "device_orientation": "landscape",
+    "camera_pitch_deg": null,
+    "camera_roll_deg": null,
+    "orientation_method": "unknown"
+  },
+  "privacy": {
+    "contains_unredacted_imagery": false,
+    "redaction_status": "none",
+    "sharing_scope": "local_only"
+  },
+  "capture": {
+    "started_utc": "2026-01-15T04:30:00",
+    "ended_utc": "2026-01-15T04:30:08Z",
+    "session_state": "complete",
+    "operator_id": null,
+    "notes": "SYNTHETIC fixture - not a field survey"
+  },
+  "video_segments": [],
+  "files": [
+    {
+      "role": "events",
+      "path": "events.csv",
+      "sha256": "59fa1e75ad29c27aa2738639dc611ead60840792f625a6620c9e98edbaba93c6",
+      "size_bytes": 125
+    },
+    {
+      "role": "gnss",
+      "path": "gnss.csv",
+      "sha256": "c4b8def2c2a3e924b0adcc9f36dfd3286c63aa60cb947b5e4c90b168bbb9e73b",
+      "size_bytes": 908
+    },
+    {
+      "role": "imu",
+      "path": "imu.csv",
+      "sha256": "66f7d9b32d23f0c8fd727335a7e14b17999472038e1629221e57b5dca68c8eb5",
+      "size_bytes": 43609
+    }
+  ]
+}

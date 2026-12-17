@@ -1,0 +1,620 @@
+{
+  "$defs": {
+    "Capture": {
+      "additionalProperties": false,
+      "properties": {
+        "ended_utc": {
+          "format": "date-time",
+          "title": "Ended Utc",
+          "type": "string"
+        },
+        "notes": {
+          "anyOf": [
+            {
+              "maxLength": 2000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Notes"
+        },
+        "operator_id": {
+          "anyOf": [
+            {
+              "maxLength": 64,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "pseudonymous code only",
+          "title": "Operator Id"
+        },
+        "session_state": {
+          "enum": [
+            "complete",
+            "partial_interrupted",
+            "partial_low_storage",
+            "partial_error"
+          ],
+          "title": "Session State",
+          "type": "string"
+        },
+        "started_utc": {
+          "format": "date-time",
+          "title": "Started Utc",
+          "type": "string"
+        }
+      },
+      "required": [
+        "started_utc",
+        "ended_utc",
+        "session_state"
+      ],
+      "title": "Capture",
+      "type": "object"
+    },
+    "DeviceInfo": {
+      "additionalProperties": false,
+      "properties": {
+        "android_sdk_int": {
+          "anyOf": [
+            {
+              "minimum": 24,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Android Sdk Int"
+        },
+        "camera_timestamp_source": {
+          "description": "Camera2 SENSOR_INFO_TIMESTAMP_SOURCE. 'realtime' = same clock as elapsedRealtimeNanos",
+          "enum": [
+            "realtime",
+            "unknown"
+          ],
+          "title": "Camera Timestamp Source",
+          "type": "string"
+        },
+        "capture_app_version": {
+          "title": "Capture App Version",
+          "type": "string"
+        },
+        "manufacturer": {
+          "title": "Manufacturer",
+          "type": "string"
+        },
+        "measured_rates_hz": {
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "description": "rates measured on device during this session, e.g. {'gyroscope': 98.7}",
+          "title": "Measured Rates Hz",
+          "type": "object"
+        },
+        "model": {
+          "title": "Model",
+          "type": "string"
+        }
+      },
+      "required": [
+        "manufacturer",
+        "model",
+        "capture_app_version",
+        "camera_timestamp_source"
+      ],
+      "title": "DeviceInfo",
+      "type": "object"
+    },
+    "FileEntry": {
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "description": "package-relative POSIX path; no '..', no leading '/'",
+          "maxLength": 255,
+          "pattern": "^[A-Za-z0-9_\\-][A-Za-z0-9_.\\-]*(/[A-Za-z0-9_\\-][A-Za-z0-9_.\\-]*)*$",
+          "title": "Path",
+          "type": "string"
+        },
+        "role": {
+          "$ref": "#/$defs/FileRole"
+        },
+        "sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        },
+        "size_bytes": {
+          "minimum": 0,
+          "title": "Size Bytes",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "role",
+        "path",
+        "sha256",
+        "size_bytes"
+      ],
+      "title": "FileEntry",
+      "type": "object"
+    },
+    "FileRole": {
+      "enum": [
+        "events",
+        "gnss",
+        "imu",
+        "video",
+        "camera_timestamps",
+        "calibration"
+      ],
+      "title": "FileRole",
+      "type": "string"
+    },
+    "Mount": {
+      "additionalProperties": false,
+      "description": "Camera mount relative to the vehicle. Vehicle frame: x forward, y left, z up; origin on the\nground below the camera. Angles describe the camera optical axis in that frame.",
+      "properties": {
+        "camera_height_m": {
+          "anyOf": [
+            {
+              "maximum": 3.5,
+              "minimum": 0.3,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Camera Height M"
+        },
+        "camera_height_method": {
+          "enum": [
+            "measured_tape",
+            "estimated",
+            "unknown"
+          ],
+          "title": "Camera Height Method",
+          "type": "string"
+        },
+        "camera_lateral_offset_m": {
+          "anyOf": [
+            {
+              "maximum": 2,
+              "minimum": -2,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "+ = left of centreline",
+          "title": "Camera Lateral Offset M"
+        },
+        "camera_pitch_deg": {
+          "anyOf": [
+            {
+              "maximum": 45,
+              "minimum": -45,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Camera Pitch Deg"
+        },
+        "camera_roll_deg": {
+          "anyOf": [
+            {
+              "maximum": 45,
+              "minimum": -45,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Camera Roll Deg"
+        },
+        "device_orientation": {
+          "enum": [
+            "landscape",
+            "portrait"
+          ],
+          "title": "Device Orientation",
+          "type": "string"
+        },
+        "mount_type": {
+          "title": "Mount Type",
+          "type": "string"
+        },
+        "orientation_method": {
+          "enum": [
+            "imu_gravity_at_rest",
+            "measured",
+            "unknown"
+          ],
+          "title": "Orientation Method",
+          "type": "string"
+        },
+        "secured_hands_free": {
+          "title": "Secured Hands Free",
+          "type": "boolean"
+        },
+        "vehicle_class": {
+          "enum": [
+            "two_wheeler",
+            "car",
+            "other"
+          ],
+          "title": "Vehicle Class",
+          "type": "string"
+        }
+      },
+      "required": [
+        "vehicle_class",
+        "mount_type",
+        "secured_hands_free",
+        "camera_height_method",
+        "device_orientation",
+        "orientation_method"
+      ],
+      "title": "Mount",
+      "type": "object"
+    },
+    "Privacy": {
+      "additionalProperties": false,
+      "properties": {
+        "contains_unredacted_imagery": {
+          "title": "Contains Unredacted Imagery",
+          "type": "boolean"
+        },
+        "redaction_status": {
+          "enum": [
+            "none",
+            "partial",
+            "complete"
+          ],
+          "title": "Redaction Status",
+          "type": "string"
+        },
+        "sharing_scope": {
+          "default": "local_only",
+          "enum": [
+            "local_only",
+            "project_team"
+          ],
+          "title": "Sharing Scope",
+          "type": "string"
+        }
+      },
+      "required": [
+        "contains_unredacted_imagery",
+        "redaction_status"
+      ],
+      "title": "Privacy",
+      "type": "object"
+    },
+    "PtsMapping": {
+      "additionalProperties": false,
+      "description": "How encoded-video presentation timestamps map to the monotonic sensor clock.\n\nCameraX ``Recorder`` does not expose a per-encoded-frame sensor timestamp, so the phone records\ncamera HAL ``SENSOR_TIMESTAMP`` values (CaptureResult) as anchors and the ingest step estimates\n``t_mono_ns = t_mono_at_pts0_ns + pts_ns``. The uncertainty must be stated, not assumed zero.",
+      "properties": {
+        "method": {
+          "enum": [
+            "per_frame_sensor_timestamp",
+            "anchor_offset_estimate",
+            "recording_event_only",
+            "unknown"
+          ],
+          "title": "Method",
+          "type": "string"
+        },
+        "notes": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Notes"
+        },
+        "t_mono_at_pts0_ns": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "T Mono At Pts0 Ns"
+        },
+        "uncertainty_ns": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Uncertainty Ns"
+        }
+      },
+      "required": [
+        "method"
+      ],
+      "title": "PtsMapping",
+      "type": "object"
+    },
+    "SyntheticInfo": {
+      "additionalProperties": false,
+      "properties": {
+        "disclaimer": {
+          "const": "SYNTHETIC DATA - generated by software for testing; not a field measurement.",
+          "default": "SYNTHETIC DATA - generated by software for testing; not a field measurement.",
+          "title": "Disclaimer",
+          "type": "string"
+        },
+        "generator": {
+          "title": "Generator",
+          "type": "string"
+        },
+        "generator_version": {
+          "title": "Generator Version",
+          "type": "string"
+        },
+        "seed": {
+          "title": "Seed",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "generator",
+        "generator_version",
+        "seed"
+      ],
+      "title": "SyntheticInfo",
+      "type": "object"
+    },
+    "VideoSegment": {
+      "additionalProperties": false,
+      "properties": {
+        "calibration_id": {
+          "anyOf": [
+            {
+              "description": "device calibration id: 'cal_' + 26 Crockford base32 chars",
+              "pattern": "^cal_[0-9A-HJKMNP-TV-Z]{26}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Calibration Id"
+        },
+        "camera_timestamps_path": {
+          "anyOf": [
+            {
+              "description": "package-relative POSIX path; no '..', no leading '/'",
+              "maxLength": 255,
+              "pattern": "^[A-Za-z0-9_\\-][A-Za-z0-9_.\\-]*(/[A-Za-z0-9_\\-][A-Za-z0-9_.\\-]*)*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Camera Timestamps Path"
+        },
+        "codec": {
+          "title": "Codec",
+          "type": "string"
+        },
+        "height_px": {
+          "exclusiveMinimum": 0,
+          "title": "Height Px",
+          "type": "integer"
+        },
+        "nominal_fps": {
+          "exclusiveMinimum": 0,
+          "maximum": 240,
+          "title": "Nominal Fps",
+          "type": "number"
+        },
+        "pts_mapping": {
+          "$ref": "#/$defs/PtsMapping"
+        },
+        "rotation_deg": {
+          "default": 0,
+          "enum": [
+            0,
+            90,
+            180,
+            270
+          ],
+          "title": "Rotation Deg",
+          "type": "integer"
+        },
+        "segment_id": {
+          "description": "video segment id: 'vseg_' + 26 Crockford base32 chars",
+          "pattern": "^vseg_[0-9A-HJKMNP-TV-Z]{26}$",
+          "title": "Segment Id",
+          "type": "string"
+        },
+        "t_mono_end_ns": {
+          "minimum": 0,
+          "title": "T Mono End Ns",
+          "type": "integer"
+        },
+        "t_mono_start_ns": {
+          "description": "recording start event time (VideoRecordEvent.Start)",
+          "minimum": 0,
+          "title": "T Mono Start Ns",
+          "type": "integer"
+        },
+        "video_path": {
+          "description": "package-relative POSIX path; no '..', no leading '/'",
+          "maxLength": 255,
+          "pattern": "^[A-Za-z0-9_\\-][A-Za-z0-9_.\\-]*(/[A-Za-z0-9_\\-][A-Za-z0-9_.\\-]*)*$",
+          "title": "Video Path",
+          "type": "string"
+        },
+        "width_px": {
+          "exclusiveMinimum": 0,
+          "title": "Width Px",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "segment_id",
+        "video_path",
+        "codec",
+        "width_px",
+        "height_px",
+        "nominal_fps",
+        "t_mono_start_ns",
+        "t_mono_end_ns",
+        "pts_mapping"
+      ],
+      "title": "VideoSegment",
+      "type": "object"
+    }
+  },
+  "$id": "https://margatlas.local/schemas/SurveyManifest.v0.1.0.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "calibration_id": {
+      "anyOf": [
+        {
+          "description": "device calibration id: 'cal_' + 26 Crockford base32 chars",
+          "pattern": "^cal_[0-9A-HJKMNP-TV-Z]{26}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Calibration Id"
+    },
+    "capture": {
+      "$ref": "#/$defs/Capture"
+    },
+    "contract": {
+      "const": "margatlas.SurveyManifest",
+      "default": "margatlas.SurveyManifest",
+      "title": "Contract",
+      "type": "string"
+    },
+    "contract_version": {
+      "description": "this reader accepts 0.1.x",
+      "pattern": "^0\\.1\\.\\d+$",
+      "title": "Contract Version",
+      "type": "string"
+    },
+    "created_utc": {
+      "format": "date-time",
+      "title": "Created Utc",
+      "type": "string"
+    },
+    "data_status": {
+      "enum": [
+        "recorded",
+        "synthetic"
+      ],
+      "title": "Data Status",
+      "type": "string"
+    },
+    "device": {
+      "$ref": "#/$defs/DeviceInfo"
+    },
+    "files": {
+      "items": {
+        "$ref": "#/$defs/FileEntry"
+      },
+      "minItems": 1,
+      "title": "Files",
+      "type": "array"
+    },
+    "mount": {
+      "$ref": "#/$defs/Mount"
+    },
+    "privacy": {
+      "$ref": "#/$defs/Privacy"
+    },
+    "survey_id": {
+      "description": "survey session id: 'svy_' + 26 Crockford base32 chars",
+      "pattern": "^svy_[0-9A-HJKMNP-TV-Z]{26}$",
+      "title": "Survey Id",
+      "type": "string"
+    },
+    "synthetic": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/SyntheticInfo"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "time_base": {
+      "const": "android_elapsed_realtime_ns",
+      "default": "android_elapsed_realtime_ns",
+      "title": "Time Base",
+      "type": "string"
+    },
+    "video_segments": {
+      "items": {
+        "$ref": "#/$defs/VideoSegment"
+      },
+      "title": "Video Segments",
+      "type": "array"
+    }
+  },
+  "required": [
+    "contract_version",
+    "survey_id",
+    "data_status",
+    "created_utc",
+    "device",
+    "mount",
+    "privacy",
+    "capture",
+    "files"
+  ],
+  "title": "SurveyManifest",
+  "type": "object"
+}

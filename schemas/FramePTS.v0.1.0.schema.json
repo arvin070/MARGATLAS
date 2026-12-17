@@ -1,0 +1,58 @@
+{
+  "$id": "https://margatlas.local/schemas/FramePTS.v0.1.0.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Ingest-derived mapping for one encoded frame (inferred; see PtsMapping).",
+  "properties": {
+    "frame_index": {
+      "minimum": 0,
+      "title": "Frame Index",
+      "type": "integer"
+    },
+    "pts_ns": {
+      "description": "container presentation time from segment start",
+      "minimum": 0,
+      "title": "Pts Ns",
+      "type": "integer"
+    },
+    "segment_id": {
+      "description": "video segment id: 'vseg_' + 26 Crockford base32 chars",
+      "pattern": "^vseg_[0-9A-HJKMNP-TV-Z]{26}$",
+      "title": "Segment Id",
+      "type": "string"
+    },
+    "t_mono_ns": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "T Mono Ns"
+    },
+    "t_mono_uncertainty_ns": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "T Mono Uncertainty Ns"
+    }
+  },
+  "required": [
+    "segment_id",
+    "frame_index",
+    "pts_ns"
+  ],
+  "title": "FramePTS",
+  "type": "object"
+}

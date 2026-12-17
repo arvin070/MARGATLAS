@@ -1,0 +1,169 @@
+{
+  "$defs": {
+    "EvidenceKind": {
+      "enum": [
+        "video_frame",
+        "video_clip",
+        "image_crop",
+        "gnss_window",
+        "imu_window",
+        "record",
+        "review_note"
+      ],
+      "title": "EvidenceKind",
+      "type": "string"
+    }
+  },
+  "$id": "https://margatlas.local/schemas/EvidenceReference.v0.1.0.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Pointer to the raw or derived material supporting a record. Raw files are never copied or\nmodified; references carry the file's SHA-256 so evidence can be re-verified later.",
+  "properties": {
+    "bbox_px": {
+      "anyOf": [
+        {
+          "maxItems": 4,
+          "minItems": 4,
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "type": "array"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "[x_min, y_min, x_max, y_max] in pixels of the decoded frame",
+      "title": "Bbox Px"
+    },
+    "evidence_id": {
+      "description": "evidence reference id: 'evd_' + 26 Crockford base32 chars",
+      "pattern": "^evd_[0-9A-HJKMNP-TV-Z]{26}$",
+      "title": "Evidence Id",
+      "type": "string"
+    },
+    "file_sha256": {
+      "anyOf": [
+        {
+          "pattern": "^[0-9a-f]{64}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "File Sha256"
+    },
+    "frame_index": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Frame Index"
+    },
+    "kind": {
+      "$ref": "#/$defs/EvidenceKind"
+    },
+    "note": {
+      "anyOf": [
+        {
+          "maxLength": 2000,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Note"
+    },
+    "path": {
+      "anyOf": [
+        {
+          "description": "package-relative POSIX path; no '..', no leading '/'",
+          "maxLength": 255,
+          "pattern": "^[A-Za-z0-9_\\-][A-Za-z0-9_.\\-]*(/[A-Za-z0-9_\\-][A-Za-z0-9_.\\-]*)*$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Path"
+    },
+    "record_id": {
+      "anyOf": [
+        {
+          "pattern": "^(ast|cal|det|evd|hzd|pose|rev|rseg|run|svy|trk|vseg|wid)_[0-9A-HJKMNP-TV-Z]{26}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Record Id"
+    },
+    "survey_id": {
+      "description": "survey session id: 'svy_' + 26 Crockford base32 chars",
+      "pattern": "^svy_[0-9A-HJKMNP-TV-Z]{26}$",
+      "title": "Survey Id",
+      "type": "string"
+    },
+    "t_mono_end_ns": {
+      "anyOf": [
+        {
+          "description": "Monotonic ns on the survey device clock",
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "T Mono End Ns"
+    },
+    "t_mono_start_ns": {
+      "anyOf": [
+        {
+          "description": "Monotonic ns on the survey device clock",
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "T Mono Start Ns"
+    }
+  },
+  "required": [
+    "evidence_id",
+    "kind",
+    "survey_id"
+  ],
+  "title": "EvidenceReference",
+  "type": "object"
+}
