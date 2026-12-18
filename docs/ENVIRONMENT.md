@@ -11,7 +11,7 @@
 | Media | ffmpeg/ffprobe n9.1 | used by validator (video probe) and synthetic video test |
 | Android | Android Studio JBR (OpenJDK 25.0.4.1), Gradle 9.7.1, SDK platforms 34/35/36/37.0, build-tools 34.0.0/36.0.0, NDK, emulator, adb | M02 pins AGP 9.5.3, Kotlin 2.4.21, KSP 2.3.16, CameraX 1.7.0, Room 2.8.5, Compose BOM 2026.09.00 (newer BOM needs compileSdk 37.1, not installed). Test AVD `margatlas_api34` (API 34 x86_64, emulated rear camera, 1.5 GB) created; the user's `guardtest` AVD untouched |
 | Memory | Gradle daemon (2 GB heap) + emulator + desktop exceeded RAM once (process killed, exit 137) | `check_mobile.sh` stops the Gradle daemon before instrumented tests; emulator run with `-memory 1536 -cores 2` |
-| PyTorch (M06) | torch 2.16.0+cpu, torchvision 0.29.1+cpu from the PyTorch CPU index (optional `vision` extra) | GPU not used by team decision; CPU build cannot use CUDA |
+| PyTorch (M06) | torch 2.16.0+cpu, torchvision 0.29.1+cpu from the PyTorch CPU index (optional `vision` extra) | CPU build by default; GPU allowed from 2026-12-19 via the `vision-cuda` extra (torch 2.16.0+cu132, ~0.8 GB VRAM at batch 4, 720 px) |
 | Node | node 20.18.0, npm, pnpm | frontend module |
 | Database | PostgreSQL server installed and active; **PostGIS not installed**; Docker CLI 29.10.2, daemon inactive | backend module: install `postgis` via pacman (local, no containers required) |
 | GDAL | not installed | not needed until exports module; prefer pure-Python writers where adequate |

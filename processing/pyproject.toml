@@ -21,6 +21,11 @@ vision = [
     "torch==2.16.0",
     "torchvision==0.29.1",
 ]
+# GPU build (CUDA 13.2 wheels; driver 620 supports CUDA 13.5). Use only when GPU use is allowed.
+vision-cuda = [
+    "torch==2.16.0",
+    "torchvision==0.29.1",
+]
 
 [dependency-groups]
 dev = [
@@ -52,11 +57,25 @@ src = ["src", "tests"]
 select = ["E", "F", "W", "I", "B", "UP"]
 ignore = ["E501", "UP007", "UP045", "B008"]
 
+[tool.uv]
+conflicts = [[{ extra = "vision" }, { extra = "vision-cuda" }]]
+
 [tool.uv.sources]
-torch = { index = "pytorch-cpu" }
-torchvision = { index = "pytorch-cpu" }
+torch = [
+    { index = "pytorch-cpu", extra = "vision" },
+    { index = "pytorch-cu132", extra = "vision-cuda" },
+]
+torchvision = [
+    { index = "pytorch-cpu", extra = "vision" },
+    { index = "pytorch-cu132", extra = "vision-cuda" },
+]
 
 [[tool.uv.index]]
 name = "pytorch-cpu"
 url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[[tool.uv.index]]
+name = "pytorch-cu132"
+url = "https://download.pytorch.org/whl/cu132"
 explicit = true

@@ -89,7 +89,8 @@ def train_model(index: Path, models_dir: Path, cfg, log=None) -> Path:
     from .model import pretrained_weights_info, train
 
     recs = load_index(index)
-    work = models_dir / ".training"
+    cfg_hash = hashlib.sha256(json.dumps(asdict(cfg), sort_keys=True, default=str).encode()).hexdigest()[:12]
+    work = models_dir / ".training" / cfg_hash  # resume only an identical configuration
     info = train([r for r in recs if r.split == "train"], index.parent, work, cfg, *([log] if log else []))
     w = work / "model.pt"
     wsha = sha256_file(w)
@@ -143,6 +144,7 @@ def evaluate_model(
     countries: list[str] | None = None,
     max_images: int | None = None,
     tag: str | None = None,
+    device: str = "cpu",
     log=print,
 ) -> dict:
     """Evaluate on a split. 'val' selects per-class thresholds (max F1) and stores them in the model card;
@@ -160,7 +162,11 @@ def evaluate_model(
         rng = np.random.default_rng(0)
         recs = [recs[i] for i in sorted(rng.choice(len(recs), min(max_images, len(recs)), replace=False))]
     det = TorchvisionDetector(
-        model_dir / "model.pt", card["input"]["min_size"], card["input"]["max_size"], classes=tuple(card["classes"])
+        model_dir / "model.pt",
+        card["input"]["min_size"],
+        card["input"]["max_size"],
+        classes=tuple(card["classes"]),
+        device=device,
     )
     t = time.time()
     preds = _predict_records(det, recs, index.parent)
@@ -174,7 +180,8 @@ def evaluate_model(
             "split": split,
             "countries": countries or "all",
             "images": len(recs),
-            "cpu_seconds_per_image": round(secs / max(1, len(recs)), 3),
+            "seconds_per_image": round(secs / max(1, len(recs)), 3),
+            "device": device,
             "model_id": card["model_id"],
             "index_sha256": sha256_file(index),
             "note": "IoU 0.5 for P/R/F1; thresholds chosen on val by max F1",

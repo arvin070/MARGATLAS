@@ -287,8 +287,12 @@ def _cmd_damage(a: argparse.Namespace) -> int:
             max_train_images=a.max_images or None,
             max_minutes=a.max_minutes,
             min_size=a.min_size,
+            max_size=a.max_size,
             countries=tuple(a.countries),
-            device="cpu",
+            lr=a.lr,
+            batch_size=a.batch_size,
+            num_workers=a.workers,
+            device=a.device,
         )
         out = R.train_model(ds / "index.jsonl", models, cfg)
         print(f"TRAINED: {out}")
@@ -300,6 +304,7 @@ def _cmd_damage(a: argparse.Namespace) -> int:
             countries=a.countries or None,
             max_images=a.max_images,
             tag=a.tag,
+            device=a.device,
         )
     elif a.what == "detect":
         pkg = _resolve_pkg(a.package, a.data_dir)
@@ -430,12 +435,18 @@ def main(argv: list[str] | None = None) -> int:
     d2.add_argument("--max-images", type=int, default=3000)
     d2.add_argument("--max-minutes", type=float, default=90)
     d2.add_argument("--min-size", type=int, default=416)
+    d2.add_argument("--max-size", type=int, default=736)
+    d2.add_argument("--lr", type=float, default=0.01)
+    d2.add_argument("--batch-size", type=int, default=4)
+    d2.add_argument("--workers", type=int, default=2)
+    d2.add_argument("--device", choices=["cpu", "cuda"], default="cpu", help="cuda only when GPU use is allowed")
     d3 = dsub.add_parser("evaluate")
     d3.add_argument("model_id")
     d3.add_argument("--split", choices=["val", "test"], required=True)
     d3.add_argument("--countries", nargs="*")
     d3.add_argument("--max-images", type=int)
     d3.add_argument("--tag")
+    d3.add_argument("--device", choices=["cpu", "cuda"], default="cpu")
     d4 = dsub.add_parser("detect")
     d4.add_argument("model_id")
     d4.add_argument("package")

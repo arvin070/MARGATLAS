@@ -203,6 +203,14 @@ video-frame evidence + crops, CPU fallback (GPU never used: CPU-only torch build
 * Japan excluded by team decision; US (Street View) and Norway not used.
 * Licence: RDD2022 CC BY-SA 4.0 (authors' README) + COCO-derived pretrained weights → not cleared for commercial use.
 
+## M06 — GPU training run (2026-12-19)
+
+Model `rddfrcnn-4ddba8d46fa5` (GPU allowed by the team): test mAP50 0.418 (CPU baseline 0.316), micro P 0.538 /
+R 0.403 / F1 0.461; India 0.228, Czech 0.140, China_MotorBike 0.572. Targets still not met; India train-sample mAP50
+0.77 vs test 0.23 → generalisation gap. Training dirs are now keyed by configuration hash (no accidental resume of a
+different configuration); `damage train/evaluate --device cuda`; `vision-cuda` extra (conflicts with `vision`).
+Details: docs/DAMAGE.md.
+
 ## M07 — Roadside assets — **IN PROGRESS (stopped 2026-12-18, usage limit)**
 
 Done: coverage/licence research (docs/research/M07_ASSET_COVERAGE.md: COCO covers none of the 10 categories;

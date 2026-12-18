@@ -8,8 +8,9 @@ waterlogging, ravelling, surface deterioration and damaged shoulders are **not**
 data with a verified licence). Crack/pothole **segmentation masks are not produced** (no licensable mask dataset).
 Engineers review every detection; scores are uncalibrated; absence of a detection does not mean absence of damage.
 
-**Compute policy:** CPU only (the GPU is not to be used). The `vision` extra installs the CPU build of PyTorch
-(`torch 2.16.0+cpu`, `torchvision 0.29.1+cpu`); `resolve_device` never selects CUDA unless explicitly requested.
+**Compute policy:** CPU by default (`vision` extra: `torch 2.16.0+cpu`). GPU training was allowed by the team on
+2026-12-19 and uses the conflicting `vision-cuda` extra (`torch 2.16.0+cu132`); `resolve_device` selects CUDA only when
+`--device cuda` is passed explicitly.
 
 ## Commands
 
@@ -17,6 +18,8 @@ Engineers review every detection; scores are uncalibrated; absence of a detectio
 cd processing && uv sync --extra vision
 uv run margatlas damage prepare --countries India Czech China_MotorBike     # extract, validate, group, split, audit
 uv run margatlas damage train --epochs 4 --max-images 0 --max-minutes 150   # CPU, resumable, time-budgeted
+uv run --extra vision-cuda margatlas damage train --device cuda --epochs 16 --max-images 0 --min-size 720 \
+    --max-size 1280 --lr 0.005 --workers 6                                   # GPU (when allowed)
 uv run margatlas damage evaluate <model_id> --split val                     # selects per-class thresholds (max F1)
 uv run margatlas damage evaluate <model_id> --split test [--countries India --tag test_india]
 uv run margatlas damage detect <model_id> <survey_id> --ingest-run <M03 run dir>   # VisualDetection records
@@ -91,6 +94,32 @@ applied unchanged to test. Per-class cells: AP50 / F1.
 | Test, Czech | 420 | 0.065 | 0.021 | 0.33 | 0.12 | 0.18 | 0.16 / 0.26 | 0.04 / 0.00 | 0.06 / 0.00 | 0.00 / 0.00 |
 | Test, China_MotorBike | 197 | 0.384 | 0.183 | 0.57 | 0.44 | 0.50 | 0.41 / 0.44 | 0.59 / 0.61 | 0.25 / 0.30 | 0.29 / 0.40 |
 | Train sample, India (500) — fit check | 500 | 0.283 | 0.138 | 0.48 | 0.36 | 0.41 | 0.23 / 0.29 | 0.00 / 0.00 | 0.70 / 0.70 | 0.21 / 0.29 |
+
+### GPU run (2026-12-19, model `rddfrcnn-4ddba8d46fa5`) — current best
+
+GPU use allowed by the team. CUDA build via the `vision-cuda` extra (torch 2.16.0+cu132) on the RTX 3050 6 GB
+(peak ~0.8 GB at batch 4). Same splits, seed and evaluation protocol as the CPU run. Changes: native input
+(min side 720, max 1280), 16 epochs, lr 0.005 (scaled for batch 4), 6 data workers; ~6 min/epoch, ~100 min total;
+epoch mean loss 0.315 → peak 0.350 (epoch 7) → 0.271. Thresholds from validation: D00 0.30, D10 0.65, D20 0.75,
+D40 0.50. Reports: `docs/benchmarks/m06/gpu_rddfrcnn-4ddba8d46fa5/`.
+
+| Evaluation | Images | mAP50 | mAP50:95 | Precision | Recall | F1 | D00 | D10 | D20 | D40 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Validation (thresholds chosen here) | 1890 | 0.480 | 0.223 | 0.57 | 0.44 | 0.50 | 0.40 / 0.47 | 0.62 / 0.65 | 0.63 / 0.65 | 0.27 / 0.37 |
+| Test, all 3 countries | 1751 | 0.418 | 0.197 | 0.54 | 0.40 | 0.46 | 0.38 / 0.44 | 0.56 / 0.61 | 0.47 / 0.54 | 0.26 / 0.34 |
+| Test, India | 1134 | 0.228 | 0.084 | 0.49 | 0.33 | 0.39 | 0.15 / 0.27 | 0.02 / 0.00 | 0.50 / 0.55 | 0.25 / 0.33 |
+| Test, Czech | 420 | 0.140 | 0.053 | 0.41 | 0.28 | 0.33 | 0.36 / 0.44 | 0.10 / 0.12 | 0.07 / 0.07 | 0.04 / 0.10 |
+| Test, China_MotorBike | 197 | 0.572 | 0.321 | 0.67 | 0.63 | 0.65 | 0.62 / 0.60 | 0.75 / 0.77 | 0.47 / 0.56 | 0.46 / 0.53 |
+| Train sample, India (500) — fit check | 500 | 0.771 | 0.463 | 0.87 | 0.78 | 0.82 | 0.85 / 0.83 | 0.56 / 0.00 | 0.95 / 0.94 | 0.71 / 0.74 |
+
+Compared with the CPU baseline: test mAP50 0.316 → 0.418, F1 0.36 → 0.46; India 0.188 → 0.228; Czech 0.065 → 0.140;
+China_MotorBike 0.384 → 0.572; potholes (test AP) 0.15 → 0.26. **Targets (P ≥ 85 %, R ≥ 80 %) are still not met.**
+The failure mode changed from underfitting to a large generalisation gap: the model fits Indian training images
+(mAP50 0.77, F1 0.82, potholes 0.71) but reaches 0.23 on held-out Indian places — the near-duplicate-aware split
+keeps test locations genuinely unseen. Next levers: more diverse Indian data (incl. MARGATLAS captures), stronger
+augmentation/regularisation, early stopping on validation mAP, a larger backbone; India D10 remains data-starved.
+
+### CPU baseline findings
 
 **The provisional targets (precision ≥ 85 %, recall ≥ 80 %) are not met — far from it.** Findings:
 * Potholes (D40) underfit even on training images (train-sample AP 0.21): at the 416 px training input the median
