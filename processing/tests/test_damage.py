@@ -296,6 +296,7 @@ def test_detect_survey_writes_valid_visual_detections(tmp_path):
     card = {
         "model_id": "rddfrcnn-test",
         "backend": "torchvision_fasterrcnn_mobilenet_v3_large_fpn",
+        "classes": ["D00", "D10", "D20", "D40"],
         "weights_sha256": "0" * 64,
         "input": {"min_size": 160, "max_size": 288},
         "thresholds": {c: 0.0 for c in ("D00", "D10", "D20", "D40")},

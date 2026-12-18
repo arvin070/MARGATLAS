@@ -7,6 +7,11 @@
         "culvert",
         "drain",
         "signboard",
+        "milestone",
+        "guardrail",
+        "pedestrian_crossing",
+        "footpath",
+        "road_shoulder",
         "other"
       ],
       "title": "AssetClass",
@@ -508,6 +513,60 @@
       "title": "Asset Observation Id",
       "type": "string"
     },
+    "bbox_px": {
+      "anyOf": [
+        {
+          "maxItems": 4,
+          "minItems": 4,
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "type": "array"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Bbox Px"
+    },
+    "classification_status": {
+      "default": "uncertain",
+      "description": "confirmed = engineer-verified; uncertain = automatic, category has a validated detector but this observation is unreviewed; unsupported = no validated detector for this category (cannot be trusted as classified)",
+      "enum": [
+        "confirmed",
+        "uncertain",
+        "unsupported"
+      ],
+      "title": "Classification Status",
+      "type": "string"
+    },
+    "confidence": {
+      "anyOf": [
+        {
+          "maximum": 1,
+          "minimum": 0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "raw detector score (uncalibrated)",
+      "title": "Confidence"
+    },
     "contract": {
       "const": "margatlas.AssetObservation",
       "default": "margatlas.AssetObservation",
@@ -539,6 +598,19 @@
       "title": "Evidence",
       "type": "array"
     },
+    "frame_index": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Frame Index"
+    },
     "geolocation_method": {
       "enum": [
         "offset_triangulation",
@@ -548,6 +620,46 @@
       ],
       "title": "Geolocation Method",
       "type": "string"
+    },
+    "mask_polygon_px": {
+      "anyOf": [
+        {
+          "items": {
+            "maxItems": 2,
+            "minItems": 2,
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "type": "array"
+          },
+          "minItems": 3,
+          "type": "array"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Mask Polygon Px"
+    },
+    "operational_status": {
+      "anyOf": [
+        {
+          "const": "not_assessed",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "streetlights: always 'not_assessed' - operation cannot be inferred from daytime imagery",
+      "title": "Operational Status"
     },
     "position": {
       "anyOf": [
@@ -596,6 +708,20 @@
       "$ref": "#/$defs/ReviewStatus",
       "default": "unreviewed"
     },
+    "segment_id": {
+      "anyOf": [
+        {
+          "description": "video segment id: 'vseg_' + 26 Crockford base32 chars",
+          "pattern": "^vseg_[0-9A-HJKMNP-TV-Z]{26}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Segment Id"
+    },
     "side_of_road": {
       "default": "unknown",
       "enum": [
@@ -612,6 +738,20 @@
       "pattern": "^svy_[0-9A-HJKMNP-TV-Z]{26}$",
       "title": "Survey Id",
       "type": "string"
+    },
+    "t_mono_ns": {
+      "anyOf": [
+        {
+          "description": "Monotonic ns on the survey device clock",
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "T Mono Ns"
     }
   },
   "required": [

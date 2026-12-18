@@ -202,3 +202,15 @@ video-frame evidence + crops, CPU fallback (GPU never used: CPU-only torch build
 * No evaluation on MARGATLAS field captures (none exist); detections flagged `MODEL_UNVALIDATED`.
 * Japan excluded by team decision; US (Street View) and Norway not used.
 * Licence: RDD2022 CC BY-SA 4.0 (authors' README) + COCO-derived pretrained weights → not cleared for commercial use.
+
+## M07 — Roadside assets — **IN PROGRESS (stopped 2026-12-18, usage limit)**
+
+Done: coverage/licence research (docs/research/M07_ASSET_COVERAGE.md: COCO covers none of the 10 categories;
+Mapillary Vistas classes cover streetlights, signboards, guardrails, crossings, footpaths, partial drainage, but its
+Mask2Former weights are CC BY-NC 4.0; IDD/Vistas need registration; no independently labelled data obtained).
+M06 detector/registry generalised to any class list. AssetObservation contract extended (additive): new classes
+(milestone, guardrail, pedestrian_crossing, footpath, road_shoulder), classification_status
+(confirmed/uncertain/unsupported, confirmed iff engineer-reviewed), confidence, frame fields, bbox, mask polygon,
+operational_status forced to 'not_assessed' for streetlights.
+Not done: asset taxonomy module, CVAT-compatible labelling export/import with route-level splits, asset
+observation builder + coverage report (no absence inference), per-class evaluation harness, tests, docs.

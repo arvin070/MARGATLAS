@@ -28,7 +28,6 @@ from ..contracts.ingest import FrameQuality
 from ..ingest.runs import RunWriter, run_id_for
 from ..package.validate import sha256_file
 from .dataset import (
-    CLASSES,
     TARGET_CATEGORY,
     ImageRecord,
     assign_groups,
@@ -102,7 +101,7 @@ def train_model(index: Path, models_dir: Path, cfg, log=None) -> Path:
     card = {
         "model_id": model_id,
         "backend": "torchvision_fasterrcnn_mobilenet_v3_large_fpn",
-        "classes": list(CLASSES),
+        "classes": list(cfg.classes),
         "class_to_category": TARGET_CATEGORY,
         "input": {"min_size": cfg.min_size, "max_size": cfg.max_size, "color": "RGB float 0..1"},
         "weights_sha256": wsha,
@@ -160,14 +159,16 @@ def evaluate_model(
     if max_images:
         rng = np.random.default_rng(0)
         recs = [recs[i] for i in sorted(rng.choice(len(recs), min(max_images, len(recs)), replace=False))]
-    det = TorchvisionDetector(model_dir / "model.pt", card["input"]["min_size"], card["input"]["max_size"])
+    det = TorchvisionDetector(
+        model_dir / "model.pt", card["input"]["min_size"], card["input"]["max_size"], classes=tuple(card["classes"])
+    )
     t = time.time()
     preds = _predict_records(det, recs, index.parent)
     secs = time.time() - t
     thresholds = None if split == "val" else card.get("thresholds")
     if split != "val" and thresholds is None:
         raise ValueError("no validation thresholds stored: evaluate on 'val' first")
-    rep = evaluate(preds, [r.boxes for r in recs], CLASSES, thresholds)
+    rep = evaluate(preds, [r.boxes for r in recs], tuple(card["classes"]), thresholds)
     rep.update(
         {
             "split": split,
@@ -218,7 +219,9 @@ def detect_survey(
     tmp = Path(tempfile.mkdtemp(prefix=f".{run_id}.", dir=runs_dir))
     w = RunWriter(tmp, MODULE)
     try:
-        det = TorchvisionDetector(model_dir / "model.pt", card["input"]["min_size"], card["input"]["max_size"])
+        det = TorchvisionDetector(
+            model_dir / "model.pt", card["input"]["min_size"], card["input"]["max_size"], classes=tuple(card["classes"])
+        )
         eval_ref = next((f"models/{card['model_id']}/{v}" for k, v in card["evaluations"].items() if k != "val"), None)
         model_ref = {
             "name": card["backend"],

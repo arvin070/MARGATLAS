@@ -60,11 +60,12 @@ class TrainConfig:
     num_workers: int = 2
     hflip_p: float = 0.5
     photometric_p: float = 0.8
-    countries: tuple[str, ...] = ("India", "Czech", "China_MotorBike")
+    countries: tuple[str, ...] = ("India", "Czech", "China_MotorBike")  # empty tuple = no source filter
+    classes: tuple[str, ...] = CLASSES  # class list (M06 damage by default; M07 assets pass their taxonomy)
     device: str = "cpu"
 
 
-def build_model(min_size: int, max_size: int, pretrained: bool = True):
+def build_model(min_size: int, max_size: int, pretrained: bool = True, num_classes: int = len(CLASSES)):
     torch, tv = _torch()
     from torchvision.models.detection import (
         FasterRCNN_MobileNet_V3_Large_FPN_Weights,
@@ -74,7 +75,7 @@ def build_model(min_size: int, max_size: int, pretrained: bool = True):
 
     weights = FasterRCNN_MobileNet_V3_Large_FPN_Weights.COCO_V1 if pretrained else None
     m = fasterrcnn_mobilenet_v3_large_fpn(weights=weights, min_size=min_size, max_size=max_size)
-    m.roi_heads.box_predictor = FastRCNNPredictor(m.roi_heads.box_predictor.cls_score.in_features, len(CLASSES) + 1)
+    m.roi_heads.box_predictor = FastRCNNPredictor(m.roi_heads.box_predictor.cls_score.in_features, num_classes + 1)
     return m
 
 
@@ -124,7 +125,8 @@ class RddDataset:
         r = self.recs[i]
         img = cv2.imread(str(self.root / r.image), cv2.IMREAD_COLOR)
         boxes = np.array([[b["x0"], b["y0"], b["x1"], b["y1"]] for b in r.boxes], np.float32).reshape(-1, 4)
-        labels = np.array([LABEL_TO_ID[b["label"]] for b in r.boxes], np.int64)
+        l2i = {c: i + 1 for i, c in enumerate(self.cfg.classes)}
+        labels = np.array([l2i[b["label"]] for b in r.boxes], np.int64)
         if self.train:
             img, boxes = augment(img, boxes, random.Random(hash((self.seed, i, time.time_ns()))), self.cfg)
         t = torch.from_numpy(cv2.cvtColor(img, cv2.COLOR_BGR2RGB)).permute(2, 0, 1).float() / 255.0
@@ -148,7 +150,7 @@ def train(recs_train: list[ImageRecord], data_root: Path, out_dir: Path, cfg: Tr
     np.random.seed(cfg.seed)
     torch.set_num_threads(cfg.num_threads)
     out_dir.mkdir(parents=True, exist_ok=True)
-    recs = [r for r in recs_train if r.country in cfg.countries and r.width > 0]
+    recs = [r for r in recs_train if (not cfg.countries or r.country in cfg.countries) and r.width > 0]
     rng = random.Random(cfg.seed)
     rng.shuffle(recs)
     if cfg.max_train_images:
@@ -158,7 +160,7 @@ def train(recs_train: list[ImageRecord], data_root: Path, out_dir: Path, cfg: Tr
     dl = torch.utils.data.DataLoader(
         ds, batch_size=cfg.batch_size, shuffle=True, num_workers=cfg.num_workers, collate_fn=_collate, generator=g
     )
-    model = build_model(cfg.min_size, cfg.max_size).to(device)
+    model = build_model(cfg.min_size, cfg.max_size, num_classes=len(cfg.classes)).to(device)
     params = [p for p in model.parameters() if p.requires_grad]
     opt = torch.optim.SGD(params, lr=cfg.lr, momentum=cfg.momentum, weight_decay=cfg.weight_decay)
     total_iters = cfg.epochs * math.ceil(len(ds) / cfg.batch_size)
@@ -257,11 +259,13 @@ class TorchvisionDetector:
         device: str = "cpu",
         num_threads: int = 8,
         score_floor: float = 0.05,
+        classes: tuple[str, ...] = CLASSES,
     ):
         torch, _ = _torch()
         self.device = resolve_device(device)
         torch.set_num_threads(num_threads)
-        self.model = build_model(min_size, max_size, pretrained=False)
+        self.id_to_label = {i + 1: c for i, c in enumerate(classes)}
+        self.model = build_model(min_size, max_size, pretrained=False, num_classes=len(classes))
         self.model.load_state_dict(torch.load(weights, map_location=self.device, weights_only=True))
         self.model.roi_heads.score_thresh = score_floor
         self.model.eval().to(self.device)
@@ -282,7 +286,7 @@ class TorchvisionDetector:
             res.append(
                 [
                     {
-                        "label": ID_TO_LABEL[int(c)],
+                        "label": self.id_to_label[int(c)],
                         "x0": float(x[0]),
                         "y0": float(x[1]),
                         "x1": float(x[2]),
@@ -290,7 +294,7 @@ class TorchvisionDetector:
                         "score": float(sc),
                     }
                     for x, sc, c in zip(b, s, lab, strict=True)
-                    if int(c) in ID_TO_LABEL
+                    if int(c) in self.id_to_label
                 ]
             )
         return res

@@ -196,8 +196,13 @@ class AssetClass(StrEnum):
     streetlight = "streetlight"
     bus_stop = "bus_stop"
     culvert = "culvert"
-    drain = "drain"
+    drain = "drain"  # drainage channel / roadside drain
     signboard = "signboard"
+    milestone = "milestone"
+    guardrail = "guardrail"
+    pedestrian_crossing = "pedestrian_crossing"
+    footpath = "footpath"
+    road_shoulder = "road_shoulder"
     other = "other"
 
 
@@ -217,12 +222,42 @@ class AssetObservation(Contract):
     side_of_road: Literal["left", "right", "overhead", "unknown"] = "unknown"
     detection_ids: list[IdOf("det")] = Field(min_length=1)
     review_status: ReviewStatus = ReviewStatus.unreviewed
+    classification_status: Literal["confirmed", "uncertain", "unsupported"] = Field(
+        default="uncertain",
+        description="confirmed = engineer-verified; uncertain = automatic, category has a validated detector but this "
+        "observation is unreviewed; unsupported = no validated detector for this category (cannot be trusted as classified)",
+    )
+    confidence: float | None = Field(default=None, ge=0, le=1, description="raw detector score (uncalibrated)")
+    segment_id: IdOf("vseg") | None = None
+    frame_index: int | None = Field(default=None, ge=0)
+    t_mono_ns: MonoNs | None = None
+    bbox_px: tuple[float, float, float, float] | None = None
+    mask_polygon_px: list[tuple[float, float]] | None = Field(default=None, min_length=3)
+    operational_status: Literal["not_assessed"] | None = Field(
+        default=None,
+        description="streetlights: always 'not_assessed' - operation cannot be inferred from daytime imagery",
+    )
     provenance: Provenance
     quality_flags: QualityFlags
     evidence: Evidence
 
     @model_validator(mode="after")
     def _a(self) -> AssetObservation:
+        reviewed = self.review_status in (ReviewStatus.confirmed, ReviewStatus.corrected)
+        if (self.classification_status == "confirmed") != reviewed:
+            raise ValueError("classification_status 'confirmed' iff review_status is confirmed/corrected")
+        if self.asset_class is AssetClass.streetlight and self.operational_status != "not_assessed":
+            raise ValueError("streetlight observations must set operational_status 'not_assessed'")
+        if self.asset_class is not AssetClass.streetlight and self.operational_status is not None:
+            raise ValueError("operational_status applies to streetlights only")
+        if self.bbox_px is not None:
+            x0, y0, x1, y1 = self.bbox_px
+            if min(self.bbox_px) < 0 or x1 <= x0 or y1 <= y0:
+                raise ValueError("bbox_px must be [x_min, y_min, x_max, y_max] with positive area")
+        if self.mask_polygon_px is not None and min(min(pt) for pt in self.mask_polygon_px) < 0:
+            raise ValueError("mask polygon coordinates must be non-negative pixels")
+        if self.frame_index is not None and self.segment_id is None:
+            raise ValueError("frame_index requires segment_id")
         if self.position is None:
             if not self.position_unavailable_reason or self.geolocation_method != "none":
                 raise ValueError("null position needs position_unavailable_reason and geolocation_method 'none'")
