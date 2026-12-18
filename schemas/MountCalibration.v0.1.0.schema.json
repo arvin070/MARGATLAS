@@ -1,0 +1,355 @@
+{
+  "$defs": {
+    "ScaleCheckResult": {
+      "additionalProperties": false,
+      "properties": {
+        "error_max_pct": {
+          "minimum": 0,
+          "title": "Error Max Pct",
+          "type": "number"
+        },
+        "error_mean_pct": {
+          "title": "Error Mean Pct",
+          "type": "number"
+        },
+        "measured_mean_m": {
+          "exclusiveMinimum": 0,
+          "title": "Measured Mean M",
+          "type": "number"
+        },
+        "method": {
+          "default": "adjacent checkerboard corners on the road projected with this mount calibration",
+          "title": "Method",
+          "type": "string"
+        },
+        "pairs": {
+          "minimum": 1,
+          "title": "Pairs",
+          "type": "integer"
+        },
+        "passed": {
+          "title": "Passed",
+          "type": "boolean"
+        },
+        "square_m": {
+          "exclusiveMinimum": 0,
+          "title": "Square M",
+          "type": "number"
+        }
+      },
+      "required": [
+        "square_m",
+        "measured_mean_m",
+        "error_mean_pct",
+        "error_max_pct",
+        "pairs",
+        "passed"
+      ],
+      "title": "ScaleCheckResult",
+      "type": "object"
+    }
+  },
+  "$id": "https://margatlas.local/schemas/MountCalibration.v0.1.0.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Camera mount relative to the vehicle/road plane. Vehicle frame: x forward, y left, z up, origin on the\nroad below the camera. Angles: see docs/CALIBRATION.md (pitch + nose up; roll + world-up to image-right).",
+  "properties": {
+    "R_vehicle_from_camera": {
+      "anyOf": [
+        {
+          "items": {
+            "type": "number"
+          },
+          "maxItems": 9,
+          "minItems": 9,
+          "type": "array"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "R Vehicle From Camera"
+    },
+    "calibrated_utc": {
+      "format": "date-time",
+      "title": "Calibrated Utc",
+      "type": "string"
+    },
+    "calibration_id": {
+      "description": "device calibration id: 'cal_' + 26 Crockford base32 chars",
+      "pattern": "^cal_[0-9A-HJKMNP-TV-Z]{26}$",
+      "title": "Calibration Id",
+      "type": "string"
+    },
+    "contract": {
+      "const": "margatlas.MountCalibration",
+      "default": "margatlas.MountCalibration",
+      "title": "Contract",
+      "type": "string"
+    },
+    "contract_version": {
+      "const": "0.1.0",
+      "default": "0.1.0",
+      "title": "Contract Version",
+      "type": "string"
+    },
+    "device_calibration_id": {
+      "anyOf": [
+        {
+          "description": "device calibration id: 'cal_' + 26 Crockford base32 chars",
+          "pattern": "^cal_[0-9A-HJKMNP-TV-Z]{26}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Device Calibration Id"
+    },
+    "display_rotation_deg": {
+      "enum": [
+        0,
+        90,
+        180,
+        270
+      ],
+      "title": "Display Rotation Deg",
+      "type": "integer"
+    },
+    "grade": {
+      "enum": [
+        "good",
+        "acceptable",
+        "poor"
+      ],
+      "title": "Grade",
+      "type": "string"
+    },
+    "grade_reasons": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Grade Reasons",
+      "type": "array"
+    },
+    "ground_pnp_rms_px": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Ground Pnp Rms Px"
+    },
+    "height_m": {
+      "anyOf": [
+        {
+          "maximum": 4.0,
+          "minimum": 0.2,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Height M"
+    },
+    "height_method": {
+      "enum": [
+        "measured_tape",
+        "ground_board_pnp",
+        "tape_checked_by_pnp",
+        "unknown"
+      ],
+      "title": "Height Method",
+      "type": "string"
+    },
+    "imu_minus_pnp_pitch_deg": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Imu Minus Pnp Pitch Deg"
+    },
+    "lateral_offset_m": {
+      "default": 0.0,
+      "maximum": 2,
+      "minimum": -2,
+      "title": "Lateral Offset M",
+      "type": "number"
+    },
+    "notes": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Notes",
+      "type": "array"
+    },
+    "orientation_method": {
+      "enum": [
+        "ground_board_pnp",
+        "imu_gravity_at_rest",
+        "unknown"
+      ],
+      "title": "Orientation Method",
+      "type": "string"
+    },
+    "pitch_deg": {
+      "anyOf": [
+        {
+          "maximum": 45,
+          "minimum": -45,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Pitch Deg"
+    },
+    "reference_gravity_pitch_deg": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "IMU camera pitch vs gravity at calibration",
+      "title": "Reference Gravity Pitch Deg"
+    },
+    "reference_gravity_roll_deg": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Reference Gravity Roll Deg"
+    },
+    "roll_deg": {
+      "anyOf": [
+        {
+          "maximum": 45,
+          "minimum": -45,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Roll Deg"
+    },
+    "scale_check": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ScaleCheckResult"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "scale_verified": {
+      "title": "Scale Verified",
+      "type": "boolean"
+    },
+    "sigma_height_m": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Sigma Height M"
+    },
+    "sigma_pitch_deg": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Sigma Pitch Deg"
+    },
+    "sigma_roll_deg": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Sigma Roll Deg"
+    },
+    "tape_minus_pnp_height_m": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Tape Minus Pnp Height M"
+    },
+    "yaw_deg": {
+      "anyOf": [
+        {
+          "maximum": 45,
+          "minimum": -45,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Yaw Deg"
+    }
+  },
+  "required": [
+    "calibration_id",
+    "device_calibration_id",
+    "display_rotation_deg",
+    "height_m",
+    "height_method",
+    "pitch_deg",
+    "roll_deg",
+    "orientation_method",
+    "scale_verified",
+    "grade",
+    "grade_reasons",
+    "calibrated_utc"
+  ],
+  "title": "MountCalibration",
+  "type": "object"
+}

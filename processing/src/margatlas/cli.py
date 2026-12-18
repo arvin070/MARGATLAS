@@ -173,6 +173,93 @@ def _cmd_verify_alignment(a: argparse.Namespace) -> int:
     return 0 if ok else 1
 
 
+def _store(a) -> Path:
+    from .ingest.importer import default_data_dir
+
+    return (Path(a.data_dir) if a.data_dir else default_data_dir()) / "calibrations"
+
+
+def _cmd_cal_intrinsics(a: argparse.Namespace) -> int:
+    from .calibration.intrinsics import Board
+    from .calibration.workflow import run_intrinsics
+
+    imgs = (
+        sorted(p for p in Path(a.images).iterdir() if p.suffix.lower() in (".png", ".jpg", ".jpeg"))
+        if a.images
+        else None
+    )
+    out = run_intrinsics(
+        _store(a),
+        Board.parse(a.board, a.square),
+        images=imgs,
+        video=Path(a.video) if a.video else None,
+        every_s=a.every,
+        manufacturer=a.manufacturer,
+        model=a.model,
+        camera_id=a.camera_id,
+    )
+    r = json.loads((out / "intrinsics_report.json").read_text())
+    print(f"CALIBRATED: {out}")
+    print(
+        f"  {r['width_px']}x{r['height_px']}, RMS {r['rms_px']} px, views {r['views_used']} (rejected {len(r['views_rejected'])}), "
+        f"coverage {r['coverage_fraction']:.0%}, grade {r['grade']}"
+    )
+    for x in r["grade_reasons"]:
+        print(f"  {x}")
+    return 0
+
+
+def _cmd_cal_mount(a: argparse.Namespace) -> int:
+    from .calibration.intrinsics import Board
+    from .calibration.workflow import run_mount
+
+    board = Board.parse(a.board, a.square) if a.board else None
+    out = run_mount(
+        _store(a),
+        Path(a.device_cal),
+        display_rotation_deg=a.display_rotation,
+        board=board,
+        ground_image=Path(a.ground_image) if a.ground_image else None,
+        scale_image=Path(a.scale_image) if a.scale_image else None,
+        tape_height_m=a.tape_height,
+        rest_package=Path(a.rest_package) if a.rest_package else None,
+        lateral_offset_m=a.lateral_offset,
+    )
+    m = json.loads((out / "mount_calibration.json").read_text())
+    print(f"MOUNT CALIBRATED: {out}")
+    print(
+        f"  height {m['height_m']} m ({m['height_method']}), pitch {m['pitch_deg']} deg, roll {m['roll_deg']} deg "
+        f"({m['orientation_method']}), scale verified: {m['scale_verified']}, grade {m['grade']}"
+    )
+    for x in m["grade_reasons"] + m["notes"]:
+        print(f"  {x}")
+    return 0
+
+
+def _cmd_project(a: argparse.Namespace) -> int:
+    from .calibration.workflow import load_projector
+
+    gp, _ = load_projector(Path(a.device_cal), Path(a.mount_cal))
+    r = gp.project(a.u, a.v, slope_deg=a.slope, roll_deg=a.roll, pitch_deg=a.pitch)
+    print(json.dumps(r.__dict__, indent=2))
+    return 0 if r.status == "ok" else 1
+
+
+def _cmd_orientation(a: argparse.Namespace) -> int:
+    from .calibration.survey import orient_survey
+    from .ingest.importer import default_data_dir
+
+    pkg = _resolve_pkg(a.package, a.data_dir)
+    runs = Path(a.runs_dir) if a.runs_dir else (Path(a.data_dir) if a.data_dir else default_data_dir()) / "runs"
+    out = orient_survey(pkg, runs, Path(a.mount_cal), force=a.force)
+    s = json.loads((out / "orientation_summary.json").read_text())
+    print(
+        f"ORIENTATION: {out}\n  projection allowed for {s['projection_allowed_fraction']:.0%} of samples; "
+        f"|pitch dev| p95 {s['pitch_deviation_deg']['p95']} deg; |road roll| p95 {s['road_roll_deg']['p95']} deg"
+    )
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="margatlas")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -236,6 +323,53 @@ def main(argv: list[str] | None = None) -> int:
     va.add_argument("package")
     va.add_argument("--data-dir")
     va.set_defaults(fn=_cmd_verify_alignment)
+
+    cal = sub.add_parser("calibrate", help="M05: camera intrinsics and mount calibration (offline)")
+    csub = cal.add_subparsers(dest="what", required=True)
+    ci = csub.add_parser("intrinsics", help="checkerboard intrinsic calibration from images or a calibration video")
+    g = ci.add_mutually_exclusive_group(required=True)
+    g.add_argument("--images", help="directory of PNG/JPEG frames")
+    g.add_argument("--video", help="calibration video recorded at the survey resolution")
+    ci.add_argument("--every", type=float, default=0.5, help="seconds between video frames")
+    ci.add_argument("--board", required=True, help="inner corners, e.g. 9x6")
+    ci.add_argument("--square", type=float, required=True, help="square size in metres")
+    ci.add_argument("--manufacturer", default="unknown")
+    ci.add_argument("--model", default="unknown")
+    ci.add_argument("--camera-id", default="back")
+    ci.add_argument("--data-dir")
+    ci.set_defaults(fn=_cmd_cal_intrinsics)
+    cm = csub.add_parser(
+        "mount", help="stationary mount calibration (ground board PnP, tape height, IMU rest, scale check)"
+    )
+    cm.add_argument("--device-cal", required=True, help="calibration dir or device_calibration.json")
+    cm.add_argument("--display-rotation", type=int, default=90, choices=[0, 90, 180, 270])
+    cm.add_argument("--board")
+    cm.add_argument("--square", type=float)
+    cm.add_argument("--ground-image", help="board lying flat on the road, rows pointing forward")
+    cm.add_argument("--scale-image", help="board moved to another place on the road (independent scale check)")
+    cm.add_argument("--tape-height", type=float, help="measured camera height above the road (m)")
+    cm.add_argument("--rest-package", help="stationary survey package for the IMU reference attitude")
+    cm.add_argument("--lateral-offset", type=float, default=0.0, help="camera offset left of vehicle centreline (m)")
+    cm.add_argument("--data-dir")
+    cm.set_defaults(fn=_cmd_cal_mount)
+
+    pj = sub.add_parser("project", help="M05: project one pixel onto the road plane (vehicle frame)")
+    pj.add_argument("--device-cal", required=True)
+    pj.add_argument("--mount-cal", required=True)
+    pj.add_argument("u", type=float)
+    pj.add_argument("v", type=float)
+    pj.add_argument("--slope", type=float)
+    pj.add_argument("--roll", type=float)
+    pj.add_argument("--pitch", type=float)
+    pj.set_defaults(fn=_cmd_project)
+
+    ori = sub.add_parser("orientation", help="M05: IMU orientation + projection eligibility for a survey")
+    ori.add_argument("package")
+    ori.add_argument("--mount-cal", required=True)
+    ori.add_argument("--data-dir")
+    ori.add_argument("--runs-dir")
+    ori.add_argument("--force", action="store_true")
+    ori.set_defaults(fn=_cmd_orientation)
 
     a = ap.parse_args(argv)
     return a.fn(a)

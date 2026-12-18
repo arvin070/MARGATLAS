@@ -1,0 +1,128 @@
+{
+  "$id": "https://margatlas.local/schemas/IntrinsicsReport.v0.1.0.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "board": {
+      "additionalProperties": {
+        "type": "number"
+      },
+      "title": "Board",
+      "type": "object"
+    },
+    "calibration_id": {
+      "description": "device calibration id: 'cal_' + 26 Crockford base32 chars",
+      "pattern": "^cal_[0-9A-HJKMNP-TV-Z]{26}$",
+      "title": "Calibration Id",
+      "type": "string"
+    },
+    "contract": {
+      "const": "margatlas.IntrinsicsReport",
+      "default": "margatlas.IntrinsicsReport",
+      "title": "Contract",
+      "type": "string"
+    },
+    "contract_version": {
+      "const": "0.1.0",
+      "default": "0.1.0",
+      "title": "Contract Version",
+      "type": "string"
+    },
+    "coverage_fraction": {
+      "maximum": 1,
+      "minimum": 0,
+      "title": "Coverage Fraction",
+      "type": "number"
+    },
+    "grade": {
+      "enum": [
+        "good",
+        "acceptable",
+        "poor"
+      ],
+      "title": "Grade",
+      "type": "string"
+    },
+    "grade_reasons": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Grade Reasons",
+      "type": "array"
+    },
+    "height_px": {
+      "exclusiveMinimum": 0,
+      "title": "Height Px",
+      "type": "integer"
+    },
+    "input_sha256": {
+      "additionalProperties": {
+        "type": "string"
+      },
+      "title": "Input Sha256",
+      "type": "object"
+    },
+    "per_view_rms_px": {
+      "additionalProperties": {
+        "type": "number"
+      },
+      "title": "Per View Rms Px",
+      "type": "object"
+    },
+    "rms_px": {
+      "minimum": 0,
+      "title": "Rms Px",
+      "type": "number"
+    },
+    "source": {
+      "enum": [
+        "images",
+        "video"
+      ],
+      "title": "Source",
+      "type": "string"
+    },
+    "std_intrinsics": {
+      "additionalProperties": {
+        "type": "number"
+      },
+      "title": "Std Intrinsics",
+      "type": "object"
+    },
+    "views_rejected": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Views Rejected",
+      "type": "array"
+    },
+    "views_used": {
+      "minimum": 0,
+      "title": "Views Used",
+      "type": "integer"
+    },
+    "width_px": {
+      "exclusiveMinimum": 0,
+      "title": "Width Px",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "calibration_id",
+    "source",
+    "board",
+    "width_px",
+    "height_px",
+    "rms_px",
+    "per_view_rms_px",
+    "views_used",
+    "views_rejected",
+    "coverage_fraction",
+    "std_intrinsics",
+    "grade",
+    "grade_reasons",
+    "input_sha256"
+  ],
+  "title": "IntrinsicsReport",
+  "type": "object"
+}

@@ -10,6 +10,7 @@ import json
 from pathlib import Path
 
 from .alignment import AlignedGnssSample, AlignmentSummary
+from .calibration import IntrinsicsReport, MountCalibration
 from .capture import (
     CameraFrameTimestamp,
     DeviceCalibration,
@@ -62,6 +63,8 @@ CONTRACTS = {
         SurveyQualityReport,
         AlignedGnssSample,
         AlignmentSummary,
+        IntrinsicsReport,
+        MountCalibration,
     )
 }
 

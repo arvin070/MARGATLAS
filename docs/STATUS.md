@@ -141,3 +141,28 @@ recorded the alignment module as `processing.ingest`.
 * Simulator error model (Gauss–Markov + white) is an assumption; multipath bias/urban canyons not modelled.
 * Chainage σ excludes path-shape error; gap chords are lower bounds (−10 % on a curved 30 s gap, synthetic).
 * No map matching is performed without an authorised reference supplied by the user.
+
+## M05 — Camera calibration and orientation estimation — **at acceptance gate (2026-12-18)**
+
+### Delivered
+`margatlas calibrate intrinsics | calibrate mount | project | orientation`: checkerboard intrinsics (images or
+calibration video) with residuals/coverage/grade, distortion correction, resolution profiles (aspect-change
+refused), stationary mount workflow (tape height, ground-board PnP, IMU rest attitude, independent scale check),
+camera↔vehicle transforms, gated complementary filter + gravity compensation, flat-road ground plane, pixel→road
+projection with uncertainty and rejection rules, deterministic calibration store. Conventions: docs/CALIBRATION.md.
+
+### Verified (executed 2026-12-18)
+| Check | Result |
+|---|---|
+| `scripts/check.sh` | ALL CHECKS PASSED, 146 tests, 28 schemas |
+| M05 tests (22): conventions (incl. Kotlin cases), intrinsics recovery, few views, resolution mismatch, undistort, profiles, ground pose, foreshortening, known-size scale check (+ wrong height fails), projection round trip/analytic/rejections, static tilt, braking, store determinism, mount workflows, survey orientation, mismatched calibrations | 22 passed |
+| Synthetic end-to-end CLI (1280×720) | intrinsics RMS 0.094 px; mount pitch −11.99° (−12), roll 1.48° (1.5); scale +0.24 % mean → verified |
+
+Bugs found by tests and fixed: OpenCV 5 SB detector returns (N,2) corners; 180° board corner-order ambiguity;
+foreshortened far boards gave duplicate corners (now refused); magnitude-only accelerometer gating left a 9° tilt
+bias under braking (direction gate added).
+
+### Not verified / limitations
+* Synthetic renders only; no calibration of the real survey phone (needs a calibration video and road-board images).
+* Flat-road, no-crossfall model; suspension/rider motion and rolling shutter unmodelled; yaw unobservable.
+* Calibration is applied offline by ID; the app does not yet ship calibration.json.

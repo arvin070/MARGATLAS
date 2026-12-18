@@ -62,6 +62,17 @@ via GeoPandas/Shapely), `core` (arrays in → AlignResult), `pipeline` (M03 run 
 Data flow: package → M03 `process` → M04 `align` → `RoadSegment` records (geometry_kind `travelled_path`) with
 chainage, consumed by later modules for locating detections and width samples.
 
+## Implemented (M05) — `processing/src/margatlas/calibration/`
+
+`frames` (all coordinate conventions), `intrinsics` (checkerboard calibration from images/video, distortion,
+resolution profiles), `ground` (ground-board PnP mount pose, scale check), `orientation` (gated complementary
+filter, gravity compensation), `projection` (pixel↔road with uncertainty and rejection rules), `workflow`
+(calibration store, stationary mount workflow), `survey` (per-survey orientation run), `render` (synthetic
+test images). Details and conventions: [CALIBRATION.md](CALIBRATION.md).
+
+Data flow: calibration video + ground-board images → `calibrate intrinsics` / `calibrate mount` →
+calibration store → `GroundProjector` (used by later width/geolocation modules) and `orientation` runs.
+
 ## Design decisions
 
 * One package directory per survey, CSV for high-rate streams (append-friendly on the phone, streamable
@@ -76,6 +87,8 @@ chainage, consumed by later modules for locating detections and width samples.
   reported state (`anchor_ambiguous`), not hidden. GNSS is interpolated only across short gaps between good fixes.
 * Travelled path and road centreline are different things; segments say which (`geometry_kind`). GNSS gaps
   are never bridged with invented geometry: chord lengths are lower bounds and flagged.
+* Metric image measurements carry `metric_status`; only an independent physical scale check makes them
+  `verified_scale`. Unreliable geometry (near horizon, lean, slope, missing calibration) returns null + reason.
 * No queues, agents, SLAM or 3D reconstruction; stages run sequentially to fit 6 GB VRAM / 15 GiB RAM.
 * Explainability is structural: hazard priority score must equal the sum of named factor contributions.
 
