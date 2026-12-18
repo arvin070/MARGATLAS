@@ -166,3 +166,14 @@ bias under braking (direction gate added).
 * Synthetic renders only; no calibration of the real survey phone (needs a calibration video and road-board images).
 * Flat-road, no-crossfall model; suspension/rider motion and rolling shutter unmodelled; yaw unobservable.
 * Calibration is applied offline by ID; the app does not yet ship calibration.json.
+
+## M06 — Road damage intelligence — **research step done (2026-12-18); implementation not started**
+
+Findings in docs/research/M06_DATASETS_AND_MODELS.md (official pages read; gaps marked unverified).
+Summary: RDD2022 (CC BY-SA 4.0 per authors' README; figshare record has no licence set) is the only verified
+source with forward-view smartphone images including India; it supports 4 box classes (D00, D10, D20, D40).
+Its US subset is Google Street View imagery (exclude unless cleared). Crack500 has no licence; CrackForest and
+merged crack sets are non-commercial/unlicensed; RDD2020 Mendeley copy is CC BY-NC 3.0. No verified data for
+edge failure, waterlogging, ravelling, surface deterioration or damaged shoulders → excluded. SegFormer/MiT
+weights are NVIDIA non-commercial; Ultralytics is AGPL-3.0; YOLOX/RT-DETR/RTMDet code Apache-2.0 (weights terms
+not stated). Blocking decision: intended licence/release model of MARGATLAS (determines detector choice).
