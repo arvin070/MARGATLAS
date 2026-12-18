@@ -167,7 +167,7 @@ bias under braking (direction gate added).
 * Flat-road, no-crossfall model; suspension/rider motion and rolling shutter unmodelled; yaw unobservable.
 * Calibration is applied offline by ID; the app does not yet ship calibration.json.
 
-## M06 — Road damage intelligence — **research step done (2026-12-18); implementation not started**
+## M06 — Road damage intelligence — research (2026-12-18)
 
 Findings in docs/research/M06_DATASETS_AND_MODELS.md (official pages read; gaps marked unverified).
 Summary: RDD2022 (CC BY-SA 4.0 per authors' README; figshare record has no licence set) is the only verified
@@ -177,3 +177,28 @@ merged crack sets are non-commercial/unlicensed; RDD2020 Mendeley copy is CC BY-
 edge failure, waterlogging, ravelling, surface deterioration or damaged shoulders → excluded. SegFormer/MiT
 weights are NVIDIA non-commercial; Ultralytics is AGPL-3.0; YOLOX/RT-DETR/RTMDet code Apache-2.0 (weights terms
 not stated). Blocking decision: intended licence/release model of MARGATLAS (determines detector choice).
+
+## M06 — implementation — **at acceptance gate (2026-12-18), targets NOT met**
+
+### Delivered
+`margatlas damage prepare | train | evaluate | detect`: ranged-download of RDD2022 country subsets from the official
+figshare file (CRC-verified), VOC validation/conversion, ORB-verified near-duplicate grouping with leakage audit,
+group-level splits, augmentation, CPU-only time-budgeted resumable training (torchvision Faster R-CNN
+MobileNetV3-FPN, BSD-3 code, COCO_V1 weights), NumPy COCO-style evaluator (AP50, AP50:95, per-class P/R/F1),
+validation-selected thresholds, model registry with model cards, frame inference → `VisualDetection` records with
+video-frame evidence + crops, CPU fallback (GPU never used: CPU-only torch build). Details: docs/DAMAGE.md.
+
+### Verified (executed 2026-12-18)
+| Check | Result |
+|---|---|
+| `scripts/check.sh` (now installs CPU `vision` extra) | ALL CHECKS PASSED, 162 tests |
+| M06 tests (16): evaluator vs hand-computed AP/P/R, duplicates/wrong class/IoU, val→test thresholds, VOC validation, ORB grouping + leakage audit (and naive split detected as leaking), deterministic splits, flip geometry, ranged ZIP + CRC failure, CPU device policy, detector round trip, survey detection → valid VisualDetection JSONL | 16 passed |
+| RDD2022 India/Czech/China_MotorBike prepared (12,512 images) | 0 linked cross-split pairs; 556 borderline |
+| CPU training + evaluation | test mAP50 0.316 (India 0.188, Czech 0.065, China_MotorBike 0.384); micro P 0.455, R 0.297 |
+
+### Not met / limitations
+* Precision/recall targets not met; potholes underfit at 416 px; India D10 has too few examples.
+* Only RDD2022 four box classes; no masks; five requested categories excluded (no licensable labelled data).
+* No evaluation on MARGATLAS field captures (none exist); detections flagged `MODEL_UNVALIDATED`.
+* Japan excluded by team decision; US (Street View) and Norway not used.
+* Licence: RDD2022 CC BY-SA 4.0 (authors' README) + COCO-derived pretrained weights → not cleared for commercial use.

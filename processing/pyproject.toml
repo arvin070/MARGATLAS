@@ -15,6 +15,13 @@ dependencies = [
     "pandas==3.1.2",
 ]
 
+[project.optional-dependencies]
+# M06 vision (CPU-only PyTorch build by default; the GPU must not be used unless the team allows it).
+vision = [
+    "torch==2.16.0",
+    "torchvision==0.29.1",
+]
+
 [dependency-groups]
 dev = [
     "pytest==9.2.0",
@@ -44,3 +51,12 @@ src = ["src", "tests"]
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP"]
 ignore = ["E501", "UP007", "UP045", "B008"]
+
+[tool.uv.sources]
+torch = { index = "pytorch-cpu" }
+torchvision = { index = "pytorch-cpu" }
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true

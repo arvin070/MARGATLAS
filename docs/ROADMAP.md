@@ -7,7 +7,7 @@
 | M03 | Ingestion, timestamp synchronisation, survey quality: import, integrity, video metadata/PTS, alignment, gap interpolation, clock offset/drift, frame extraction, blur/low-light, versioned outputs, benchmarks | done (synthetic + emulator data only) |
 | M04 | Road alignment, length, chainage: GNSS filtering/outliers, stationary drift, smoothing, heading, geodesic length, segmentation, chainage, spatial quality, optional map matching | done (synthetic evaluation only) |
 | M05 | Camera calibration and orientation: checkerboard intrinsics, distortion, mount height, camera→vehicle transform, orientation filter, ground plane, pixel→ground projection | done (synthetic renders only) |
-| M06 | Road damage intelligence: dataset/licence verification, route-split training, YOLO/U-Net/SegFormer investigation, VisualDetection records, measured metrics | queued |
+| M06 | Road damage intelligence: dataset/licence verification, route-split training, YOLO/U-Net/SegFormer investigation, VisualDetection records, measured metrics | done (CPU baseline; targets not met) |
 | M07 | Roadside asset and pedestrian infrastructure intelligence: AssetObservation records, per-class evaluation on independent labels | queued |
 | later | Width estimation, tracking/geolocation/fusion, hazard review priorities, FastAPI + PostGIS, React/MapLibre dashboard, KML/KMZ/GeoJSON exports | not yet specified |
 

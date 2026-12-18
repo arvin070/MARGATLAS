@@ -5,7 +5,8 @@ Team Magnum Opus, Chennai Institute of Technology; also scoped against KKH-18).
 
 > **Status: M01 (contracts), M02 (Android capture app, emulator-verified) and M03 (ingestion, timestamp
 > synchronisation, survey quality) M04 (travelled path, length, chainage)
-> and M05 (camera calibration, orientation, ground projection) done.** No trained model, backend or dashboard exists yet. All data in this repository is **synthetic**
+> M05 (camera calibration, orientation, ground projection) and a
+> CPU baseline of M06 (road-damage detection, targets not met) done.** No trained model, backend or dashboard exists yet. All data in this repository is **synthetic**
 > and labelled as such; no field survey has been run.
 > See [docs/STATUS.md](docs/STATUS.md).
 
@@ -13,7 +14,7 @@ Team Magnum Opus, Chennai Institute of Technology; also scoped against KKH-18).
 
 | Path | Contents | Module |
 |---|---|---|
-| `processing/` | Python package `margatlas`: contracts, validator, synthetic generator, ingestion ([docs/INGEST.md](docs/INGEST.md)), alignment/chainage ([docs/ALIGNMENT.md](docs/ALIGNMENT.md)), calibration ([docs/CALIBRATION.md](docs/CALIBRATION.md)), CLI | M01, M03–M05 |
+| `processing/` | Python package `margatlas`: contracts, validator, synthetic generator, ingestion ([docs/INGEST.md](docs/INGEST.md)), alignment/chainage ([docs/ALIGNMENT.md](docs/ALIGNMENT.md)), calibration ([docs/CALIBRATION.md](docs/CALIBRATION.md)), damage detection ([docs/DAMAGE.md](docs/DAMAGE.md)), CLI | M01, M03–M06 |
 | `schemas/` | Portable JSON Schema (draft 2020-12) generated from the Pydantic contracts | M01 |
 | `fixtures/` | Tiny **synthetic** valid/invalid survey packages and JSONL record fixtures | M01 |
 | `tests/` | Cross-language contract tests (fixtures checked against exported JSON Schema) | M01 |
@@ -56,6 +57,7 @@ uv run margatlas verify-run <run_dir> <survey_id>                    # reproduci
 uv run margatlas align <survey_id>                                   # travelled path, length, chainage (M04)
 uv run margatlas calibrate intrinsics|mount ...                      # camera + mount calibration (M05)
 uv run margatlas project / orientation ...                           # pixel->road, IMU attitude (M05)
+uv run margatlas damage prepare|train|evaluate|detect ...            # road-damage detection, CPU only (M06)
 uv run margatlas schemas export                                      # regenerate ../schemas
 uv run python ../scripts/make_fixtures.py                            # regenerate ../fixtures
 ../scripts/check.sh                                                  # lint + format + drift + tests
@@ -75,5 +77,5 @@ Exit status is 0 when valid, 1 when invalid.
 * Capture is mounted, hands-free, offline, started/stopped while stationary.
 
 Docs: [ARCHITECTURE](docs/ARCHITECTURE.md) · [CONTRACTS](docs/CONTRACTS.md) ·
-[DATA_EXCHANGE](docs/DATA_EXCHANGE.md) · [MOBILE](docs/MOBILE.md) · [INGEST](docs/INGEST.md) · [ALIGNMENT](docs/ALIGNMENT.md) · [CALIBRATION](docs/CALIBRATION.md) · [ENVIRONMENT](docs/ENVIRONMENT.md) ·
+[DATA_EXCHANGE](docs/DATA_EXCHANGE.md) · [MOBILE](docs/MOBILE.md) · [INGEST](docs/INGEST.md) · [ALIGNMENT](docs/ALIGNMENT.md) · [CALIBRATION](docs/CALIBRATION.md) · [DAMAGE](docs/DAMAGE.md) · [ENVIRONMENT](docs/ENVIRONMENT.md) ·
 [ROADMAP](docs/ROADMAP.md) · [STATUS](docs/STATUS.md)

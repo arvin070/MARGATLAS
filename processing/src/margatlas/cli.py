@@ -260,6 +260,54 @@ def _cmd_orientation(a: argparse.Namespace) -> int:
     return 0
 
 
+def _ddir(a) -> Path:
+    from .ingest.importer import default_data_dir
+
+    return Path(a.data_dir) if a.data_dir else default_data_dir()
+
+
+def _cmd_damage(a: argparse.Namespace) -> int:
+    from .damage import registry as R
+
+    root = _ddir(a)
+    ds = root / "datasets" / "rdd2022"
+    models = root / "models"
+    if a.what == "prepare":
+        idx = R.prepare_dataset(ds / "raw", ds, a.countries)
+        s = json.loads((ds / "index_summary.json").read_text())
+        print(
+            f"PREPARED: {idx}\n"
+            + json.dumps({k: s[k] for k in ("images", "by_country", "issues", "leakage_audit")}, indent=1)
+        )
+    elif a.what == "train":
+        from .damage.model import TrainConfig
+
+        cfg = TrainConfig(
+            epochs=a.epochs,
+            max_train_images=a.max_images or None,
+            max_minutes=a.max_minutes,
+            min_size=a.min_size,
+            countries=tuple(a.countries),
+            device="cpu",
+        )
+        out = R.train_model(ds / "index.jsonl", models, cfg)
+        print(f"TRAINED: {out}")
+    elif a.what == "evaluate":
+        R.evaluate_model(
+            models / a.model_id,
+            ds / "index.jsonl",
+            a.split,
+            countries=a.countries or None,
+            max_images=a.max_images,
+            tag=a.tag,
+        )
+    elif a.what == "detect":
+        pkg = _resolve_pkg(a.package, a.data_dir)
+        out = R.detect_survey(pkg, Path(a.ingest_run), models / a.model_id, root / "runs", force=a.force)
+        print(f"DETECTED: {out}\n" + (out / "detection_summary.json").read_text())
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="margatlas")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -370,6 +418,32 @@ def main(argv: list[str] | None = None) -> int:
     ori.add_argument("--runs-dir")
     ori.add_argument("--force", action="store_true")
     ori.set_defaults(fn=_cmd_orientation)
+
+    dm = sub.add_parser("damage", help="M06: road-damage dataset, CPU training, evaluation, frame detection")
+    dsub = dm.add_subparsers(dest="what", required=True)
+    countries = ["India", "Czech", "China_MotorBike"]
+    d1 = dsub.add_parser("prepare")
+    d1.add_argument("--countries", nargs="+", default=countries)
+    d2 = dsub.add_parser("train")
+    d2.add_argument("--countries", nargs="+", default=countries)
+    d2.add_argument("--epochs", type=int, default=3)
+    d2.add_argument("--max-images", type=int, default=3000)
+    d2.add_argument("--max-minutes", type=float, default=90)
+    d2.add_argument("--min-size", type=int, default=416)
+    d3 = dsub.add_parser("evaluate")
+    d3.add_argument("model_id")
+    d3.add_argument("--split", choices=["val", "test"], required=True)
+    d3.add_argument("--countries", nargs="*")
+    d3.add_argument("--max-images", type=int)
+    d3.add_argument("--tag")
+    d4 = dsub.add_parser("detect")
+    d4.add_argument("model_id")
+    d4.add_argument("package")
+    d4.add_argument("--ingest-run", required=True)
+    d4.add_argument("--force", action="store_true")
+    for d in (d1, d2, d3, d4):
+        d.add_argument("--data-dir")
+    dm.set_defaults(fn=_cmd_damage)
 
     a = ap.parse_args(argv)
     return a.fn(a)

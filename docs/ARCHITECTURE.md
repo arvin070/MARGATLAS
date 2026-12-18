@@ -73,6 +73,16 @@ test images). Details and conventions: [CALIBRATION.md](CALIBRATION.md).
 Data flow: calibration video + ground-board images → `calibrate intrinsics` / `calibrate mount` →
 calibration store → `GroundProjector` (used by later width/geolocation modules) and `orientation` runs.
 
+## Implemented (M06) — `processing/src/margatlas/damage/`
+
+`remote_zip` (ranged, CRC-verified extraction of dataset members), `dataset` (VOC validation, ORB-verified
+near-duplicate grouping, group splits, leakage audit), `model` (detector backend, augmentation, CPU training),
+`evaluate` (COCO-style AP, P/R/F1, val-selected thresholds), `registry` (prepare/train/evaluate workflows, model
+cards, survey detection → `VisualDetection`). Details and measured results: [DAMAGE.md](DAMAGE.md).
+
+Data flow: M03 run frames → `damage detect` (model from `<data_dir>/models/<model_id>`) → `detections.jsonl` with
+video-frame evidence, consumed by later tracking/geolocation (M06 records carry frame index and monotonic time).
+
 ## Design decisions
 
 * One package directory per survey, CSV for high-rate streams (append-friendly on the phone, streamable
@@ -89,6 +99,8 @@ calibration store → `GroundProjector` (used by later width/geolocation modules
   are never bridged with invented geometry: chord lengths are lower bounds and flagged.
 * Metric image measurements carry `metric_status`; only an independent physical scale check makes them
   `verified_scale`. Unreliable geometry (near horizon, lean, slope, missing calibration) returns null + reason.
+* Detector behind a backend interface; BSD-licensed torchvision baseline chosen so the project's licence is not
+  forced by the model library. Splits are group-level over verified near-duplicates (no route IDs in RDD2022).
 * No queues, agents, SLAM or 3D reconstruction; stages run sequentially to fit 6 GB VRAM / 15 GiB RAM.
 * Explainability is structural: hazard priority score must equal the sum of named factor contributions.
 

@@ -1,0 +1,60 @@
+{
+  "train_images": 8871,
+  "iterations": 8872,
+  "history": [
+    {
+      "epoch": 0,
+      "iters": 2218,
+      "mean_loss": 0.33558666088044764,
+      "minutes": 35.42,
+      "partial": false
+    },
+    {
+      "epoch": 1,
+      "iters": 4436,
+      "mean_loss": 0.37837152683484304,
+      "minutes": 29.48,
+      "partial": false
+    },
+    {
+      "epoch": 2,
+      "iters": 6654,
+      "mean_loss": 0.3944219710915018,
+      "minutes": 56.53,
+      "partial": false
+    },
+    {
+      "epoch": 3,
+      "iters": 8872,
+      "mean_loss": 0.3703861957675432,
+      "minutes": 82.31,
+      "partial": false
+    }
+  ],
+  "stopped_early": null,
+  "device": "cpu",
+  "config": {
+    "min_size": 416,
+    "max_size": 736,
+    "epochs": 4,
+    "batch_size": 4,
+    "lr": 0.01,
+    "momentum": 0.9,
+    "weight_decay": 0.0001,
+    "warmup_iters": 200,
+    "max_train_images": null,
+    "max_minutes": 150.0,
+    "seed": 0,
+    "num_threads": 8,
+    "num_workers": 2,
+    "hflip_p": 0.5,
+    "photometric_p": 0.8,
+    "countries": [
+      "India",
+      "Czech",
+      "China_MotorBike"
+    ],
+    "device": "cpu"
+  },
+  "train_image_list_sha256": "dbba3a8f93976d35d18b711db172af691ad029ba532074ea30301f054dc0e4bc"
+}

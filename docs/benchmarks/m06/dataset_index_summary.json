@@ -1,0 +1,111 @@
+{
+  "images": 12512,
+  "by_country": {
+    "India": {
+      "images": 7706,
+      "groups": 3743,
+      "splits": {
+        "train": 5415,
+        "val": 1157,
+        "test": 1134
+      },
+      "boxes": {
+        "test:D00": 215,
+        "test:D10": 10,
+        "test:D20": 331,
+        "test:D40": 396,
+        "train:D00": 1074,
+        "train:D10": 49,
+        "train:D20": 1406,
+        "train:D40": 2214,
+        "val:D00": 266,
+        "val:D10": 9,
+        "val:D20": 284,
+        "val:D40": 577
+      }
+    },
+    "Czech": {
+      "images": 2829,
+      "groups": 1575,
+      "splits": {
+        "train": 1972,
+        "val": 437,
+        "test": 420
+      },
+      "boxes": {
+        "test:D00": 174,
+        "test:D10": 68,
+        "test:D20": 20,
+        "test:D40": 30,
+        "train:D00": 615,
+        "train:D10": 234,
+        "train:D20": 122,
+        "train:D40": 134,
+        "val:D00": 199,
+        "val:D10": 97,
+        "val:D20": 19,
+        "val:D40": 33
+      }
+    },
+    "China_MotorBike": {
+      "images": 1977,
+      "groups": 654,
+      "splits": {
+        "train": 1484,
+        "test": 197,
+        "val": 296
+      },
+      "boxes": {
+        "test:D00": 200,
+        "test:D10": 174,
+        "test:D20": 42,
+        "test:D40": 57,
+        "train:D00": 2162,
+        "train:D10": 711,
+        "train:D20": 497,
+        "train:D40": 103,
+        "val:D00": 316,
+        "val:D10": 211,
+        "val:D20": 102,
+        "val:D40": 75
+      }
+    }
+  },
+  "issues": {
+    "unsupported_label:D44": 1062,
+    "unsupported_label:D01": 179,
+    "unsupported_label:D11": 45,
+    "unsupported_label:D50": 28,
+    "unsupported_label:D43": 57,
+    "unsupported_label:D0w0": 1,
+    "unsupported_label:Repair": 277
+  },
+  "grouping": {
+    "candidate_pairs": 101124,
+    "linked_pairs": 11318,
+    "min_inliers": 20,
+    "k": 10,
+    "groups": 5972,
+    "largest_group": 89,
+    "images_in_multi_image_groups": 8352
+  },
+  "leakage_audit": {
+    "India": {
+      "candidate_pairs": 64538,
+      "cross_split_linked": 0,
+      "cross_split_borderline": 351
+    },
+    "Czech": {
+      "candidate_pairs": 21755,
+      "cross_split_linked": 0,
+      "cross_split_borderline": 182
+    },
+    "China_MotorBike": {
+      "candidate_pairs": 14831,
+      "cross_split_linked": 0,
+      "cross_split_borderline": 23
+    }
+  },
+  "index_sha256": "c6e34961c43411b76a923176fc4f8f568cd76852650ba62900c02851f99b7aea",
+  "split_policy": "group-level per country: consecutive-filename blocks of 30 + dHash (<=10 bits) within a 40-image window; 70/15/15"
+}
