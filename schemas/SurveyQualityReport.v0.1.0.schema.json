@@ -1,0 +1,127 @@
+{
+  "$defs": {
+    "QualityFlag": {
+      "enum": [
+        "GNSS_LOW_ACCURACY",
+        "GNSS_GAP",
+        "GNSS_UNAVAILABLE",
+        "FRAME_TIME_ESTIMATED",
+        "FRAME_CLOCK_UNVERIFIED",
+        "FRAMES_DROPPED",
+        "IMU_RATE_LOW",
+        "IMU_UNAVAILABLE",
+        "MOUNT_UNCALIBRATED",
+        "INTRINSICS_NOMINAL",
+        "INTRINSICS_UNKNOWN",
+        "MOTION_BLUR",
+        "LOW_LIGHT",
+        "OCCLUDED",
+        "SINGLE_VIEW",
+        "EXTRAPOLATED",
+        "MODEL_UNVALIDATED",
+        "SYNTHETIC_INPUT",
+        "PRIVACY_UNREDACTED",
+        "SAFETY_PROTOCOL_DEVIATION"
+      ],
+      "title": "QualityFlag",
+      "type": "string"
+    }
+  },
+  "$id": "https://margatlas.local/schemas/SurveyQualityReport.v0.1.0.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "contract": {
+      "const": "margatlas.SurveyQualityReport",
+      "default": "margatlas.SurveyQualityReport",
+      "title": "Contract",
+      "type": "string"
+    },
+    "contract_version": {
+      "const": "0.1.0",
+      "default": "0.1.0",
+      "title": "Contract Version",
+      "type": "string"
+    },
+    "data_status": {
+      "enum": [
+        "recorded",
+        "synthetic"
+      ],
+      "title": "Data Status",
+      "type": "string"
+    },
+    "disclaimer": {
+      "default": "Automated data-quality screening of the recording; not an engineering assessment of the road. Thresholds are provisional and not validated against field ground truth.",
+      "title": "Disclaimer",
+      "type": "string"
+    },
+    "grade": {
+      "enum": [
+        "usable",
+        "limited",
+        "unusable"
+      ],
+      "title": "Grade",
+      "type": "string"
+    },
+    "grade_reasons": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Grade Reasons",
+      "type": "array"
+    },
+    "metrics": {
+      "additionalProperties": true,
+      "title": "Metrics",
+      "type": "object"
+    },
+    "quality_flags": {
+      "items": {
+        "$ref": "#/$defs/QualityFlag"
+      },
+      "title": "Quality Flags",
+      "type": "array"
+    },
+    "run_id": {
+      "description": "processing run id: 'run_' + 26 Crockford base32 chars",
+      "pattern": "^run_[0-9A-HJKMNP-TV-Z]{26}$",
+      "title": "Run Id",
+      "type": "string"
+    },
+    "survey_id": {
+      "description": "survey session id: 'svy_' + 26 Crockford base32 chars",
+      "pattern": "^svy_[0-9A-HJKMNP-TV-Z]{26}$",
+      "title": "Survey Id",
+      "type": "string"
+    },
+    "thresholds": {
+      "additionalProperties": {
+        "type": "number"
+      },
+      "title": "Thresholds",
+      "type": "object"
+    },
+    "validator_warnings": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Validator Warnings",
+      "type": "array"
+    }
+  },
+  "required": [
+    "survey_id",
+    "run_id",
+    "data_status",
+    "grade",
+    "grade_reasons",
+    "metrics",
+    "validator_warnings",
+    "quality_flags",
+    "thresholds"
+  ],
+  "title": "SurveyQualityReport",
+  "type": "object"
+}

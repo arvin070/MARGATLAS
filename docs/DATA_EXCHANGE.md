@@ -41,5 +41,6 @@ phone (M02) ──survey package──► ingest/validate (M01 validator) ──
 10. **Privacy.** Video/location stay local (`sharing_scope: local_only`). Redaction status is part of the
    manifest; unredacted imagery is flagged and must be redacted before any sharing.
 
-Implemented in M01: rules 1, 2, 4, 5, 8 (validator, record checker, deterministic IDs, labels) and the
-`RunRecord` contract. The run-directory writer arrives with the first processing module (M03).
+Implemented: rules 1–8 in M01/M03. M03 adds the importer (read-only store, `D/imports/` records) and the run
+writer: `D/runs/<survey_id>/<run_id>/` with deterministic `run_id` = hash(module, version, manifest SHA-256,
+parameters), outputs free of wall-clock times, and `margatlas verify-run` for byte-level reproduction.

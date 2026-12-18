@@ -1,0 +1,122 @@
+{
+  "$id": "https://margatlas.local/schemas/ClockModel.v0.1.0.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "GNSS UTC vs device monotonic clock: ``utc_ns = offset_ns + (1 + drift_ppm*1e-6) * (t_mono_ns - ref_mono_ns)``.",
+  "properties": {
+    "contract": {
+      "const": "margatlas.ClockModel",
+      "default": "margatlas.ClockModel",
+      "title": "Contract",
+      "type": "string"
+    },
+    "contract_version": {
+      "const": "0.1.0",
+      "default": "0.1.0",
+      "title": "Contract Version",
+      "type": "string"
+    },
+    "drift_ppm": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Drift Ppm"
+    },
+    "drift_ppm_uncertainty": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Drift Ppm Uncertainty"
+    },
+    "fixes_used": {
+      "minimum": 0,
+      "title": "Fixes Used",
+      "type": "integer"
+    },
+    "notes": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Notes",
+      "type": "array"
+    },
+    "offset_ns": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Offset Ns"
+    },
+    "ref_mono_ns": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Ref Mono Ns"
+    },
+    "residual_p95_ns": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Residual P95 Ns"
+    },
+    "run_id": {
+      "description": "processing run id: 'run_' + 26 Crockford base32 chars",
+      "pattern": "^run_[0-9A-HJKMNP-TV-Z]{26}$",
+      "title": "Run Id",
+      "type": "string"
+    },
+    "status": {
+      "enum": [
+        "estimated",
+        "insufficient_data"
+      ],
+      "title": "Status",
+      "type": "string"
+    },
+    "survey_id": {
+      "description": "survey session id: 'svy_' + 26 Crockford base32 chars",
+      "pattern": "^svy_[0-9A-HJKMNP-TV-Z]{26}$",
+      "title": "Survey Id",
+      "type": "string"
+    }
+  },
+  "required": [
+    "survey_id",
+    "run_id",
+    "ref_mono_ns",
+    "offset_ns",
+    "drift_ppm",
+    "fixes_used",
+    "status"
+  ],
+  "title": "ClockModel",
+  "type": "object"
+}

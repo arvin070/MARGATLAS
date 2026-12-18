@@ -79,3 +79,32 @@ activity could not record.
 * PTS uncertainty 250 ms is a conservative bound, not a measurement.
 * `calibration.json` not produced on the phone (M05); calibration ID only kept in notes.
 * CI `mobile` job written, never run (no remote).
+
+## M03 — Ingestion, timestamp synchronisation, survey quality — **at acceptance gate (2026-12-18)**
+
+### Delivered
+`margatlas import | process | verify-run`; importer (dir/zip, zip guards, SHA-256 integrity, read-only store,
+import records), ffprobe metadata + exact packet PTS, camera-anchor synchronisation with drift and explicit
+ambiguity, GNSS clock model, gap-aware GNSS interpolation with timing-propagated position uncertainty, IMU
+window statistics and uniform grid (short gaps only), sequential frame extraction, contrast-normalised
+blur + low-light metrics, survey quality grade, versioned reproducible run directories. Dependencies added
+(licences checked on PyPI 2026-12-18): numpy 2.5.5 (BSD-3-Clause), scipy 1.18.1 (BSD-3-Clause),
+opencv-python-headless 5.1.0.95 (Apache-2.0). Details and method limits: docs/INGEST.md.
+
+### Verified (executed 2026-12-18)
+| Check | Result |
+|---|---|
+| `scripts/check.sh` (lint, format, 24 schemas, fixture reproducibility, tests) | ALL CHECKS PASSED, 109 tests |
+| M03 tests: corrupted files (hash, truncated video, garbage zip), invalid manifests, zip traversal/symlink, missing sensors (gyro, anchors), clock drift (GNSS 200 ppm, video 40/50 ppm), dropped frames, timestamp mismatch (−90 ms manifest), GNSS dropout, blur/low-light, reproducibility, raw data unchanged | 30 passed |
+| Emulator packages from M02 imported + processed | imported; grade `limited` (ambiguous sync ±76 ms; 68 % frames positioned) |
+| Benchmark (synthetic test pattern, CPU) | 720p/120 s: 3.8 s, 222 MB; 1080p/300 s: 10.7 s, 282 MB |
+
+### Migrations
+* `margatlas.__version__` 0.1.0 → 0.3.0: committed fixtures regenerated (only `generator_version` and
+  `capture_app_version` strings changed). Contracts: five new (0.1.0), none changed.
+* Synthetic generator gained scenario options (defaults keep output identical).
+
+### Not verified / limitations
+* No real phone recording exists; all results are synthetic or emulator.
+* Blur/low-light thresholds provisional (synthetic patterns); real-footage decode speed unknown.
+* Rolling-shutter row timing and intra-segment encoder latency variation not modelled.

@@ -1,0 +1,154 @@
+{
+  "$defs": {
+    "QualityFlag": {
+      "enum": [
+        "GNSS_LOW_ACCURACY",
+        "GNSS_GAP",
+        "GNSS_UNAVAILABLE",
+        "FRAME_TIME_ESTIMATED",
+        "FRAME_CLOCK_UNVERIFIED",
+        "FRAMES_DROPPED",
+        "IMU_RATE_LOW",
+        "IMU_UNAVAILABLE",
+        "MOUNT_UNCALIBRATED",
+        "INTRINSICS_NOMINAL",
+        "INTRINSICS_UNKNOWN",
+        "MOTION_BLUR",
+        "LOW_LIGHT",
+        "OCCLUDED",
+        "SINGLE_VIEW",
+        "EXTRAPOLATED",
+        "MODEL_UNVALIDATED",
+        "SYNTHETIC_INPUT",
+        "PRIVACY_UNREDACTED",
+        "SAFETY_PROTOCOL_DEVIATION"
+      ],
+      "title": "QualityFlag",
+      "type": "string"
+    }
+  },
+  "$id": "https://margatlas.local/schemas/FrameQuality.v0.1.0.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Image-quality metrics for one extracted frame (JSONL row). Thresholds are provisional, not validated.",
+  "properties": {
+    "bright_fraction": {
+      "maximum": 1,
+      "minimum": 0,
+      "title": "Bright Fraction",
+      "type": "number"
+    },
+    "dark_fraction": {
+      "description": "fraction of pixels with luma < dark_luma_threshold",
+      "maximum": 1,
+      "minimum": 0,
+      "title": "Dark Fraction",
+      "type": "number"
+    },
+    "frame_index": {
+      "minimum": 0,
+      "title": "Frame Index",
+      "type": "integer"
+    },
+    "grey_std": {
+      "description": "intensity standard deviation; blur is not judged below min contrast",
+      "minimum": 0,
+      "title": "Grey Std",
+      "type": "number"
+    },
+    "height_px": {
+      "exclusiveMinimum": 0,
+      "title": "Height Px",
+      "type": "integer"
+    },
+    "image_path": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "run-relative path of the extracted JPEG, null if not saved",
+      "title": "Image Path"
+    },
+    "image_sha256": {
+      "anyOf": [
+        {
+          "pattern": "^[0-9a-f]{64}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Image Sha256"
+    },
+    "laplacian_var": {
+      "description": "variance of Laplacian on a 640-px-wide grey image",
+      "minimum": 0,
+      "title": "Laplacian Var",
+      "type": "number"
+    },
+    "mean_luma": {
+      "maximum": 255,
+      "minimum": 0,
+      "title": "Mean Luma",
+      "type": "number"
+    },
+    "quality_flags": {
+      "items": {
+        "$ref": "#/$defs/QualityFlag"
+      },
+      "title": "Quality Flags",
+      "type": "array"
+    },
+    "segment_id": {
+      "description": "video segment id: 'vseg_' + 26 Crockford base32 chars",
+      "pattern": "^vseg_[0-9A-HJKMNP-TV-Z]{26}$",
+      "title": "Segment Id",
+      "type": "string"
+    },
+    "sharpness_ratio": {
+      "description": "laplacian_var / intensity variance (contrast-normalised)",
+      "minimum": 0,
+      "title": "Sharpness Ratio",
+      "type": "number"
+    },
+    "t_mono_ns": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "T Mono Ns"
+    },
+    "width_px": {
+      "exclusiveMinimum": 0,
+      "title": "Width Px",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "segment_id",
+    "frame_index",
+    "t_mono_ns",
+    "image_path",
+    "width_px",
+    "height_px",
+    "laplacian_var",
+    "sharpness_ratio",
+    "grey_std",
+    "mean_luma",
+    "dark_fraction",
+    "bright_fraction"
+  ],
+  "title": "FrameQuality",
+  "type": "object"
+}

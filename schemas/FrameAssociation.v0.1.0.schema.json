@@ -1,0 +1,255 @@
+{
+  "$defs": {
+    "QualityFlag": {
+      "enum": [
+        "GNSS_LOW_ACCURACY",
+        "GNSS_GAP",
+        "GNSS_UNAVAILABLE",
+        "FRAME_TIME_ESTIMATED",
+        "FRAME_CLOCK_UNVERIFIED",
+        "FRAMES_DROPPED",
+        "IMU_RATE_LOW",
+        "IMU_UNAVAILABLE",
+        "MOUNT_UNCALIBRATED",
+        "INTRINSICS_NOMINAL",
+        "INTRINSICS_UNKNOWN",
+        "MOTION_BLUR",
+        "LOW_LIGHT",
+        "OCCLUDED",
+        "SINGLE_VIEW",
+        "EXTRAPOLATED",
+        "MODEL_UNVALIDATED",
+        "SYNTHETIC_INPUT",
+        "PRIVACY_UNREDACTED",
+        "SAFETY_PROTOCOL_DEVIATION"
+      ],
+      "title": "QualityFlag",
+      "type": "string"
+    }
+  },
+  "$id": "https://margatlas.local/schemas/FrameAssociation.v0.1.0.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "One encoded frame associated with GNSS/IMU observations on the monotonic clock (JSONL row).",
+  "properties": {
+    "accel_mag_mean_mps2": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Accel Mag Mean Mps2"
+    },
+    "accel_mag_std_mps2": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Accel Mag Std Mps2"
+    },
+    "accel_samples": {
+      "minimum": 0,
+      "title": "Accel Samples",
+      "type": "integer"
+    },
+    "frame_index": {
+      "description": "presentation-order index (sorted PTS)",
+      "minimum": 0,
+      "title": "Frame Index",
+      "type": "integer"
+    },
+    "gnss_bracket_gap_s": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Gnss Bracket Gap S"
+    },
+    "gnss_status": {
+      "enum": [
+        "interpolated",
+        "nearest",
+        "unavailable"
+      ],
+      "title": "Gnss Status",
+      "type": "string"
+    },
+    "gnss_unavailable_reason": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Gnss Unavailable Reason"
+    },
+    "gyro_mag_mean_rad_s": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Gyro Mag Mean Rad S"
+    },
+    "gyro_samples": {
+      "minimum": 0,
+      "title": "Gyro Samples",
+      "type": "integer"
+    },
+    "imu_status": {
+      "enum": [
+        "ok",
+        "sparse",
+        "unavailable"
+      ],
+      "title": "Imu Status",
+      "type": "string"
+    },
+    "imu_window_ns": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Imu Window Ns"
+    },
+    "lat_deg": {
+      "anyOf": [
+        {
+          "maximum": 90,
+          "minimum": -90,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Lat Deg"
+    },
+    "lon_deg": {
+      "anyOf": [
+        {
+          "maximum": 180,
+          "minimum": -180,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Lon Deg"
+    },
+    "position_uncertainty_m": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Position Uncertainty M"
+    },
+    "pts_ns": {
+      "minimum": 0,
+      "title": "Pts Ns",
+      "type": "integer"
+    },
+    "quality_flags": {
+      "items": {
+        "$ref": "#/$defs/QualityFlag"
+      },
+      "title": "Quality Flags",
+      "type": "array"
+    },
+    "segment_id": {
+      "description": "video segment id: 'vseg_' + 26 Crockford base32 chars",
+      "pattern": "^vseg_[0-9A-HJKMNP-TV-Z]{26}$",
+      "title": "Segment Id",
+      "type": "string"
+    },
+    "speed_mps": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Speed Mps"
+    },
+    "t_mono_ns": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "T Mono Ns"
+    },
+    "t_mono_uncertainty_ns": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "T Mono Uncertainty Ns"
+    }
+  },
+  "required": [
+    "segment_id",
+    "frame_index",
+    "pts_ns",
+    "t_mono_ns",
+    "t_mono_uncertainty_ns",
+    "gnss_status",
+    "imu_status",
+    "accel_samples",
+    "gyro_samples"
+  ],
+  "title": "FrameAssociation",
+  "type": "object"
+}

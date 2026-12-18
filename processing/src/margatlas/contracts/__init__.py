@@ -30,6 +30,7 @@ from .derived import (
     VisualDetection,
     WidthSample,
 )
+from .ingest import ClockModel, FrameAssociation, FrameQuality, SurveyQualityReport, SyncEstimate
 
 CONTRACTS = {
     m.__name__: m
@@ -53,6 +54,11 @@ CONTRACTS = {
         Provenance,
         ReviewEvent,
         RunRecord,
+        SyncEstimate,
+        ClockModel,
+        FrameAssociation,
+        FrameQuality,
+        SurveyQualityReport,
     )
 }
 

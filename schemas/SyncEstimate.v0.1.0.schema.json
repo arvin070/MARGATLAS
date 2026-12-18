@@ -1,0 +1,239 @@
+{
+  "$defs": {
+    "QualityFlag": {
+      "enum": [
+        "GNSS_LOW_ACCURACY",
+        "GNSS_GAP",
+        "GNSS_UNAVAILABLE",
+        "FRAME_TIME_ESTIMATED",
+        "FRAME_CLOCK_UNVERIFIED",
+        "FRAMES_DROPPED",
+        "IMU_RATE_LOW",
+        "IMU_UNAVAILABLE",
+        "MOUNT_UNCALIBRATED",
+        "INTRINSICS_NOMINAL",
+        "INTRINSICS_UNKNOWN",
+        "MOTION_BLUR",
+        "LOW_LIGHT",
+        "OCCLUDED",
+        "SINGLE_VIEW",
+        "EXTRAPOLATED",
+        "MODEL_UNVALIDATED",
+        "SYNTHETIC_INPUT",
+        "PRIVACY_UNREDACTED",
+        "SAFETY_PROTOCOL_DEVIATION"
+      ],
+      "title": "QualityFlag",
+      "type": "string"
+    }
+  },
+  "$id": "https://margatlas.local/schemas/SyncEstimate.v0.1.0.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Estimated mapping ``t_mono_ns = t0_ns + (1 + drift_ppm*1e-6) * pts_ns`` for one video segment.",
+  "properties": {
+    "camera_anchors": {
+      "minimum": 0,
+      "title": "Camera Anchors",
+      "type": "integer"
+    },
+    "camera_timestamp_source": {
+      "enum": [
+        "realtime",
+        "unknown"
+      ],
+      "title": "Camera Timestamp Source",
+      "type": "string"
+    },
+    "contract": {
+      "const": "margatlas.SyncEstimate",
+      "default": "margatlas.SyncEstimate",
+      "title": "Contract",
+      "type": "string"
+    },
+    "contract_version": {
+      "const": "0.1.0",
+      "default": "0.1.0",
+      "title": "Contract Version",
+      "type": "string"
+    },
+    "drift_ppm": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Drift Ppm"
+    },
+    "drift_ppm_uncertainty": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Drift Ppm Uncertainty"
+    },
+    "encoded_frames": {
+      "minimum": 0,
+      "title": "Encoded Frames",
+      "type": "integer"
+    },
+    "indistinguishable_offsets": {
+      "description": "whole-frame offsets fitting as well as the chosen one",
+      "minimum": 0,
+      "title": "Indistinguishable Offsets",
+      "type": "integer"
+    },
+    "manifest_disagreement_ns": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "t0_ns - manifest t0; flagged if larger than the manifest's stated uncertainty",
+      "title": "Manifest Disagreement Ns"
+    },
+    "manifest_t0_ns": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Manifest T0 Ns"
+    },
+    "manifest_uncertainty_ns": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Manifest Uncertainty Ns"
+    },
+    "matched_frames": {
+      "minimum": 0,
+      "title": "Matched Frames",
+      "type": "integer"
+    },
+    "method": {
+      "title": "Method",
+      "type": "string"
+    },
+    "notes": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Notes",
+      "type": "array"
+    },
+    "quality_flags": {
+      "items": {
+        "$ref": "#/$defs/QualityFlag"
+      },
+      "title": "Quality Flags",
+      "type": "array"
+    },
+    "residual_p95_ns": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Residual P95 Ns"
+    },
+    "run_id": {
+      "description": "processing run id: 'run_' + 26 Crockford base32 chars",
+      "pattern": "^run_[0-9A-HJKMNP-TV-Z]{26}$",
+      "title": "Run Id",
+      "type": "string"
+    },
+    "segment_id": {
+      "description": "video segment id: 'vseg_' + 26 Crockford base32 chars",
+      "pattern": "^vseg_[0-9A-HJKMNP-TV-Z]{26}$",
+      "title": "Segment Id",
+      "type": "string"
+    },
+    "status": {
+      "enum": [
+        "anchor_verified",
+        "anchor_ambiguous",
+        "event_only",
+        "unknown"
+      ],
+      "title": "Status",
+      "type": "string"
+    },
+    "survey_id": {
+      "description": "survey session id: 'svy_' + 26 Crockford base32 chars",
+      "pattern": "^svy_[0-9A-HJKMNP-TV-Z]{26}$",
+      "title": "Survey Id",
+      "type": "string"
+    },
+    "t0_ns": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "T0 Ns"
+    },
+    "uncertainty_ns": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "bound on |t_mono error| of a frame time (all sources)",
+      "title": "Uncertainty Ns"
+    }
+  },
+  "required": [
+    "survey_id",
+    "segment_id",
+    "run_id",
+    "status",
+    "t0_ns",
+    "uncertainty_ns",
+    "matched_frames",
+    "encoded_frames",
+    "camera_anchors",
+    "indistinguishable_offsets",
+    "camera_timestamp_source",
+    "method"
+  ],
+  "title": "SyncEstimate",
+  "type": "object"
+}

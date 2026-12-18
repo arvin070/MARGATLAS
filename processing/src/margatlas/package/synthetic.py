@@ -72,8 +72,27 @@ def generate(
     video_size: tuple[int, int] = (160, 90),
     video_fps: float = 10.0,
     started_utc: datetime = datetime(2026, 1, 15, 4, 30, tzinfo=UTC),
+    camera_drop_frames: tuple[int, ...] = (),
+    encoder_drop_frames: tuple[int, ...] = (),
+    true_t0_error_ns: int = 0,
+    video_drift_ppm: float = 0.0,
+    video_effects: bool = False,
+    gnss_clock_drift_ppm: float = 0.0,
+    gnss_dropout_s: tuple[float, float] | None = None,
+    omit_gyro: bool = False,
+    omit_anchors: bool = False,
 ) -> Path:
-    """Write a synthetic package to ``out_dir`` (must not exist or be empty) and return it."""
+    """Write a synthetic package to ``out_dir`` (must not exist or be empty) and return it.
+
+    Scenario knobs (all default to a no-op, keeping committed fixtures byte-identical):
+    camera_drop_frames: frame indices the camera never produced (missing from anchors AND video);
+    encoder_drop_frames: frames produced by the camera (anchor present) but not encoded;
+    true_t0_error_ns: true anchor timing minus what the manifest claims (manifest mapping is wrong by this);
+    video_drift_ppm: camera clock runs (1+d) relative to encoded PTS;
+    video_effects: blur 30-50 % and darken 60-80 % of the video duration;
+    gnss_clock_drift_ppm: GNSS UTC advances (1+d) x monotonic time;
+    gnss_dropout_s: (start, end) seconds without GNSS fixes; omit_gyro / omit_anchors: drop those streams.
+    """
     out = Path(out_dir)
     if out.exists() and any(out.iterdir()):
         raise FileExistsError(f"{out} is not empty")
@@ -110,10 +129,12 @@ def generate(
         nla, nlo = destination(la, lo, 90.0, e)
         nla, nlo = destination(nla, nlo, 0.0, n)
         t_ns = t0 + int(t * ns) + rng.randint(0, 2_000_000)
+        if gnss_dropout_s and gnss_dropout_s[0] <= t < gnss_dropout_s[1]:
+            continue
         gnss.append(
             {
                 "t_mono_ns": t_ns,
-                "utc_time_ms": int(started_utc.timestamp() * 1000 + t * 1000),
+                "utc_time_ms": int(started_utc.timestamp() * 1000 + t * 1000 * (1 + gnss_clock_drift_ppm * 1e-6)),
                 "lat_deg": round(nla, 8),
                 "lon_deg": round(nlo, 8),
                 "alt_wgs84_m": round(-80.0 + rng.gauss(0, 2), 2),  # placeholder ellipsoidal height
@@ -146,16 +167,16 @@ def generate(
                 "accuracy": 3,
             }
         )
-        imu.append(
-            {
-                "t_mono_ns": t_ns + 250_000,
-                "sensor": "gyroscope",
-                "x": round(yaw + rng.gauss(0, 0.01), 6),
-                "y": round(rng.gauss(0, 0.01), 6),
-                "z": round(rng.gauss(0, 0.01), 6),
-                "accuracy": 3,
-            }
-        )
+        gyro = {
+            "t_mono_ns": t_ns + 250_000,
+            "sensor": "gyroscope",
+            "x": round(yaw + rng.gauss(0, 0.01), 6),
+            "y": round(rng.gauss(0, 0.01), 6),
+            "z": round(rng.gauss(0, 0.01), 6),
+            "accuracy": 3,
+        }
+        if not omit_gyro:
+            imu.append(gyro)
 
     t_start, t_stop = t0 + int(0.5 * ns), t0 + int((duration_s - 0.5) * ns)
     events = [
@@ -181,45 +202,67 @@ def generate(
         vdur = (t_stop - t_start) / ns
         nframes = int(vdur * video_fps)
         w, h = video_size
-        subprocess.run(
-            [
-                "ffmpeg",
-                "-v",
-                "error",
-                "-f",
-                "lavfi",
-                "-i",
-                f"testsrc2=size={w}x{h}:rate={video_fps}",
-                "-frames:v",
-                str(nframes),
-                "-c:v",
-                "libx264",
-                "-pix_fmt",
-                "yuv420p",
-                "-bitexact",
-                "-metadata",
-                "comment=SYNTHETIC test pattern - not field video",
-                "video/seg_000.mp4",
-            ],
-            cwd=out,
-            check=True,
-        )
-        cam = [
-            {
-                "frame_number": i + 100,
-                "t_sensor_ns": t_start + 30_000_000 + int(i * ns / video_fps) + rng.randint(-200_000, 200_000),
-                "exposure_ns": 4_000_000,
-                "rolling_shutter_skew_ns": None,
-            }
-            for i in range(nframes)
+        cam_drop, enc_drop = set(camera_drop_frames), set(encoder_drop_frames)
+        removed = sorted(cam_drop | enc_drop)
+        vf = [f"trim=end_frame={nframes}"]  # -frames:v counts OUTPUT frames once frames are removed
+        if video_effects:
+            vf += [
+                f"boxblur=8:2:enable='between(t,{0.3 * vdur:.3f},{0.5 * vdur:.3f})'",
+                f"eq=brightness=-0.75:enable='between(t,{0.6 * vdur:.3f},{0.8 * vdur:.3f})'",
+            ]
+        if removed:
+            vf.append("select='not(" + "+".join(f"eq(n\\,{i})" for i in removed) + ")'")
+        cmd = [
+            "ffmpeg",
+            "-v",
+            "error",
+            "-f",
+            "lavfi",
+            "-i",
+            f"testsrc2=size={w}x{h}:rate={video_fps}",
+            "-frames:v",
+            str(nframes),
         ]
-        _write_csv(out / "video" / "seg_000_camera_ts.csv", FileRole.camera_timestamps, cam)
-        files += [(FileRole.video, "video/seg_000.mp4"), (FileRole.camera_timestamps, "video/seg_000_camera_ts.csv")]
+        if len(vf) > 1:
+            cmd += ["-vf", ",".join(vf), "-fps_mode", "passthrough"]
+        cmd += [
+            "-c:v",
+            "libx264",
+            "-pix_fmt",
+            "yuv420p",
+            "-bitexact",
+            "-metadata",
+            "comment=SYNTHETIC test pattern - not field video",
+            "video/seg_000.mp4",
+        ]
+        subprocess.run(cmd, cwd=out, check=True)
+        cam = []
+        for i in range(nframes):
+            jitter = rng.randint(-200_000, 200_000)
+            if i in cam_drop:
+                continue
+            cam.append(
+                {
+                    "frame_number": i + 100,
+                    "t_sensor_ns": t_start
+                    + 30_000_000
+                    + true_t0_error_ns
+                    + int(i * ns / video_fps * (1 + video_drift_ppm * 1e-6))
+                    + jitter,
+                    "exposure_ns": 4_000_000,
+                    "rolling_shutter_skew_ns": None,
+                }
+            )
+        if not omit_anchors:
+            _write_csv(out / "video" / "seg_000_camera_ts.csv", FileRole.camera_timestamps, cam)
+        files.append((FileRole.video, "video/seg_000.mp4"))
+        if not omit_anchors:
+            files.append((FileRole.camera_timestamps, "video/seg_000_camera_ts.csv"))
         segments.append(
             {
                 "segment_id": derived_id("vseg", "run_5YNTHET1C00000000000000000", survey_id, 0),
                 "video_path": "video/seg_000.mp4",
-                "camera_timestamps_path": "video/seg_000_camera_ts.csv",
+                "camera_timestamps_path": None if omit_anchors else "video/seg_000_camera_ts.csv",
                 "codec": "h264",
                 "width_px": w,
                 "height_px": h,

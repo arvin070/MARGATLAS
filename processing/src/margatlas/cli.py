@@ -72,6 +72,61 @@ def _cmd_synth(a: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_import(a: argparse.Namespace) -> int:
+    from .ingest.importer import import_package
+
+    r = import_package(a.source, a.data_dir)
+    print(f"{r.status.upper()}: {a.source} -> {r.dest or '-'} (survey {r.survey_id})")
+    for x in r.reasons:
+        print(f"  {x}")
+    return 0 if r.status in ("imported", "already_imported") else 1
+
+
+def _resolve_pkg(arg: str, data_dir: str | None) -> Path:
+    from .ingest.importer import default_data_dir
+
+    p = Path(arg)
+    if p.is_dir():
+        return p
+    cand = (Path(data_dir) if data_dir else default_data_dir()) / "surveys" / arg
+    if cand.is_dir():
+        return cand
+    raise SystemExit(f"not a package directory or imported survey id: {arg}")
+
+
+def _cmd_process(a: argparse.Namespace) -> int:
+    from .ingest.importer import default_data_dir
+    from .ingest.pipeline import ProcessingError, ProcessParams, process_survey
+
+    pkg = _resolve_pkg(a.package, a.data_dir)
+    runs = Path(a.runs_dir) if a.runs_dir else (Path(a.data_dir) if a.data_dir else default_data_dir()) / "runs"
+    prm = ProcessParams(sample_interval_s=a.sample_interval, save_frames=not a.no_frames)
+    try:
+        out = process_survey(pkg, runs, prm, force=a.force)
+    except (ProcessingError, FileExistsError) as e:
+        print(f"NOT PROCESSED: {e}")
+        return 1
+    q = json.loads((out / "survey_quality.json").read_text())
+    print(f"PROCESSED: {out}")
+    print(f"  grade: {q['grade']}")
+    for r in q["grade_reasons"]:
+        print(f"  {r}")
+    for sid, s in q["metrics"]["video_segments"].items():
+        print(
+            f"  {sid}: sync {s['sync_status']} ±{s['sync_uncertainty_ms']} ms, drift {s['drift_ppm']} ppm, "
+            f"GNSS {s['gnss_association']}, blurred {s['fraction_blurred']}, low-light {s['fraction_low_light']}"
+        )
+    return 0
+
+
+def _cmd_verify_run(a: argparse.Namespace) -> int:
+    from .ingest.pipeline import verify_run
+
+    ok, diffs = verify_run(a.run_dir, _resolve_pkg(a.package, a.data_dir))
+    print("REPRODUCED: all output hashes identical" if ok else "NOT REPRODUCED: " + ", ".join(diffs))
+    return 0 if ok else 1
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="margatlas")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -98,6 +153,26 @@ def main(argv: list[str] | None = None) -> int:
     y.add_argument("--duration", type=float, default=40.0)
     y.add_argument("--video", action="store_true")
     y.set_defaults(fn=_cmd_synth)
+
+    im = sub.add_parser("import", help="validate and import a package (dir or .zip) into the local data store")
+    im.add_argument("source")
+    im.add_argument("--data-dir", help="default: $MARGATLAS_DATA_DIR or ~/margatlas-data")
+    im.set_defaults(fn=_cmd_import)
+
+    pr = sub.add_parser("process", help="M03: synchronise timestamps, associate sensors, assess quality")
+    pr.add_argument("package", help="package directory or imported survey id")
+    pr.add_argument("--data-dir")
+    pr.add_argument("--runs-dir", help="default: <data-dir>/runs")
+    pr.add_argument("--sample-interval", type=float, default=1.0, help="seconds between extracted frames")
+    pr.add_argument("--no-frames", action="store_true", help="compute frame quality but do not save JPEGs")
+    pr.add_argument("--force", action="store_true", help="overwrite an existing identical run")
+    pr.set_defaults(fn=_cmd_process)
+
+    vr = sub.add_parser("verify-run", help="re-run a processing run and compare output hashes")
+    vr.add_argument("run_dir")
+    vr.add_argument("package")
+    vr.add_argument("--data-dir")
+    vr.set_defaults(fn=_cmd_verify_run)
 
     a = ap.parse_args(argv)
     return a.fn(a)

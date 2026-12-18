@@ -5,7 +5,7 @@
   "data_status": "synthetic",
   "synthetic": {
     "generator": "margatlas.package.synthetic",
-    "generator_version": "0.1.0",
+    "generator_version": "0.3.0",
     "seed": 11
   },
   "created_utc": "2026-01-15T04:30:13Z",
@@ -14,7 +14,7 @@
     "manufacturer": "SYNTHETIC",
     "model": "SYNTHETIC",
     "android_sdk_int": null,
-    "capture_app_version": "margatlas.package.synthetic/0.1.0",
+    "capture_app_version": "margatlas.package.synthetic/0.3.0",
     "camera_timestamp_source": "realtime",
     "measured_rates_hz": {
       "gnss": 1.0,

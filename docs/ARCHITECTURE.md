@@ -39,6 +39,18 @@ recovery, stationarity + mount angles), Android recorders (`GnssRecorder` raw GP
 interruption, finalise + Room index + ZIP export). Interface to processing = the M01 survey package; the
 Kotlin output is checked by the Python validator (unit-test packages and emulator-recorded packages).
 
+## Implemented (M03) — `processing/src/margatlas/ingest/`
+
+`importer` (dir/zip → staged validation → read-only store), `video` (ffprobe metadata, exact packet PTS,
+sequential OpenCV decode, blur/exposure metrics), `timing` (camera-anchor offset/drift with explicit
+ambiguity, GNSS clock model), `align` (gap-aware GNSS interpolation with timing-propagated uncertainty, IMU
+window stats, uniform IMU grid), `pipeline` (orchestration, quality grade), `runs` (deterministic run IDs,
+RunRecord, byte-reproducible outputs). New contracts in `contracts/ingest.py`. Details: [INGEST.md](INGEST.md).
+
+Data flow now implemented end-to-end: phone package → `margatlas import` → `margatlas process` →
+`runs/<survey_id>/<run_id>/` (frame-level time, position and IMU association + quality flags), the input
+for M04 (alignment/chainage) and M05/M06 (calibration, vision).
+
 ## Design decisions
 
 * One package directory per survey, CSV for high-rate streams (append-friendly on the phone, streamable
@@ -49,6 +61,8 @@ Kotlin output is checked by the Python validator (unit-test packages and emulato
 * Video timing: PTS 0 is anchored to the first camera SENSOR_TIMESTAMP after the CameraX Start event with a
   stated (conservative, unmeasured) uncertainty; the validator flags `FRAME_TIME_UNCERTAIN`.
 * Emulator captures are labelled `synthetic`; mock GNSS in `recorded` packages is rejected.
+* Synchronisation never assumes shared clocks: every frame time carries an uncertainty, and ambiguity is a
+  reported state (`anchor_ambiguous`), not hidden. GNSS is interpolated only across short gaps between good fixes.
 * No queues, agents, SLAM or 3D reconstruction; stages run sequentially to fit 6 GB VRAM / 15 GiB RAM.
 * Explainability is structural: hazard priority score must equal the sum of named factor contributions.
 
