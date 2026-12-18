@@ -28,8 +28,8 @@ def canonical(obj) -> str:
     return json.dumps(obj, sort_keys=True, separators=(",", ":"), default=str)
 
 
-def run_id_for(manifest_sha256: str, params: dict) -> str:
-    h = hashlib.sha256("\x1f".join([MODULE, __version__, manifest_sha256, canonical(params)]).encode()).digest()
+def run_id_for(manifest_sha256: str, params: dict, module: str = MODULE, extra: str = "") -> str:
+    h = hashlib.sha256("\x1f".join([module, __version__, manifest_sha256, canonical(params), extra]).encode()).digest()
     return "run_" + _b32(h[:17])
 
 
@@ -71,8 +71,9 @@ def environment() -> dict[str, str]:
 
 
 class RunWriter:
-    def __init__(self, run_dir: Path):
+    def __init__(self, run_dir: Path, module: str = MODULE):
         self.dir = run_dir
+        self.module = module
         self.outputs: dict[str, str] = {}
 
     def path(self, rel: str) -> Path:
@@ -104,7 +105,7 @@ class RunWriter:
     ) -> RunRecord:
         rec = RunRecord(
             run_id=run_id,
-            module=MODULE,
+            module=self.module,
             module_version=__version__,
             code_revision=code_revision(),
             parameters=params,
@@ -119,3 +120,24 @@ class RunWriter:
         )
         (self.dir / "run.json").write_text(json.dumps(rec.model_dump(mode="json"), indent=2) + "\n", encoding="utf-8")
         return rec
+
+
+def normalized_sha256(path: Path) -> str:
+    """Content hash ignoring wall-clock provenance fields (``provenance.created_utc``) in JSON/JSONL outputs."""
+    if path.suffix not in (".jsonl", ".json", ".geojson"):
+        return sha256_file(path)
+
+    def strip(o):
+        if isinstance(o, dict):
+            return {k: strip(v) for k, v in o.items() if k != "created_utc"}
+        if isinstance(o, list):
+            return [strip(v) for v in o]
+        return o
+
+    h = hashlib.sha256()
+    text = path.read_text(encoding="utf-8")
+    lines = text.splitlines() if path.suffix == ".jsonl" else [text]
+    for line in lines:
+        if line.strip():
+            h.update(canonical(strip(json.loads(line))).encode() + b"\n")
+    return h.hexdigest()

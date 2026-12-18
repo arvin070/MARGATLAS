@@ -51,6 +51,17 @@ Data flow now implemented end-to-end: phone package → `margatlas import` → `
 `runs/<survey_id>/<run_id>/` (frame-level time, position and IMU association + quality flags), the input
 for M04 (alignment/chainage) and M05/M06 (calibration, vision).
 
+## Implemented (M04) — `processing/src/margatlas/alignment/`
+
+`gnss` (validation statuses, spike rejection, IMU+GNSS stationarity), `smoother` (constant-velocity Kalman +
+RTS with Doppler, ZUPT and innovation gating), `geo` (UTM via pyproj, WGS84 geodesics), `chainage` (path
+parts split at gaps, chainage, Shapely segmentation), `matching` (optional authorised reference comparison
+via GeoPandas/Shapely), `core` (arrays in → AlignResult), `pipeline` (M03 run + package → run directory),
+`simulate` (synthetic tracks with correlated errors for tests/evaluation). Details: [ALIGNMENT.md](ALIGNMENT.md).
+
+Data flow: package → M03 `process` → M04 `align` → `RoadSegment` records (geometry_kind `travelled_path`) with
+chainage, consumed by later modules for locating detections and width samples.
+
 ## Design decisions
 
 * One package directory per survey, CSV for high-rate streams (append-friendly on the phone, streamable
@@ -63,6 +74,8 @@ for M04 (alignment/chainage) and M05/M06 (calibration, vision).
 * Emulator captures are labelled `synthetic`; mock GNSS in `recorded` packages is rejected.
 * Synchronisation never assumes shared clocks: every frame time carries an uncertainty, and ambiguity is a
   reported state (`anchor_ambiguous`), not hidden. GNSS is interpolated only across short gaps between good fixes.
+* Travelled path and road centreline are different things; segments say which (`geometry_kind`). GNSS gaps
+  are never bridged with invented geometry: chord lengths are lower bounds and flagged.
 * No queues, agents, SLAM or 3D reconstruction; stages run sequentially to fit 6 GB VRAM / 15 GiB RAM.
 * Explainability is structural: hazard priority score must equal the sum of named factor contributions.
 

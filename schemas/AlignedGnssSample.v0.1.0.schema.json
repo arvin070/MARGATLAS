@@ -1,0 +1,193 @@
+{
+  "$id": "https://margatlas.local/schemas/AlignedGnssSample.v0.1.0.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "One raw GNSS fix with its validation status and smoothed estimate (CSV row, column order = field order).\nRaw lat/lon are copied unchanged; smoothed values are inferred.",
+  "properties": {
+    "chainage_m": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Chainage M"
+    },
+    "chainage_sigma_m": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Chainage Sigma M"
+    },
+    "easting_m": {
+      "title": "Easting M",
+      "type": "number"
+    },
+    "fix_index": {
+      "minimum": 0,
+      "title": "Fix Index",
+      "type": "integer"
+    },
+    "h_acc_m": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "H Acc M"
+    },
+    "heading_deg": {
+      "anyOf": [
+        {
+          "exclusiveMaximum": 360,
+          "minimum": 0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "true azimuth of travel; null below min speed",
+      "title": "Heading Deg"
+    },
+    "heading_sigma_deg": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Heading Sigma Deg"
+    },
+    "lat_deg": {
+      "maximum": 90,
+      "minimum": -90,
+      "title": "Lat Deg",
+      "type": "number"
+    },
+    "lon_deg": {
+      "maximum": 180,
+      "minimum": -180,
+      "title": "Lon Deg",
+      "type": "number"
+    },
+    "northing_m": {
+      "title": "Northing M",
+      "type": "number"
+    },
+    "path_vertex": {
+      "title": "Path Vertex",
+      "type": "boolean"
+    },
+    "position_sigma_m": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "per-axis 1-sigma of the smoothed position",
+      "title": "Position Sigma M"
+    },
+    "smoothed_lat_deg": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Smoothed Lat Deg"
+    },
+    "smoothed_lon_deg": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Smoothed Lon Deg"
+    },
+    "smoothed_speed_mps": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Smoothed Speed Mps"
+    },
+    "speed_mps": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Speed Mps"
+    },
+    "stationary": {
+      "title": "Stationary",
+      "type": "boolean"
+    },
+    "status": {
+      "description": "ok | rejected:<mock|no_accuracy|low_accuracy|duplicate_time|outside_recording|spike|gate>",
+      "title": "Status",
+      "type": "string"
+    },
+    "t_mono_ns": {
+      "minimum": 0,
+      "title": "T Mono Ns",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "fix_index",
+    "t_mono_ns",
+    "lat_deg",
+    "lon_deg",
+    "easting_m",
+    "northing_m",
+    "status",
+    "stationary",
+    "path_vertex"
+  ],
+  "title": "AlignedGnssSample",
+  "type": "object"
+}

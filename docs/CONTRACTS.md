@@ -9,7 +9,9 @@ Portable copies: `schemas/<Name>.v0.1.0.schema.json` (JSON Schema draft 2020-12)
 * Every top-level record has `contract` (`"margatlas.<Name>"`) and `contract_version` (`MAJOR.MINOR.PATCH`).
 * PATCH: documentation/description only. MINOR: backwards-compatible addition (new optional field or enum
   value). MAJOR: anything else. Readers accept the same `MAJOR.MINOR`; `SurveyManifest` accepts `0.1.x`.
-* New contracts may be added at their own `0.1.0` without changing existing ones (M03 added five).
+* New contracts may be added at their own `0.1.0` without changing existing ones (M03 added five, M04 two).
+* Pre-1.0 additive optional fields keep the version string and are logged under Migrations in STATUS.md
+  (M04: `RoadSegment.geometry_kind`, default `travelled_path`).
 * Changing a contract requires: model change → `schemas export` → regenerate fixtures → note in
   `docs/STATUS.md` under "Migrations". Old packages are never rewritten; a migration is a new run.
 
@@ -135,6 +137,8 @@ measured evaluation report (`ModelRef.validated_metrics_ref == null`) must carry
 | RunRecord | every processing run | `run.json` |
 | SyncEstimate, ClockModel, SurveyQualityReport (M03, v0.1.0) | ingest run | JSON |
 | FrameAssociation, FrameQuality (M03, v0.1.0) | ingest run | JSONL rows |
+| AlignedGnssSample (M04, v0.1.0) | alignment run | CSV rows |
+| AlignmentSummary (M04, v0.1.0) | alignment run | JSON |
 
 ## 11. CSV stream rules
 

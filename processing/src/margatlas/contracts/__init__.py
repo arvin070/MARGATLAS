@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+from .alignment import AlignedGnssSample, AlignmentSummary
 from .capture import (
     CameraFrameTimestamp,
     DeviceCalibration,
@@ -59,6 +60,8 @@ CONTRACTS = {
         FrameAssociation,
         FrameQuality,
         SurveyQualityReport,
+        AlignedGnssSample,
+        AlignmentSummary,
     )
 }
 

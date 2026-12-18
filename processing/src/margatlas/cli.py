@@ -127,6 +127,52 @@ def _cmd_verify_run(a: argparse.Namespace) -> int:
     return 0 if ok else 1
 
 
+def _cmd_align(a: argparse.Namespace) -> int:
+    from .alignment.core import AlignParams
+    from .alignment.matching import ReferenceError_
+    from .alignment.pipeline import AlignmentError, align_survey
+    from .ingest.importer import default_data_dir
+
+    pkg = _resolve_pkg(a.package, a.data_dir)
+    runs = Path(a.runs_dir) if a.runs_dir else (Path(a.data_dir) if a.data_dir else default_data_dir()) / "runs"
+    try:
+        out = align_survey(
+            pkg,
+            runs,
+            AlignParams(segment_length_m=a.segment_length),
+            ingest_run=a.ingest_run,
+            reference=a.reference,
+            reference_meta=a.reference_meta,
+            force=a.force,
+        )
+    except (AlignmentError, ReferenceError_, FileExistsError) as e:
+        print(f"NOT ALIGNED: {e}")
+        return 1
+    s = json.loads((out / "alignment_summary.json").read_text())
+    L = s["lengths_m"]
+    print(f"ALIGNED: {out}")
+    print(f"  grade: {s['grade']}  (travelled path, not a road centreline)")
+    for r in s["grade_reasons"]:
+        print(f"  {r}")
+    print(
+        f"  length raw {L['raw_valid_fixes_geodesic_m']:.1f} m | filtered {L['filtered_geodesic_m']:.1f} m | "
+        f"smoothed {L['smoothed_geodesic_m']:.1f} m; {s['segments']} segments of {s['segment_length_m']} m; "
+        f"stops {len(s['stops'])}; gaps {len(s['gaps'])}"
+    )
+    if s.get("reference_match"):
+        m = s["reference_match"]
+        print(f"  reference: {m['status']}, matched {m['matched_fraction']:.0%}, difference {m['difference_pct']}")
+    return 0
+
+
+def _cmd_verify_alignment(a: argparse.Namespace) -> int:
+    from .alignment.pipeline import verify_alignment
+
+    ok, diffs = verify_alignment(a.run_dir, _resolve_pkg(a.package, a.data_dir))
+    print("REPRODUCED: all outputs identical (ignoring created_utc)" if ok else "NOT REPRODUCED: " + ", ".join(diffs))
+    return 0 if ok else 1
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="margatlas")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -173,6 +219,23 @@ def main(argv: list[str] | None = None) -> int:
     vr.add_argument("package")
     vr.add_argument("--data-dir")
     vr.set_defaults(fn=_cmd_verify_run)
+
+    al = sub.add_parser("align", help="M04: travelled path, length, chainage and segments from GNSS")
+    al.add_argument("package", help="package directory or imported survey id")
+    al.add_argument("--data-dir")
+    al.add_argument("--runs-dir")
+    al.add_argument("--ingest-run", help="M03 run directory (default: the single ingest run of this survey)")
+    al.add_argument("--segment-length", type=float, default=100.0)
+    al.add_argument("--reference", help="authorised reference centreline (GeoJSON/GPKG), optional")
+    al.add_argument("--reference-meta", help="JSON: source, licence, authorised, verified, date")
+    al.add_argument("--force", action="store_true")
+    al.set_defaults(fn=_cmd_align)
+
+    va = sub.add_parser("verify-alignment", help="re-run an alignment run and compare outputs")
+    va.add_argument("run_dir")
+    va.add_argument("package")
+    va.add_argument("--data-dir")
+    va.set_defaults(fn=_cmd_verify_alignment)
 
     a = ap.parse_args(argv)
     return a.fn(a)

@@ -1,0 +1,198 @@
+{
+  "$defs": {
+    "QualityFlag": {
+      "enum": [
+        "GNSS_LOW_ACCURACY",
+        "GNSS_GAP",
+        "GNSS_UNAVAILABLE",
+        "FRAME_TIME_ESTIMATED",
+        "FRAME_CLOCK_UNVERIFIED",
+        "FRAMES_DROPPED",
+        "IMU_RATE_LOW",
+        "IMU_UNAVAILABLE",
+        "MOUNT_UNCALIBRATED",
+        "INTRINSICS_NOMINAL",
+        "INTRINSICS_UNKNOWN",
+        "MOTION_BLUR",
+        "LOW_LIGHT",
+        "OCCLUDED",
+        "SINGLE_VIEW",
+        "EXTRAPOLATED",
+        "MODEL_UNVALIDATED",
+        "SYNTHETIC_INPUT",
+        "PRIVACY_UNREDACTED",
+        "SAFETY_PROTOCOL_DEVIATION"
+      ],
+      "title": "QualityFlag",
+      "type": "string"
+    }
+  },
+  "$id": "https://margatlas.local/schemas/AlignmentSummary.v0.1.0.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "contract": {
+      "const": "margatlas.AlignmentSummary",
+      "default": "margatlas.AlignmentSummary",
+      "title": "Contract",
+      "type": "string"
+    },
+    "contract_version": {
+      "const": "0.1.0",
+      "default": "0.1.0",
+      "title": "Contract Version",
+      "type": "string"
+    },
+    "counts": {
+      "additionalProperties": {
+        "type": "integer"
+      },
+      "title": "Counts",
+      "type": "object"
+    },
+    "data_status": {
+      "enum": [
+        "recorded",
+        "synthetic"
+      ],
+      "title": "Data Status",
+      "type": "string"
+    },
+    "disclaimer": {
+      "default": "Travelled path of the survey vehicle derived from smartphone GNSS; it is not a surveyed road centreline. Lengths and chainage carry the stated uncertainties and have not been validated against field reference measurements for this survey.",
+      "title": "Disclaimer",
+      "type": "string"
+    },
+    "gaps": {
+      "items": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "title": "Gaps",
+      "type": "array"
+    },
+    "geometry_kind": {
+      "const": "travelled_path",
+      "default": "travelled_path",
+      "title": "Geometry Kind",
+      "type": "string"
+    },
+    "grade": {
+      "enum": [
+        "usable",
+        "limited",
+        "unusable"
+      ],
+      "title": "Grade",
+      "type": "string"
+    },
+    "grade_reasons": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Grade Reasons",
+      "type": "array"
+    },
+    "ingest_run_id": {
+      "anyOf": [
+        {
+          "description": "processing run id: 'run_' + 26 Crockford base32 chars",
+          "pattern": "^run_[0-9A-HJKMNP-TV-Z]{26}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Ingest Run Id"
+    },
+    "length_note": {
+      "title": "Length Note",
+      "type": "string"
+    },
+    "lengths_m": {
+      "additionalProperties": {
+        "type": "number"
+      },
+      "title": "Lengths M",
+      "type": "object"
+    },
+    "local_crs_epsg": {
+      "title": "Local Crs Epsg",
+      "type": "integer"
+    },
+    "metrics": {
+      "additionalProperties": true,
+      "title": "Metrics",
+      "type": "object"
+    },
+    "quality_flags": {
+      "items": {
+        "$ref": "#/$defs/QualityFlag"
+      },
+      "title": "Quality Flags",
+      "type": "array"
+    },
+    "reference_match": {
+      "anyOf": [
+        {
+          "additionalProperties": true,
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Reference Match"
+    },
+    "run_id": {
+      "description": "processing run id: 'run_' + 26 Crockford base32 chars",
+      "pattern": "^run_[0-9A-HJKMNP-TV-Z]{26}$",
+      "title": "Run Id",
+      "type": "string"
+    },
+    "segment_length_m": {
+      "title": "Segment Length M",
+      "type": "number"
+    },
+    "segments": {
+      "title": "Segments",
+      "type": "integer"
+    },
+    "stops": {
+      "items": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "title": "Stops",
+      "type": "array"
+    },
+    "survey_id": {
+      "description": "survey session id: 'svy_' + 26 Crockford base32 chars",
+      "pattern": "^svy_[0-9A-HJKMNP-TV-Z]{26}$",
+      "title": "Survey Id",
+      "type": "string"
+    }
+  },
+  "required": [
+    "survey_id",
+    "run_id",
+    "ingest_run_id",
+    "data_status",
+    "local_crs_epsg",
+    "lengths_m",
+    "length_note",
+    "counts",
+    "stops",
+    "gaps",
+    "segment_length_m",
+    "segments",
+    "grade",
+    "grade_reasons",
+    "quality_flags",
+    "metrics"
+  ],
+  "title": "AlignmentSummary",
+  "type": "object"
+}

@@ -4,7 +4,7 @@ Low-cost smartphone road surveying and infrastructure hazard intelligence (Road 
 Team Magnum Opus, Chennai Institute of Technology; also scoped against KKH-18).
 
 > **Status: M01 (contracts), M02 (Android capture app, emulator-verified) and M03 (ingestion, timestamp
-> synchronisation, survey quality) done.** No trained model, backend or dashboard exists yet. All data in this repository is **synthetic**
+> synchronisation, survey quality) and M04 (travelled path, length, chainage) done.** No trained model, backend or dashboard exists yet. All data in this repository is **synthetic**
 > and labelled as such; no field survey has been run.
 > See [docs/STATUS.md](docs/STATUS.md).
 
@@ -12,7 +12,7 @@ Team Magnum Opus, Chennai Institute of Technology; also scoped against KKH-18).
 
 | Path | Contents | Module |
 |---|---|---|
-| `processing/` | Python package `margatlas`: contracts, validator, synthetic generator, ingestion/synchronisation pipeline ([docs/INGEST.md](docs/INGEST.md)), CLI | M01, M03 |
+| `processing/` | Python package `margatlas`: contracts, validator, synthetic generator, ingestion ([docs/INGEST.md](docs/INGEST.md)), alignment/chainage ([docs/ALIGNMENT.md](docs/ALIGNMENT.md)), CLI | M01, M03, M04 |
 | `schemas/` | Portable JSON Schema (draft 2020-12) generated from the Pydantic contracts | M01 |
 | `fixtures/` | Tiny **synthetic** valid/invalid survey packages and JSONL record fixtures | M01 |
 | `tests/` | Cross-language contract tests (fixtures checked against exported JSON Schema) | M01 |
@@ -52,6 +52,7 @@ uv run margatlas synth /tmp/pkg --video                              # SYNTHETIC
 uv run margatlas import <package_dir|zip>                            # validate + store read-only (M03)
 uv run margatlas process <survey_id>                                 # sync, associate, frame quality (M03)
 uv run margatlas verify-run <run_dir> <survey_id>                    # reproducibility check (M03)
+uv run margatlas align <survey_id>                                   # travelled path, length, chainage (M04)
 uv run margatlas schemas export                                      # regenerate ../schemas
 uv run python ../scripts/make_fixtures.py                            # regenerate ../fixtures
 ../scripts/check.sh                                                  # lint + format + drift + tests
@@ -71,5 +72,5 @@ Exit status is 0 when valid, 1 when invalid.
 * Capture is mounted, hands-free, offline, started/stopped while stationary.
 
 Docs: [ARCHITECTURE](docs/ARCHITECTURE.md) · [CONTRACTS](docs/CONTRACTS.md) ·
-[DATA_EXCHANGE](docs/DATA_EXCHANGE.md) · [MOBILE](docs/MOBILE.md) · [INGEST](docs/INGEST.md) · [ENVIRONMENT](docs/ENVIRONMENT.md) ·
+[DATA_EXCHANGE](docs/DATA_EXCHANGE.md) · [MOBILE](docs/MOBILE.md) · [INGEST](docs/INGEST.md) · [ALIGNMENT](docs/ALIGNMENT.md) · [ENVIRONMENT](docs/ENVIRONMENT.md) ·
 [ROADMAP](docs/ROADMAP.md) · [STATUS](docs/STATUS.md)

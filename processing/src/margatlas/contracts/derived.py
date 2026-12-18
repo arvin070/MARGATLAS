@@ -78,6 +78,11 @@ class RoadSegment(Contract):
     contract_version: V = CONTRACT_VERSION
     road_segment_id: IdOf("rseg")
     survey_id: SurveyId
+    geometry_kind: Literal["travelled_path", "reference_centreline"] = Field(
+        default="travelled_path",
+        description="travelled_path = the vehicle's (smoothed) GNSS trajectory, NOT a surveyed road centreline; "
+        "reference_centreline = geometry from an authorised reference map. Absent in 0.1.0 records = travelled_path.",
+    )
     geometry: LineStringGeometry
     local_crs_epsg: UtmEpsg
     chainage_start_m: float = Field(ge=0)

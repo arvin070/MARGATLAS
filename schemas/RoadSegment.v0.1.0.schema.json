@@ -513,6 +513,16 @@
     "geometry": {
       "$ref": "#/$defs/LineStringGeometry"
     },
+    "geometry_kind": {
+      "default": "travelled_path",
+      "description": "travelled_path = the vehicle's (smoothed) GNSS trajectory, NOT a surveyed road centreline; reference_centreline = geometry from an authorised reference map. Absent in 0.1.0 records = travelled_path.",
+      "enum": [
+        "travelled_path",
+        "reference_centreline"
+      ],
+      "title": "Geometry Kind",
+      "type": "string"
+    },
     "length_m": {
       "anyOf": [
         {

@@ -108,3 +108,36 @@ opencv-python-headless 5.1.0.95 (Apache-2.0). Details and method limits: docs/IN
 * No real phone recording exists; all results are synthetic or emulator.
 * Blur/low-light thresholds provisional (synthetic patterns); real-footage decode speed unknown.
 * Rolling-shutter row timing and intra-segment encoder latency variation not modelled.
+
+## M04 — Road alignment, length and chainage — **at acceptance gate (2026-12-18)**
+
+### Delivered
+`margatlas align | verify-alignment`: GNSS validation statuses, spike + innovation-gate outlier rejection,
+IMU+GNSS stationary detection with zero-velocity updates, constant-velocity Kalman/RTS smoothing with Doppler,
+true heading, WGS84 geodesic raw/filtered/smoothed lengths, 100 m segmentation, chainage with endpoint
+uncertainty, explicit gap handling (null length, lower-bound chord, EXTRAPOLATED), spatial quality grade,
+optional authorised-reference comparison, GeoJSON tracks/segments, RoadSegment records. Raw and filtered
+tracks preserved alongside the smoothed travelled path. Details: docs/ALIGNMENT.md.
+
+### Verified (executed 2026-12-18)
+| Check | Result |
+|---|---|
+| `scripts/check.sh` | ALL CHECKS PASSED, 124 tests, 26 schemas |
+| M04 tests (15): stationary drift, noisy coordinates, outliers, curves, missing GPS, known reference distances, pipeline, reproducibility, reference matching | 15 passed |
+| `scripts/evaluate_m04.py` (synthetic, 8 scenarios x 20 seeds) | smoothed mean abs error 0.09–1.19 % except gap-on-curve −10.4 % (flagged); see docs/ALIGNMENT.md |
+| M03 synthetic survey aligned + `verify-alignment` | reproduced |
+
+Bugs found by tests and fixed: stops were misreported as GNSS gaps (vertex vs fix intervals); run.json
+recorded the alignment module as `processing.ingest`.
+
+### Migrations
+* `RoadSegment.geometry_kind` added (optional, default `travelled_path`); 0.1.0 records without it read as
+  travelled_path. Schemas regenerated (26).
+* `runs.run_id_for` / `RunWriter` take a module name; `normalized_sha256` added for reproducibility checks
+  that ignore `created_utc`.
+
+### Not verified / limitations
+* No field data: length accuracy against a surveyed reference is unmeasured; the 2 % target is not claimed.
+* Simulator error model (Gauss–Markov + white) is an assumption; multipath bias/urban canyons not modelled.
+* Chainage σ excludes path-shape error; gap chords are lower bounds (−10 % on a curved 30 s gap, synthetic).
+* No map matching is performed without an authorised reference supplied by the user.
