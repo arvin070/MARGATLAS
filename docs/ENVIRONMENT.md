@@ -9,7 +9,8 @@
 | Python | system 3.14.10; uv 0.13.15 provides CPython 3.12.16 | project pinned to `>=3.12,<3.14`, runs on uv-managed 3.12 (wheel availability for later ML/geo deps) |
 | Python deps (M01) | pydantic 2.14.4; dev: pytest 9.2.0, jsonschema 4.26.0, ruff 0.17.8; hatchling 1.33.0 | exact pins + `processing/uv.lock` |
 | Media | ffmpeg/ffprobe n9.1 | used by validator (video probe) and synthetic video test |
-| Android | Android Studio JBR (OpenJDK 25.0.4.1), Gradle 9.7.1, SDK platforms 34/35/36/37.0, build-tools 34.0.0/36.0.0, NDK, emulator, adb | M02; AGP/Kotlin versions to be chosen against this toolchain in M02 |
+| Android | Android Studio JBR (OpenJDK 25.0.4.1), Gradle 9.7.1, SDK platforms 34/35/36/37.0, build-tools 34.0.0/36.0.0, NDK, emulator, adb | M02 pins AGP 9.5.3, Kotlin 2.4.21, KSP 2.3.16, CameraX 1.7.0, Room 2.8.5, Compose BOM 2026.09.00 (newer BOM needs compileSdk 37.1, not installed). Test AVD `margatlas_api34` (API 34 x86_64, emulated rear camera, 1.5 GB) created; the user's `guardtest` AVD untouched |
+| Memory | Gradle daemon (2 GB heap) + emulator + desktop exceeded RAM once (process killed, exit 137) | `check_mobile.sh` stops the Gradle daemon before instrumented tests; emulator run with `-memory 1536 -cores 2` |
 | Node | node 20.18.0, npm, pnpm | frontend module |
 | Database | PostgreSQL server installed and active; **PostGIS not installed**; Docker CLI 29.10.2, daemon inactive | backend module: install `postgis` via pacman (local, no containers required) |
 | GDAL | not installed | not needed until exports module; prefer pure-Python writers where adequate |

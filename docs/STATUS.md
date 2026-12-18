@@ -42,5 +42,40 @@ and symlink escape, tampered files (SHA-256), missing files, unlabelled syntheti
 
 ### Migrations
 * None (first contract version 0.1.0).
+* 2026-12-18 (during M02): validator adds warning `FRAME_TIME_UNCERTAIN` (PTS mapping uncertainty > 2 frame
+  intervals). No contract change; existing packages unaffected. Python tests now 79.
 
-## M02 — Android capture — not started
+## M02 — Android capture app — **at acceptance gate (2026-12-18), emulator-verified only**
+
+### Delivered
+`mobile/` Kotlin/Compose app: stationary preflight (permissions, GPS, camera, sensors, GNSS fix, IMU+GNSS
+stationarity, storage, thermal, mount confirmation, mount height, tilt), start/stop with motion challenge,
+CameraX rear video (FHD target, 30 fps target, fallback, no audio), Camera2 SENSOR_TIMESTAMP anchors,
+raw GNSS (GPS_PROVIDER) and 100 Hz-requested accelerometer/gyroscope with measured rates, monotonic events,
+Room session index, crash recovery to `partial_error`, auto-stop (storage, thermal, camera error,
+interruption), checksummed manifest (atomic write), offline ZIP export. See docs/MOBILE.md.
+
+### Verified (executed 2026-12-18)
+| Check | Command | Result |
+|---|---|---|
+| Build | `cd mobile && ./gradlew assembleDebug` | success |
+| JVM unit tests | `./gradlew testDebugUnitTest` | 18 run, 0 failed |
+| Kotlin → Python contract round trip | `scripts/check_mobile.sh` | 2 unit-test packages VALID |
+| Instrumented (emulator `margatlas_api34`, API 34) | `scripts/check_mobile.sh` | 5 run, 0 failed |
+| Emulator-written packages (interruption; 6 s video) | pulled + `margatlas validate` | VALID, labelled synthetic |
+| Python gate after validator change | `scripts/check.sh` | 79 passed |
+
+Emulator-only measurements (not field data): 1280×720 H.264 (FHD unsupported by emulated camera),
+168 encoded frames / 169 camera anchors, 29.91 fps median, IMU 100.0 Hz, GNSS 1 Hz, first camera anchor
+189 ms after the CameraX Start callback (hence PTS 0 is anchored to camera timestamps, ±250 ms bound).
+
+Bug found and fixed by tests: camera callback executor terminated after activity finish → relaunched
+activity could not record.
+
+### Not verified / blockers
+* **No real phone attached**: real-device rates, video/sensor offset, GNSS quality, vibration, thermal,
+  low storage, incoming-call interruption and SAF export UI are untested. Procedure: docs/MOBILE.md
+  "Device test procedure" (steps 1–11).
+* PTS uncertainty 250 ms is a conservative bound, not a measurement.
+* `calibration.json` not produced on the phone (M05); calibration ID only kept in notes.
+* CI `mobile` job written, never run (no remote).

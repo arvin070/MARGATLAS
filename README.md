@@ -3,8 +3,9 @@
 Low-cost smartphone road surveying and infrastructure hazard intelligence (Road Safety Hackathon 2027,
 Team Magnum Opus, Chennai Institute of Technology; also scoped against KKH-18).
 
-> **Status: M01 (repository + data contracts) only.** No capture app, trained model, backend or
-> dashboard exists yet. All data in this repository is **synthetic** and labelled as such.
+> **Status: M01 (contracts) and M02 (Android capture app, emulator-verified) done.** No processing
+> pipeline, trained model, backend or dashboard exists yet. All data in this repository is **synthetic**
+> and labelled as such; no field survey has been run.
 > See [docs/STATUS.md](docs/STATUS.md).
 
 ## Repository layout
@@ -17,7 +18,7 @@ Team Magnum Opus, Chennai Institute of Technology; also scoped against KKH-18).
 | `tests/` | Cross-language contract tests (fixtures checked against exported JSON Schema) | M01 |
 | `scripts/` | Setup, quality gate, fixture regeneration | M01 |
 | `docs/` | Architecture, contracts, data exchange, environment, status, roadmap | M01 |
-| `mobile/` | Kotlin Android capture app | M02 (not started) |
+| `mobile/` | Kotlin Android capture app ([docs/MOBILE.md](docs/MOBILE.md)) | M02 |
 | `backend/` | FastAPI + PostGIS | later (not started) |
 | `frontend/` | React/TypeScript/MapLibre dashboard | later (not started) |
 
@@ -51,6 +52,7 @@ uv run margatlas synth /tmp/pkg --video                              # SYNTHETIC
 uv run margatlas schemas export                                      # regenerate ../schemas
 uv run python ../scripts/make_fixtures.py                            # regenerate ../fixtures
 ../scripts/check.sh                                                  # lint + format + drift + tests
+../scripts/check_mobile.sh                                           # Android build/tests + package round trip
 ```
 
 Exit status is 0 when valid, 1 when invalid.
@@ -66,5 +68,5 @@ Exit status is 0 when valid, 1 when invalid.
 * Capture is mounted, hands-free, offline, started/stopped while stationary.
 
 Docs: [ARCHITECTURE](docs/ARCHITECTURE.md) · [CONTRACTS](docs/CONTRACTS.md) ·
-[DATA_EXCHANGE](docs/DATA_EXCHANGE.md) · [ENVIRONMENT](docs/ENVIRONMENT.md) ·
+[DATA_EXCHANGE](docs/DATA_EXCHANGE.md) · [MOBILE](docs/MOBILE.md) · [ENVIRONMENT](docs/ENVIRONMENT.md) ·
 [ROADMAP](docs/ROADMAP.md) · [STATUS](docs/STATUS.md)

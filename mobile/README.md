@@ -1,4 +1,14 @@
-# mobile/ — Android capture app (M02, not started)
+# mobile/ — Android capture app (M02)
 
-Kotlin app that writes survey packages conforming to `schemas/SurveyManifest.v0.1.0.schema.json` and the
-CSV stream contracts in `docs/CONTRACTS.md`. Nothing is implemented here yet.
+Kotlin/Compose app `org.margatlas.capture` writing survey packages that satisfy the M01 contracts.
+Full documentation, safety behaviour, timing limitations, test results and the **real-device test
+procedure**: [docs/MOBILE.md](../docs/MOBILE.md).
+
+```bash
+cd mobile
+./gradlew assembleDebug testDebugUnitTest          # build + JVM unit tests
+../scripts/check_mobile.sh                          # + Python validation, + instrumented tests if a device is attached
+adb install -r app/build/outputs/apk/debug/app-debug.apk
+```
+
+Requires the Android SDK (platform 37, build-tools 36) at `~/Android/Sdk` (`local.properties`, git-ignored).

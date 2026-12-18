@@ -172,3 +172,13 @@ def test_package_with_video_and_camera_anchors(tmp_path):
     seg = next(iter(rep.stats["video_segments"].values()))
     assert seg["probe"]["width"] == 160
     assert seg["measured_fps_median"] == pytest.approx(10, rel=0.05)
+
+
+@pytest.mark.skipif(shutil.which("ffmpeg") is None, reason="ffmpeg not installed")
+def test_large_pts_uncertainty_flagged(tmp_path):
+    pkg = generate(tmp_path / "v", seed=4, duration_s=6, with_video=True)
+    assert "FRAME_TIME_UNCERTAIN" not in validate_package(pkg).codes("warning")  # 33 ms < 2 x 100 ms
+    m = json.loads((pkg / "manifest.json").read_text())
+    m["video_segments"][0]["pts_mapping"]["uncertainty_ns"] = 250_000_000
+    (pkg / "manifest.json").write_text(json.dumps(m))
+    assert "FRAME_TIME_UNCERTAIN" in validate_package(pkg).codes("warning")

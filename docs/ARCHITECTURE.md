@@ -29,6 +29,16 @@ device/mount/calibration meta   ┘                                             
 * `schemas/` — generated JSON Schema; `fixtures/` — generated synthetic fixtures; `tests/contracts/` —
   portable schema tests with the independent `jsonschema` library.
 
+## Implemented (M02) — `mobile/`
+
+Kotlin/Compose app (details in [MOBILE.md](MOBILE.md)): pure-Kotlin `core/` (IDs, CSV writer with
+contract column order, SHA-256, kotlinx-serialization manifest mirror, atomic manifest write, crash
+recovery, stationarity + mount angles), Android recorders (`GnssRecorder` raw GPS_PROVIDER fixes,
+`ImuRecorder` 100 Hz request, `CameraRecorder` CameraX video + Camera2 SENSOR_TIMESTAMP anchors),
+`SessionController` (preflight gates, foreground-only recording, auto-stop on storage/thermal/camera/
+interruption, finalise + Room index + ZIP export). Interface to processing = the M01 survey package; the
+Kotlin output is checked by the Python validator (unit-test packages and emulator-recorded packages).
+
 ## Design decisions
 
 * One package directory per survey, CSV for high-rate streams (append-friendly on the phone, streamable
@@ -36,6 +46,9 @@ device/mount/calibration meta   ┘                                             
   tables later (MINOR version).
 * Monotonic `elapsedRealtimeNanos` is the alignment clock; UTC is metadata. Video-to-sensor mapping is an
   explicit, uncertain estimate (CameraX limitation) rather than an assumption.
+* Video timing: PTS 0 is anchored to the first camera SENSOR_TIMESTAMP after the CameraX Start event with a
+  stated (conservative, unmeasured) uncertainty; the validator flags `FRAME_TIME_UNCERTAIN`.
+* Emulator captures are labelled `synthetic`; mock GNSS in `recorded` packages is rejected.
 * No queues, agents, SLAM or 3D reconstruction; stages run sequentially to fit 6 GB VRAM / 15 GiB RAM.
 * Explainability is structural: hazard priority score must equal the sum of named factor contributions.
 

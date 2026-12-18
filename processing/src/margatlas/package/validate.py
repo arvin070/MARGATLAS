@@ -489,6 +489,15 @@ def _segment(seg, usable, cfg, col, stats, check_window, manifest):
             "per-frame times carry large uncertainty",
             seg.video_path,
         )
+    unc = seg.pts_mapping.uncertainty_ns
+    if unc is not None and unc > 2 * NS / seg.nominal_fps:
+        col.add(
+            "warning",
+            "FRAME_TIME_UNCERTAIN",
+            f"segment {seg.segment_id}: PTS->monotonic uncertainty {unc / 1e6:.0f} ms exceeds 2 frame intervals "
+            f"({2000 / seg.nominal_fps:.0f} ms); frame-to-GNSS/IMU association must carry this uncertainty",
+            seg.video_path,
+        )
     if seg.camera_timestamps_path and seg.camera_timestamps_path in usable:
         rel, n, first, prev_t, prev_fn = seg.camera_timestamps_path, 0, None, None, None
         intervals: list[int] = []

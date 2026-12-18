@@ -1,17 +1,15 @@
-# Module roadmap (each module stops at its acceptance gate)
+# Module roadmap (numbering as assigned by the team; each module stops at its acceptance gate)
 
-| Module | Scope | Gate |
+| Module | Scope | Status |
 |---|---|---|
-| **M01** | Monorepo, pinned toolchain, contracts + JSON Schema, validator, synthetic fixtures, CI | clean setup, valid fixture passes, invalid fixtures fail with useful errors, docs |
-| M02 | Kotlin Android capture: preflight, stationary start/stop, CameraX video, GNSS, IMU, camera timing anchors, sessions list, export | exported package passes validator; measured rates/timing limits recorded; device test steps |
-| M03 | Ingest + trajectory: time alignment, FramePTS mapping, GNSS/IMU pose, alignment & chainage, length | length error measured against a surveyed reference |
-| M04 | Vision: frame sampling, privacy redaction, defect + asset detection with license-verified weights | precision/recall measured on route-split held-out data |
-| M05 | Geometry & motion: carriageway width (calibrated mount), width variation, IMU roughness proxy | width MAE measured against tape measurements |
-| M06 | Tracking, offset-aware geolocation, de-duplication, evidence fusion → AssetObservation | median geolocation error, duplicate rate measured |
-| M07 | Explainable review-priority HazardRecords | factors reproducible, reviewed by engineers |
-| M08 | FastAPI + local PostGIS, review API (append-only ReviewEvents) | API tests, migration docs |
-| M09 | React/TypeScript/MapLibre review dashboard | review workflow end-to-end on synthetic + field data |
-| M10 | Exports (GeoJSON, KML, KMZ), reports, evaluation harness | exports validate; report states measured metrics only |
+| M01 | Monorepo, pinned toolchain, contracts + JSON Schema, validator, synthetic fixtures, CI | done |
+| M02 | Kotlin Android capture: preflight, stationary start/stop, CameraX video, GNSS, IMU, camera timing anchors, Room sessions, export | done (emulator-verified; real-device tests pending) |
+| M03 | Ingestion, timestamp synchronisation, survey quality: import, integrity, video metadata/PTS, alignment, gap interpolation, clock offset/drift, frame extraction, blur/low-light, versioned outputs, benchmarks | queued |
+| M04 | Road alignment, length, chainage: GNSS filtering/outliers, stationary drift, smoothing, heading, geodesic length, segmentation, chainage, spatial quality, optional map matching | queued |
+| M05 | Camera calibration and orientation: checkerboard intrinsics, distortion, mount height, camera→vehicle transform, orientation filter, ground plane, pixel→ground projection | queued |
+| M06 | Road damage intelligence: dataset/licence verification, route-split training, YOLO/U-Net/SegFormer investigation, VisualDetection records, measured metrics | queued |
+| M07 | Roadside asset and pedestrian infrastructure intelligence: AssetObservation records, per-class evaluation on independent labels | queued |
+| later | Width estimation, tracking/geolocation/fusion, hazard review priorities, FastAPI + PostGIS, React/MapLibre dashboard, KML/KMZ/GeoJSON exports | not yet specified |
 
 Provisional research targets (not guarantees, not official standards): defect precision ≥ 85 %,
 recall ≥ 80 %; asset precision ≥ 85 %; width MAE ≤ 0.30 m; length error ≤ 2 %; median geolocation
