@@ -211,14 +211,34 @@ R 0.403 / F1 0.461; India 0.228, Czech 0.140, China_MotorBike 0.572. Targets sti
 different configuration); `damage train/evaluate --device cuda`; `vision-cuda` extra (conflicts with `vision`).
 Details: docs/DAMAGE.md.
 
-## M07 — Roadside assets — **IN PROGRESS (stopped 2026-12-18, usage limit)**
+## M07 — Roadside asset and pedestrian-infrastructure intelligence — **at acceptance gate (2026-12-19), no class validated**
 
-Done: coverage/licence research (docs/research/M07_ASSET_COVERAGE.md: COCO covers none of the 10 categories;
-Mapillary Vistas classes cover streetlights, signboards, guardrails, crossings, footpaths, partial drainage, but its
-Mask2Former weights are CC BY-NC 4.0; IDD/Vistas need registration; no independently labelled data obtained).
-M06 detector/registry generalised to any class list. AssetObservation contract extended (additive): new classes
-(milestone, guardrail, pedestrian_crossing, footpath, road_shoulder), classification_status
-(confirmed/uncertain/unsupported, confirmed iff engineer-reviewed), confidence, frame fields, bbox, mask polygon,
-operational_status forced to 'not_assessed' for streetlights.
-Not done: asset taxonomy module, CVAT-compatible labelling export/import with route-level splits, asset
-observation builder + coverage report (no absence inference), per-class evaluation harness, tests, docs.
+### Delivered
+Coverage research (COCO covers none of the 10 categories; Vistas covers 5 with CC BY-NC weights; IDD/Vistas need
+registration), asset taxonomy with definitions/guidelines/support levels, `AssetObservation` extension
+(classification_status confirmed/uncertain/unsupported, confidence, frame fields, bbox, mask polygon, streetlight
+operational_status = not_assessed), CVAT labelling export/import with validation, route + near-duplicate grouped
+splits with audit, independence gate for test evaluation, asset training/evaluation reusing the M06 stack (generic
+class lists, `assetfrcnn` model cards with validated_classes), survey observation run with coverage report that
+never infers absence. CLI `margatlas assets taxonomy|export-labels|import-labels|build-index|train|evaluate|observe`.
+Details: docs/ASSETS.md.
+
+### Verified (executed 2026-12-19)
+| Check | Result |
+|---|---|
+| `scripts/check.sh` | ALL CHECKS PASSED, 170 tests, 28 schemas |
+| M07 tests (8) | passed |
+
+### Not met / blockers
+* **Per-class precision/recall not measured**: no independently labelled asset data exists (needs MARGATLAS captures
+  labelled with the provided workflow, or registered access to IDD/Vistas by the team).
+* No asset model trained (nothing to train on); positions not geolocated; no masks predicted.
+
+### Migrations
+* `AssetClass` + `AssetObservation` additive fields (defaults keep 0.1.0 records valid); schemas regenerated.
+* `ImageRecord` gains optional route / labelling_mode / source_task; `train_model` takes prefix/licence/extra card;
+  `detect_survey` / `observe_survey` create the runs directory if missing (bug found by M07 test).
+
+### M06 note
+A ResNet50-FPN v2 backbone was benchmarked for a future M06 improvement run: with AMP 0.56 s / batch of 4 at 720 px,
+2.6 GB GPU (without AMP 1.03 s, 4.5 GB); not trained yet (M07 prioritised by the team).

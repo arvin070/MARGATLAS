@@ -11,7 +11,8 @@ Portable copies: `schemas/<Name>.v0.1.0.schema.json` (JSON Schema draft 2020-12)
   value). MAJOR: anything else. Readers accept the same `MAJOR.MINOR`; `SurveyManifest` accepts `0.1.x`.
 * New contracts may be added at their own `0.1.0` without changing existing ones (M03 added five, M04 two, M05 two).
 * Pre-1.0 additive optional fields keep the version string and are logged under Migrations in STATUS.md
-  (M04: `RoadSegment.geometry_kind`, default `travelled_path`).
+  (M04: `RoadSegment.geometry_kind`, default `travelled_path`; M07: `AssetObservation` classification_status,
+  confidence, frame fields, bbox, mask polygon, operational_status and five new `AssetClass` values).
 * Changing a contract requires: model change → `schemas export` → regenerate fixtures → note in
   `docs/STATUS.md` under "Migrations". Old packages are never rewritten; a migration is a new run.
 

@@ -41,6 +41,9 @@ class ImageRecord:
     issues: list[str] = field(default_factory=list)
     group: str = ""
     split: str = ""
+    route: str = ""  # survey route id (MARGATLAS labelled data); empty for public datasets
+    labelling_mode: str = ""  # from_scratch | model_assisted (MARGATLAS labelled data)
+    source_task: str = ""
 
     def to_json(self) -> str:
         d = self.__dict__.copy()

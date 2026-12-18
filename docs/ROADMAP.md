@@ -8,7 +8,7 @@
 | M04 | Road alignment, length, chainage: GNSS filtering/outliers, stationary drift, smoothing, heading, geodesic length, segmentation, chainage, spatial quality, optional map matching | done (synthetic evaluation only) |
 | M05 | Camera calibration and orientation: checkerboard intrinsics, distortion, mount height, camera→vehicle transform, orientation filter, ground plane, pixel→ground projection | done (synthetic renders only) |
 | M06 | Road damage intelligence: dataset/licence verification, route-split training, YOLO/U-Net/SegFormer investigation, VisualDetection records, measured metrics | done (CPU baseline; targets not met) |
-| M07 | Roadside asset and pedestrian infrastructure intelligence: AssetObservation records, per-class evaluation on independent labels | queued |
+| M07 | Roadside asset and pedestrian infrastructure intelligence: AssetObservation records, per-class evaluation on independent labels | pipeline done; no labelled data → no class validated |
 | later | Width estimation, tracking/geolocation/fusion, hazard review priorities, FastAPI + PostGIS, React/MapLibre dashboard, KML/KMZ/GeoJSON exports | not yet specified |
 
 Provisional research targets (not guarantees, not official standards): defect precision ≥ 85 %,

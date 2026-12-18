@@ -83,7 +83,17 @@ def load_index(idx: Path) -> list[ImageRecord]:
 # ------------------------------------------------------------------ training + evaluation
 
 
-def train_model(index: Path, models_dir: Path, cfg, log=None) -> Path:
+def train_model(
+    index: Path,
+    models_dir: Path,
+    cfg,
+    log=None,
+    *,
+    prefix: str = "rddfrcnn",
+    licence: str | None = None,
+    class_to_category: dict | None = None,
+    extra_card: dict | None = None,
+) -> Path:
     from dataclasses import asdict
 
     from .model import pretrained_weights_info, train
@@ -94,7 +104,7 @@ def train_model(index: Path, models_dir: Path, cfg, log=None) -> Path:
     info = train([r for r in recs if r.split == "train"], index.parent, work, cfg, *([log] if log else []))
     w = work / "model.pt"
     wsha = sha256_file(w)
-    model_id = "rddfrcnn-" + wsha[:12]
+    model_id = f"{prefix}-" + wsha[:12]
     out = models_dir / model_id
     out.mkdir(parents=True, exist_ok=True)
     shutil.copy2(w, out / "model.pt")
@@ -103,11 +113,11 @@ def train_model(index: Path, models_dir: Path, cfg, log=None) -> Path:
         "model_id": model_id,
         "backend": "torchvision_fasterrcnn_mobilenet_v3_large_fpn",
         "classes": list(cfg.classes),
-        "class_to_category": TARGET_CATEGORY,
+        "class_to_category": class_to_category or TARGET_CATEGORY,
         "input": {"min_size": cfg.min_size, "max_size": cfg.max_size, "color": "RGB float 0..1"},
         "weights_sha256": wsha,
         "pretrained": pretrained_weights_info(),
-        "licence": LICENCE_NOTE,
+        "licence": licence or LICENCE_NOTE,
         "training": {
             "index_sha256": sha256_file(index),
             "countries": list(cfg.countries),
@@ -123,6 +133,7 @@ def train_model(index: Path, models_dir: Path, cfg, log=None) -> Path:
         "thresholds": None,
         "evaluations": {},
         "status": "trained_not_evaluated",
+        **(extra_card or {}),
     }
     (out / "model_card.json").write_text(json.dumps(card, indent=2) + "\n")
     return out
@@ -223,6 +234,7 @@ def detect_survey(
         if not force:
             raise FileExistsError(final)
         shutil.rmtree(final)
+    runs_dir.mkdir(parents=True, exist_ok=True)
     tmp = Path(tempfile.mkdtemp(prefix=f".{run_id}.", dir=runs_dir))
     w = RunWriter(tmp, MODULE)
     try:

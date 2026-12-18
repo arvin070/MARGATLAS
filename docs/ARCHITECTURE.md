@@ -83,6 +83,13 @@ cards, survey detection → `VisualDetection`). Details and measured results: [D
 Data flow: M03 run frames → `damage detect` (model from `<data_dir>/models/<model_id>`) → `detections.jsonl` with
 video-frame evidence, consumed by later tracking/geolocation (M06 records carry frame index and monotonic time).
 
+## Implemented (M07) — `processing/src/margatlas/assets/`
+
+`taxonomy` (10 categories, guidelines, support levels from model cards), `labelling` (CVAT task export, validated
+import, route/near-duplicate grouped index), `pipeline` (training/evaluation via the M06 registry with an
+independence gate, survey observation → `VisualDetection` + `AssetObservation` + coverage report).
+Details: [ASSETS.md](ASSETS.md).
+
 ## Design decisions
 
 * One package directory per survey, CSV for high-rate streams (append-friendly on the phone, streamable
@@ -101,6 +108,8 @@ video-frame evidence, consumed by later tracking/geolocation (M06 records carry 
   `verified_scale`. Unreliable geometry (near horizon, lean, slope, missing calibration) returns null + reason.
 * Detector behind a backend interface; BSD-licensed torchvision baseline chosen so the project's licence is not
   forced by the model library. Splits are group-level over verified near-duplicates (no route IDs in RDD2022).
+* Asset absence is never inferred; streetlight operation is never inferred; a category is 'validated' only after
+  per-class evaluation on independent (from-scratch, route-disjoint) labels.
 * No queues, agents, SLAM or 3D reconstruction; stages run sequentially to fit 6 GB VRAM / 15 GiB RAM.
 * Explainability is structural: hazard priority score must equal the sum of named factor contributions.
 

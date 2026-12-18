@@ -313,6 +313,66 @@ def _cmd_damage(a: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_assets(a: argparse.Namespace) -> int:
+    from .assets import labelling as L
+    from .assets import pipeline as P
+    from .assets.taxonomy import CATEGORIES, support_levels
+
+    root = _ddir(a)
+    ds = root / "datasets" / "assets"
+    models = root / "models"
+    if a.what == "taxonomy":
+        cards = [json.loads(p.read_text()) for p in models.glob("assetfrcnn-*/model_card.json")]
+        lv = support_levels(cards)
+        for c in CATEGORIES:
+            print(f"{c.key:20s} {lv[c.key]['level']:12s} {c.annotate_as:8s} external: {c.external_coverage}")
+    elif a.what == "export-labels":
+        t = L.export_task(
+            _resolve_pkg(a.package, a.data_dir), Path(a.ingest_run), root / "labelling", a.route, every_n=a.every
+        )
+        print(f"EXPORTED: {t} ({len(json.loads((t / 'manifest.json').read_text())['frames'])} frames)")
+    elif a.what == "import-labels":
+        r = L.import_task(Path(a.task), Path(a.xml), ds, mode=a.mode, labeller=a.labeller)
+        print(json.dumps(r, indent=1))
+        return 0 if r["status"] == "imported" else 1
+    elif a.what == "build-index":
+        idx = L.build_index(ds)
+        print(f"INDEX: {idx}\n" + (ds / "index_summary.json").read_text())
+    elif a.what == "train":
+        from .damage.model import TrainConfig
+
+        cfg = TrainConfig(
+            epochs=a.epochs,
+            max_train_images=None,
+            max_minutes=a.max_minutes,
+            min_size=a.min_size,
+            max_size=a.max_size,
+            lr=a.lr,
+            batch_size=a.batch_size,
+            num_workers=a.workers,
+            device=a.device,
+        )
+        print(f"TRAINED: {P.train_assets(ds / 'index.jsonl', models, cfg)}")
+    elif a.what == "evaluate":
+        try:
+            r = P.evaluate_assets(models / a.model_id, ds / "index.jsonl", a.split, device=a.device)
+        except P.IndependenceError as e:
+            print(f"NOT EVALUATED: {e}")
+            return 1
+        print(json.dumps({k: r[k] for k in ("map50", "micro", "per_class")}, indent=1, default=str))
+    elif a.what == "observe":
+        out = P.observe_survey(
+            _resolve_pkg(a.package, a.data_dir),
+            Path(a.ingest_run),
+            models / a.model_id,
+            root / "runs",
+            device=a.device,
+            force=a.force,
+        )
+        print(f"OBSERVED: {out}\n" + (out / "asset_coverage.json").read_text())
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="margatlas")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -455,6 +515,42 @@ def main(argv: list[str] | None = None) -> int:
     for d in (d1, d2, d3, d4):
         d.add_argument("--data-dir")
     dm.set_defaults(fn=_cmd_damage)
+
+    asp = sub.add_parser("assets", help="M07: roadside asset taxonomy, labelling, training, evaluation, observation")
+    asub = asp.add_subparsers(dest="what", required=True)
+    a0 = asub.add_parser("taxonomy")
+    a1 = asub.add_parser("export-labels")
+    a1.add_argument("package")
+    a1.add_argument("--ingest-run", required=True)
+    a1.add_argument("--route", required=True, help="route id (same id for repeated surveys of the same road)")
+    a1.add_argument("--every", type=int, default=1)
+    a2 = asub.add_parser("import-labels")
+    a2.add_argument("task")
+    a2.add_argument("xml", help="CVAT for images 1.1 annotations.xml")
+    a2.add_argument("--mode", choices=["from_scratch", "model_assisted"], required=True)
+    a2.add_argument("--labeller", required=True, help="pseudonymous labeller code")
+    a3 = asub.add_parser("build-index")
+    a4 = asub.add_parser("train")
+    a4.add_argument("--epochs", type=int, default=12)
+    a4.add_argument("--max-minutes", type=float, default=150)
+    a4.add_argument("--min-size", type=int, default=720)
+    a4.add_argument("--max-size", type=int, default=1280)
+    a4.add_argument("--lr", type=float, default=0.005)
+    a4.add_argument("--batch-size", type=int, default=4)
+    a4.add_argument("--workers", type=int, default=4)
+    a5 = asub.add_parser("evaluate")
+    a5.add_argument("model_id")
+    a5.add_argument("--split", choices=["val", "test"], required=True)
+    a6 = asub.add_parser("observe")
+    a6.add_argument("model_id")
+    a6.add_argument("package")
+    a6.add_argument("--ingest-run", required=True)
+    a6.add_argument("--force", action="store_true")
+    for x in (a0, a1, a2, a3, a4, a5, a6):
+        x.add_argument("--data-dir")
+    for x in (a4, a5, a6):
+        x.add_argument("--device", choices=["cpu", "cuda"], default="cpu")
+    asp.set_defaults(fn=_cmd_assets)
 
     a = ap.parse_args(argv)
     return a.fn(a)
