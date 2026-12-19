@@ -283,11 +283,23 @@ not met.** Not verified on MARGATLAS field captures (detections keep `MODEL_UNVA
 * Synthetic package generator: optional rendered-frame video source (default output unchanged, fixtures identical).
 
 ### Verified (SYNTHETIC rendered roads, not field data)
-18 M08 tests; full suite 198 passed. Preliminary sweep (1 seed × 24 frames per case; final 2-seed table in
-docs/benchmarks/m08_width_sim.json): default configuration (IMU + survey pitch bias + per-frame refinement) MAE
-0.075–0.083 m, coverage 0.62–0.71 for pitch −6° to −18° and two-wheeler lean σ 4°; no accepted error > 0.5 m;
-68 %-nominal 1σ coverage 0.72–0.81. Without IMU correction, a car with 1.5° dive: MAE 0.33 m. Grade change,
-parked vehicle, low-contrast verge: 0 accepted measurements. Frames on real tapers: +0.2 m bias (known limitation).
+18 M08 tests; full suite 198 passed. Orientation study (`scripts/evaluate_m08_width.py`, 2 seeds × 24 frames,
+528 cross-sections attempted per case; docs/benchmarks/m08_width_sim.json):
+
+| Case (SYNTHETIC) | Coverage | MAE m | RMSE m | Bias m | Accepted |err| > 0.5 m |
+|---|---|---|---|---|---|
+| car, pitch −6° / −10° / −14° / −18° | 0.72 / 0.70 / 0.71 / 0.68 | 0.084 / 0.096 / 0.085 / 0.079 | 0.12 / 0.18 / 0.12 / 0.12 | ≤ 0.03 | 1 / 6 / 2 / 1 |
+| two-wheeler lean σ 4°, pitch −10° / −14° | 0.68 / 0.66 | 0.086 / 0.084 | 0.12 / 0.12 | 0.02–0.03 | 2 / 2 |
+| same, NO IMU correction | 0.34 / 0.34 | 0.151 / 0.140 | 0.24 / 0.23 | −0.10 / −0.08 | 8 / 5 |
+| car, dive σ 1.5° with IMU / NO IMU | 0.53 / 0.55 | 0.073 / 0.280 | 0.10 / 0.42 | 0.02 / −0.25 | 0 / 60 |
+| IMU only (no edge-based pitch) / survey bias only | 0.67 / 0.70 | 0.149 / 0.151 | 0.20 / 0.21 | 0.07 / 0.05 | 8 / 13 |
+| mount pitch calibration error σ 0.5° | 0.72 | 0.086 | 0.12 | 0.03 | 2 |
+| 25 % of frames on a 0.05 m/m taper | 0.61 | 0.188 | 0.27 | 0.15 | 34 |
+| shadow band across the road | 0.37 | 0.080 | 0.10 | 0.07 | 0 |
+| grade change 4°, parked vehicle, low-contrast verge | 0.00 | — | — | — | 0 |
+
+Stated 1σ contains 72–94 % of errors in the default cases (nominal 68 %: conservative). IMU correction and the
+edge-based pitch terms are both needed; tapers are the main remaining bias.
 
 ### Not verified
 No field data, no independent reference measurements: the 0.30 m MAE target is NOT demonstrated. Real-world

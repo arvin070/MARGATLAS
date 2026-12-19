@@ -1,0 +1,894 @@
+{
+ "what": "M08 width on SYNTHETIC rendered roads (known truth); NOT field accuracy",
+ "frames_per_case_and_seed": 24,
+ "seeds": 2,
+ "camera": "1280x720, f=1000 px, k1=-0.10, k2=0.03; stations 5-15 m ahead",
+ "cases": {
+  "pitch-6_car": {
+   "valid_sections": 378,
+   "attempted_sections": 528,
+   "coverage": 0.7159,
+   "mae_m": 0.0842,
+   "rmse_m": 0.1214,
+   "bias_m": 0.0236,
+   "p95_abs_m_max_over_seeds": 0.2424,
+   "accepted_abs_error_gt_0_5m": 1,
+   "within_1sigma": [
+    0.905,
+    0.771
+   ],
+   "survey_pitch_bias_deg": [
+    -0.0372,
+    -0.0214
+   ],
+   "true_calibration_pitch_error_deg": [
+    0.0251,
+    0.0691
+   ],
+   "rejections": {
+    "edge_irregular_or_occluded": 1,
+    "edge_out_of_view": 128,
+    "shoulder_ambiguous": 10,
+    "boundary_discontinuity": 11
+   },
+   "config": {
+    "name": "pitch-6_car",
+    "mount_pitch_deg": -6.0,
+    "height_m": 1.2,
+    "dyn_pitch_sd_deg": 0.6,
+    "dyn_roll_sd_deg": 0.5,
+    "imu_correction": true,
+    "refine_pitch": true,
+    "survey_bias": true,
+    "imu_sd_deg": 0.2,
+    "cal_pitch_sd_deg": 0.2,
+    "cal_roll_sd_deg": 0.2,
+    "cal_height_sd_m": 0.02,
+    "grade_deg": 0.0,
+    "taper_per_m": 0.0,
+    "taper_fraction": 1.0,
+    "frames": 24,
+    "f_px": 1000.0
+   }
+  },
+  "pitch-10_car": {
+   "valid_sections": 370,
+   "attempted_sections": 528,
+   "coverage": 0.7008,
+   "mae_m": 0.0964,
+   "rmse_m": 0.1801,
+   "bias_m": -0.0058,
+   "p95_abs_m_max_over_seeds": 0.3256,
+   "accepted_abs_error_gt_0_5m": 6,
+   "within_1sigma": [
+    0.88,
+    0.737
+   ],
+   "survey_pitch_bias_deg": [
+    -0.0691,
+    -0.1015
+   ],
+   "true_calibration_pitch_error_deg": [
+    0.0251,
+    0.0691
+   ],
+   "rejections": {
+    "edge_irregular_or_occluded": 1,
+    "edge_out_of_view": 125,
+    "shoulder_ambiguous": 10,
+    "boundary_discontinuity": 22
+   },
+   "config": {
+    "name": "pitch-10_car",
+    "mount_pitch_deg": -10.0,
+    "height_m": 1.2,
+    "dyn_pitch_sd_deg": 0.6,
+    "dyn_roll_sd_deg": 0.5,
+    "imu_correction": true,
+    "refine_pitch": true,
+    "survey_bias": true,
+    "imu_sd_deg": 0.2,
+    "cal_pitch_sd_deg": 0.2,
+    "cal_roll_sd_deg": 0.2,
+    "cal_height_sd_m": 0.02,
+    "grade_deg": 0.0,
+    "taper_per_m": 0.0,
+    "taper_fraction": 1.0,
+    "frames": 24,
+    "f_px": 1000.0
+   }
+  },
+  "pitch-14_car": {
+   "valid_sections": 374,
+   "attempted_sections": 528,
+   "coverage": 0.7083,
+   "mae_m": 0.0849,
+   "rmse_m": 0.122,
+   "bias_m": 0.0217,
+   "p95_abs_m_max_over_seeds": 0.2277,
+   "accepted_abs_error_gt_0_5m": 2,
+   "within_1sigma": [
+    0.903,
+    0.715
+   ],
+   "survey_pitch_bias_deg": [
+    -0.0461,
+    -0.0436
+   ],
+   "true_calibration_pitch_error_deg": [
+    0.0251,
+    0.0691
+   ],
+   "rejections": {
+    "edge_irregular_or_occluded": 1,
+    "edge_out_of_view": 132,
+    "shoulder_ambiguous": 10,
+    "boundary_discontinuity": 11
+   },
+   "config": {
+    "name": "pitch-14_car",
+    "mount_pitch_deg": -14.0,
+    "height_m": 1.2,
+    "dyn_pitch_sd_deg": 0.6,
+    "dyn_roll_sd_deg": 0.5,
+    "imu_correction": true,
+    "refine_pitch": true,
+    "survey_bias": true,
+    "imu_sd_deg": 0.2,
+    "cal_pitch_sd_deg": 0.2,
+    "cal_roll_sd_deg": 0.2,
+    "cal_height_sd_m": 0.02,
+    "grade_deg": 0.0,
+    "taper_per_m": 0.0,
+    "taper_fraction": 1.0,
+    "frames": 24,
+    "f_px": 1000.0
+   }
+  },
+  "pitch-18_car": {
+   "valid_sections": 359,
+   "attempted_sections": 528,
+   "coverage": 0.6799,
+   "mae_m": 0.0792,
+   "rmse_m": 0.1173,
+   "bias_m": 0.0291,
+   "p95_abs_m_max_over_seeds": 0.2223,
+   "accepted_abs_error_gt_0_5m": 1,
+   "within_1sigma": [
+    0.914,
+    0.805
+   ],
+   "survey_pitch_bias_deg": [
+    -0.0544,
+    -0.0217
+   ],
+   "true_calibration_pitch_error_deg": [
+    0.0251,
+    0.0691
+   ],
+   "rejections": {
+    "edge_irregular_or_occluded": 1,
+    "edge_out_of_view": 136,
+    "shoulder_ambiguous": 10,
+    "boundary_discontinuity": 22
+   },
+   "config": {
+    "name": "pitch-18_car",
+    "mount_pitch_deg": -18.0,
+    "height_m": 1.2,
+    "dyn_pitch_sd_deg": 0.6,
+    "dyn_roll_sd_deg": 0.5,
+    "imu_correction": true,
+    "refine_pitch": true,
+    "survey_bias": true,
+    "imu_sd_deg": 0.2,
+    "cal_pitch_sd_deg": 0.2,
+    "cal_roll_sd_deg": 0.2,
+    "cal_height_sd_m": 0.02,
+    "grade_deg": 0.0,
+    "taper_per_m": 0.0,
+    "taper_fraction": 1.0,
+    "frames": 24,
+    "f_px": 1000.0
+   }
+  },
+  "pitch-10_twowheeler_lean4": {
+   "valid_sections": 359,
+   "attempted_sections": 528,
+   "coverage": 0.6799,
+   "mae_m": 0.0862,
+   "rmse_m": 0.1225,
+   "bias_m": 0.0244,
+   "p95_abs_m_max_over_seeds": 0.2232,
+   "accepted_abs_error_gt_0_5m": 2,
+   "within_1sigma": [
+    0.935,
+    0.763
+   ],
+   "survey_pitch_bias_deg": [
+    -0.0904,
+    -0.0101
+   ],
+   "true_calibration_pitch_error_deg": [
+    0.0251,
+    0.0691
+   ],
+   "rejections": {
+    "edge_irregular_or_occluded": 3,
+    "edge_out_of_view": 123,
+    "shoulder_ambiguous": 10,
+    "boundary_discontinuity": 33
+   },
+   "config": {
+    "name": "pitch-10_twowheeler_lean4",
+    "mount_pitch_deg": -10.0,
+    "height_m": 1.1,
+    "dyn_pitch_sd_deg": 0.6,
+    "dyn_roll_sd_deg": 4.0,
+    "imu_correction": true,
+    "refine_pitch": true,
+    "survey_bias": true,
+    "imu_sd_deg": 0.2,
+    "cal_pitch_sd_deg": 0.2,
+    "cal_roll_sd_deg": 0.2,
+    "cal_height_sd_m": 0.02,
+    "grade_deg": 0.0,
+    "taper_per_m": 0.0,
+    "taper_fraction": 1.0,
+    "frames": 24,
+    "f_px": 1000.0
+   }
+  },
+  "pitch-10_twowheeler_lean4_NO_IMU": {
+   "valid_sections": 179,
+   "attempted_sections": 528,
+   "coverage": 0.339,
+   "mae_m": 0.1509,
+   "rmse_m": 0.2434,
+   "bias_m": -0.0964,
+   "p95_abs_m_max_over_seeds": 0.8484,
+   "accepted_abs_error_gt_0_5m": 8,
+   "within_1sigma": [
+    1.0,
+    0.754
+   ],
+   "survey_pitch_bias_deg": [
+    -0.4156,
+    0.0203
+   ],
+   "true_calibration_pitch_error_deg": [
+    0.0251,
+    0.0691
+   ],
+   "rejections": {
+    "uncertainty_too_high": 93,
+    "shoulder_ambiguous": 32,
+    "boundary_discontinuity": 110,
+    "edge_out_of_view": 103,
+    "poor_segmentation": 11
+   },
+   "config": {
+    "name": "pitch-10_twowheeler_lean4_NO_IMU",
+    "mount_pitch_deg": -10.0,
+    "height_m": 1.1,
+    "dyn_pitch_sd_deg": 0.6,
+    "dyn_roll_sd_deg": 4.0,
+    "refine_pitch": true,
+    "survey_bias": true,
+    "imu_sd_deg": 0.2,
+    "cal_pitch_sd_deg": 0.2,
+    "cal_roll_sd_deg": 0.2,
+    "cal_height_sd_m": 0.02,
+    "grade_deg": 0.0,
+    "taper_per_m": 0.0,
+    "taper_fraction": 1.0,
+    "frames": 24,
+    "f_px": 1000.0
+   }
+  },
+  "pitch-14_twowheeler_lean4": {
+   "valid_sections": 351,
+   "attempted_sections": 528,
+   "coverage": 0.6648,
+   "mae_m": 0.084,
+   "rmse_m": 0.1207,
+   "bias_m": 0.03,
+   "p95_abs_m_max_over_seeds": 0.2369,
+   "accepted_abs_error_gt_0_5m": 2,
+   "within_1sigma": [
+    0.941,
+    0.762
+   ],
+   "survey_pitch_bias_deg": [
+    -0.0481,
+    -0.0259
+   ],
+   "true_calibration_pitch_error_deg": [
+    0.0251,
+    0.0691
+   ],
+   "rejections": {
+    "edge_irregular_or_occluded": 2,
+    "edge_out_of_view": 121,
+    "shoulder_ambiguous": 10,
+    "boundary_discontinuity": 44
+   },
+   "config": {
+    "name": "pitch-14_twowheeler_lean4",
+    "mount_pitch_deg": -14.0,
+    "height_m": 1.1,
+    "dyn_pitch_sd_deg": 0.6,
+    "dyn_roll_sd_deg": 4.0,
+    "imu_correction": true,
+    "refine_pitch": true,
+    "survey_bias": true,
+    "imu_sd_deg": 0.2,
+    "cal_pitch_sd_deg": 0.2,
+    "cal_roll_sd_deg": 0.2,
+    "cal_height_sd_m": 0.02,
+    "grade_deg": 0.0,
+    "taper_per_m": 0.0,
+    "taper_fraction": 1.0,
+    "frames": 24,
+    "f_px": 1000.0
+   }
+  },
+  "pitch-14_twowheeler_lean4_NO_IMU": {
+   "valid_sections": 180,
+   "attempted_sections": 528,
+   "coverage": 0.3409,
+   "mae_m": 0.1396,
+   "rmse_m": 0.2273,
+   "bias_m": -0.0836,
+   "p95_abs_m_max_over_seeds": 0.3984,
+   "accepted_abs_error_gt_0_5m": 5,
+   "within_1sigma": [
+    1.0,
+    0.786
+   ],
+   "survey_pitch_bias_deg": [
+    -0.4103,
+    -0.0578
+   ],
+   "true_calibration_pitch_error_deg": [
+    0.0251,
+    0.0691
+   ],
+   "rejections": {
+    "uncertainty_too_high": 89,
+    "edge_irregular_or_occluded": 1,
+    "shoulder_ambiguous": 32,
+    "boundary_discontinuity": 121,
+    "edge_out_of_view": 94,
+    "poor_segmentation": 11
+   },
+   "config": {
+    "name": "pitch-14_twowheeler_lean4_NO_IMU",
+    "mount_pitch_deg": -14.0,
+    "height_m": 1.1,
+    "dyn_pitch_sd_deg": 0.6,
+    "dyn_roll_sd_deg": 4.0,
+    "refine_pitch": true,
+    "survey_bias": true,
+    "imu_sd_deg": 0.2,
+    "cal_pitch_sd_deg": 0.2,
+    "cal_roll_sd_deg": 0.2,
+    "cal_height_sd_m": 0.02,
+    "grade_deg": 0.0,
+    "taper_per_m": 0.0,
+    "taper_fraction": 1.0,
+    "frames": 24,
+    "f_px": 1000.0
+   }
+  },
+  "pitch-12_car_dive1.5_NO_IMU": {
+   "valid_sections": 291,
+   "attempted_sections": 528,
+   "coverage": 0.5511,
+   "mae_m": 0.2797,
+   "rmse_m": 0.4157,
+   "bias_m": -0.2544,
+   "p95_abs_m_max_over_seeds": 1.0885,
+   "accepted_abs_error_gt_0_5m": 60,
+   "within_1sigma": [
+    0.55,
+    0.475
+   ],
+   "survey_pitch_bias_deg": [
+    0.3304,
+    -0.1935
+   ],
+   "true_calibration_pitch_error_deg": [
+    0.0251,
+    0.0691
+   ],
+   "rejections": {
+    "geometry_inconsistent": 44,
+    "edge_irregular_or_occluded": 1,
+    "shoulder_ambiguous": 10,
+    "boundary_discontinuity": 66,
+    "edge_out_of_view": 116
+   },
+   "config": {
+    "name": "pitch-12_car_dive1.5_NO_IMU",
+    "mount_pitch_deg": -12.0,
+    "height_m": 1.2,
+    "dyn_pitch_sd_deg": 1.5,
+    "dyn_roll_sd_deg": 0.5,
+    "refine_pitch": true,
+    "survey_bias": true,
+    "imu_sd_deg": 0.2,
+    "cal_pitch_sd_deg": 0.2,
+    "cal_roll_sd_deg": 0.2,
+    "cal_height_sd_m": 0.02,
+    "grade_deg": 0.0,
+    "taper_per_m": 0.0,
+    "taper_fraction": 1.0,
+    "frames": 24,
+    "f_px": 1000.0
+   }
+  },
+  "pitch-12_car_dive1.5": {
+   "valid_sections": 280,
+   "attempted_sections": 528,
+   "coverage": 0.5303,
+   "mae_m": 0.0726,
+   "rmse_m": 0.1036,
+   "bias_m": 0.0229,
+   "p95_abs_m_max_over_seeds": 0.2128,
+   "accepted_abs_error_gt_0_5m": 0,
+   "within_1sigma": [
+    0.972,
+    0.754
+   ],
+   "survey_pitch_bias_deg": [
+    -0.0676,
+    -0.0218
+   ],
+   "true_calibration_pitch_error_deg": [
+    0.0251,
+    0.0691
+   ],
+   "rejections": {
+    "orientation_rejected": 121,
+    "edge_irregular_or_occluded": 2,
+    "shoulder_ambiguous": 10,
+    "boundary_discontinuity": 11,
+    "edge_out_of_view": 104
+   },
+   "config": {
+    "name": "pitch-12_car_dive1.5",
+    "mount_pitch_deg": -12.0,
+    "height_m": 1.2,
+    "dyn_pitch_sd_deg": 1.5,
+    "dyn_roll_sd_deg": 0.5,
+    "imu_correction": true,
+    "refine_pitch": true,
+    "survey_bias": true,
+    "imu_sd_deg": 0.2,
+    "cal_pitch_sd_deg": 0.2,
+    "cal_roll_sd_deg": 0.2,
+    "cal_height_sd_m": 0.02,
+    "grade_deg": 0.0,
+    "taper_per_m": 0.0,
+    "taper_fraction": 1.0,
+    "frames": 24,
+    "f_px": 1000.0
+   }
+  },
+  "pitch-12_car_IMU_only_no_edge_pitch": {
+   "valid_sections": 352,
+   "attempted_sections": 528,
+   "coverage": 0.6667,
+   "mae_m": 0.1488,
+   "rmse_m": 0.2022,
+   "bias_m": 0.0708,
+   "p95_abs_m_max_over_seeds": 0.3893,
+   "accepted_abs_error_gt_0_5m": 8,
+   "within_1sigma": [
+    0.862,
+    0.871
+   ],
+   "survey_pitch_bias_deg": [
+    null,
+    null
+   ],
+   "true_calibration_pitch_error_deg": [
+    0.0251,
+    0.0691
+   ],
+   "rejections": {
+    "edge_irregular_or_occluded": 1,
+    "edge_out_of_view": 136,
+    "uncertainty_too_high": 29,
+    "shoulder_ambiguous": 10
+   },
+   "config": {
+    "name": "pitch-12_car_IMU_only_no_edge_pitch",
+    "mount_pitch_deg": -12.0,
+    "height_m": 1.2,
+    "dyn_pitch_sd_deg": 0.6,
+    "dyn_roll_sd_deg": 0.5,
+    "imu_correction": true,
+    "imu_sd_deg": 0.2,
+    "cal_pitch_sd_deg": 0.2,
+    "cal_roll_sd_deg": 0.2,
+    "cal_height_sd_m": 0.02,
+    "grade_deg": 0.0,
+    "taper_per_m": 0.0,
+    "taper_fraction": 1.0,
+    "frames": 24,
+    "f_px": 1000.0
+   }
+  },
+  "pitch-12_car_cal_pitch_error_0.5": {
+   "valid_sections": 382,
+   "attempted_sections": 528,
+   "coverage": 0.7235,
+   "mae_m": 0.0859,
+   "rmse_m": 0.1228,
+   "bias_m": 0.025,
+   "p95_abs_m_max_over_seeds": 0.235,
+   "accepted_abs_error_gt_0_5m": 2,
+   "within_1sigma": [
+    0.908,
+    0.77
+   ],
+   "survey_pitch_bias_deg": [
+    -0.0983,
+    -0.111
+   ],
+   "true_calibration_pitch_error_deg": [
+    0.0629,
+    0.1728
+   ],
+   "rejections": {
+    "edge_irregular_or_occluded": 1,
+    "edge_out_of_view": 135,
+    "shoulder_ambiguous": 10
+   },
+   "config": {
+    "name": "pitch-12_car_cal_pitch_error_0.5",
+    "mount_pitch_deg": -12.0,
+    "height_m": 1.2,
+    "dyn_pitch_sd_deg": 0.6,
+    "dyn_roll_sd_deg": 0.5,
+    "imu_correction": true,
+    "refine_pitch": true,
+    "survey_bias": true,
+    "imu_sd_deg": 0.2,
+    "cal_pitch_sd_deg": 0.5,
+    "cal_roll_sd_deg": 0.2,
+    "cal_height_sd_m": 0.02,
+    "grade_deg": 0.0,
+    "taper_per_m": 0.0,
+    "taper_fraction": 1.0,
+    "frames": 24,
+    "f_px": 1000.0
+   }
+  },
+  "pitch-12_car_survey_bias_only": {
+   "valid_sections": 371,
+   "attempted_sections": 528,
+   "coverage": 0.7027,
+   "mae_m": 0.1511,
+   "rmse_m": 0.2092,
+   "bias_m": 0.0541,
+   "p95_abs_m_max_over_seeds": 0.3857,
+   "accepted_abs_error_gt_0_5m": 13,
+   "within_1sigma": [
+    0.81,
+    0.784
+   ],
+   "survey_pitch_bias_deg": [
+    -0.0407,
+    -0.0162
+   ],
+   "true_calibration_pitch_error_deg": [
+    0.0251,
+    0.0691
+   ],
+   "rejections": {
+    "edge_irregular_or_occluded": 1,
+    "edge_out_of_view": 135,
+    "shoulder_ambiguous": 10,
+    "boundary_discontinuity": 11
+   },
+   "config": {
+    "name": "pitch-12_car_survey_bias_only",
+    "mount_pitch_deg": -12.0,
+    "height_m": 1.2,
+    "dyn_pitch_sd_deg": 0.6,
+    "dyn_roll_sd_deg": 0.5,
+    "imu_correction": true,
+    "survey_bias": true,
+    "imu_sd_deg": 0.2,
+    "cal_pitch_sd_deg": 0.2,
+    "cal_roll_sd_deg": 0.2,
+    "cal_height_sd_m": 0.02,
+    "grade_deg": 0.0,
+    "taper_per_m": 0.0,
+    "taper_fraction": 1.0,
+    "frames": 24,
+    "f_px": 1000.0
+   }
+  },
+  "taper_0.05_in_25pct_frames": {
+   "valid_sections": 322,
+   "attempted_sections": 528,
+   "coverage": 0.6098,
+   "mae_m": 0.1875,
+   "rmse_m": 0.2714,
+   "bias_m": 0.1528,
+   "p95_abs_m_max_over_seeds": 0.6455,
+   "accepted_abs_error_gt_0_5m": 34,
+   "within_1sigma": [
+    0.746,
+    0.603
+   ],
+   "survey_pitch_bias_deg": [
+    -0.0128,
+    0.0811
+   ],
+   "true_calibration_pitch_error_deg": [
+    0.0251,
+    0.0691
+   ],
+   "rejections": {
+    "geometry_inconsistent": 44,
+    "edge_out_of_view": 154,
+    "shoulder_ambiguous": 7,
+    "edge_irregular_or_occluded": 1
+   },
+   "config": {
+    "name": "taper_0.05_in_25pct_frames",
+    "mount_pitch_deg": -12.0,
+    "height_m": 1.2,
+    "dyn_pitch_sd_deg": 0.6,
+    "dyn_roll_sd_deg": 0.5,
+    "imu_correction": true,
+    "refine_pitch": true,
+    "survey_bias": true,
+    "imu_sd_deg": 0.2,
+    "cal_pitch_sd_deg": 0.2,
+    "cal_roll_sd_deg": 0.2,
+    "cal_height_sd_m": 0.02,
+    "grade_deg": 0.0,
+    "taper_per_m": 0.05,
+    "taper_fraction": 0.25,
+    "frames": 24,
+    "f_px": 1000.0
+   }
+  },
+  "taper_0.05_in_25pct_frames_survey_bias_only": {
+   "valid_sections": 321,
+   "attempted_sections": 528,
+   "coverage": 0.608,
+   "mae_m": 0.1989,
+   "rmse_m": 0.2612,
+   "bias_m": 0.0928,
+   "p95_abs_m_max_over_seeds": 0.5816,
+   "accepted_abs_error_gt_0_5m": 17,
+   "within_1sigma": [
+    0.701,
+    0.658
+   ],
+   "survey_pitch_bias_deg": [
+    -0.0128,
+    0.0811
+   ],
+   "true_calibration_pitch_error_deg": [
+    0.0251,
+    0.0691
+   ],
+   "rejections": {
+    "geometry_inconsistent": 44,
+    "edge_out_of_view": 152,
+    "shoulder_ambiguous": 8,
+    "edge_irregular_or_occluded": 3
+   },
+   "config": {
+    "name": "taper_0.05_in_25pct_frames_survey_bias_only",
+    "mount_pitch_deg": -12.0,
+    "height_m": 1.2,
+    "dyn_pitch_sd_deg": 0.6,
+    "dyn_roll_sd_deg": 0.5,
+    "imu_correction": true,
+    "survey_bias": true,
+    "imu_sd_deg": 0.2,
+    "cal_pitch_sd_deg": 0.2,
+    "cal_roll_sd_deg": 0.2,
+    "cal_height_sd_m": 0.02,
+    "grade_deg": 0.0,
+    "taper_per_m": 0.05,
+    "taper_fraction": 0.25,
+    "frames": 24,
+    "f_px": 1000.0
+   }
+  },
+  "stress_grade_change_4deg": {
+   "valid_sections": 0,
+   "attempted_sections": 528,
+   "coverage": 0.0,
+   "mae_m": null,
+   "rmse_m": null,
+   "bias_m": null,
+   "p95_abs_m_max_over_seeds": null,
+   "accepted_abs_error_gt_0_5m": 0,
+   "within_1sigma": [
+    null,
+    null
+   ],
+   "survey_pitch_bias_deg": [
+    null,
+    null
+   ],
+   "true_calibration_pitch_error_deg": [
+    0.0251,
+    0.0691
+   ],
+   "rejections": {
+    "geometry_inconsistent": 264,
+    "boundary_discontinuity": 264
+   },
+   "config": {
+    "name": "stress_grade_change_4deg",
+    "mount_pitch_deg": -12.0,
+    "height_m": 1.2,
+    "dyn_pitch_sd_deg": 0.6,
+    "dyn_roll_sd_deg": 0.5,
+    "imu_correction": true,
+    "refine_pitch": true,
+    "survey_bias": true,
+    "imu_sd_deg": 0.2,
+    "cal_pitch_sd_deg": 0.2,
+    "cal_roll_sd_deg": 0.2,
+    "cal_height_sd_m": 0.02,
+    "grade_deg": 4.0,
+    "taper_per_m": 0.0,
+    "taper_fraction": 1.0,
+    "frames": 24,
+    "f_px": 1000.0
+   }
+  },
+  "stress_parked_vehicle": {
+   "valid_sections": 0,
+   "attempted_sections": 528,
+   "coverage": 0.0,
+   "mae_m": null,
+   "rmse_m": null,
+   "bias_m": null,
+   "p95_abs_m_max_over_seeds": null,
+   "accepted_abs_error_gt_0_5m": 0,
+   "within_1sigma": [
+    null,
+    null
+   ],
+   "survey_pitch_bias_deg": [
+    null,
+    null
+   ],
+   "true_calibration_pitch_error_deg": [
+    0.0251,
+    0.0691
+   ],
+   "rejections": {
+    "geometry_inconsistent": 44,
+    "boundary_discontinuity": 484
+   },
+   "config": {
+    "name": "stress_parked_vehicle",
+    "mount_pitch_deg": -12.0,
+    "height_m": 1.2,
+    "dyn_pitch_sd_deg": 0.6,
+    "dyn_roll_sd_deg": 0.5,
+    "imu_correction": true,
+    "refine_pitch": true,
+    "survey_bias": true,
+    "imu_sd_deg": 0.2,
+    "cal_pitch_sd_deg": 0.2,
+    "cal_roll_sd_deg": 0.2,
+    "cal_height_sd_m": 0.02,
+    "grade_deg": 0.0,
+    "occluder": true,
+    "taper_per_m": 0.0,
+    "taper_fraction": 1.0,
+    "frames": 24,
+    "f_px": 1000.0
+   }
+  },
+  "stress_shadow_band": {
+   "valid_sections": 194,
+   "attempted_sections": 528,
+   "coverage": 0.3674,
+   "mae_m": 0.0795,
+   "rmse_m": 0.1002,
+   "bias_m": 0.0689,
+   "p95_abs_m_max_over_seeds": 0.2056,
+   "accepted_abs_error_gt_0_5m": 0,
+   "within_1sigma": [
+    1.0,
+    1.0
+   ],
+   "survey_pitch_bias_deg": [
+    0.0823,
+    0.049
+   ],
+   "true_calibration_pitch_error_deg": [
+    0.0251,
+    0.0691
+   ],
+   "rejections": {
+    "edge_irregular_or_occluded": 10,
+    "edge_out_of_view": 82,
+    "boundary_discontinuity": 242
+   },
+   "config": {
+    "name": "stress_shadow_band",
+    "mount_pitch_deg": -12.0,
+    "height_m": 1.2,
+    "dyn_pitch_sd_deg": 0.6,
+    "dyn_roll_sd_deg": 0.5,
+    "imu_correction": true,
+    "refine_pitch": true,
+    "survey_bias": true,
+    "imu_sd_deg": 0.2,
+    "cal_pitch_sd_deg": 0.2,
+    "cal_roll_sd_deg": 0.2,
+    "cal_height_sd_m": 0.02,
+    "grade_deg": 0.0,
+    "shadows": true,
+    "taper_per_m": 0.0,
+    "taper_fraction": 1.0,
+    "frames": 24,
+    "f_px": 1000.0
+   }
+  },
+  "stress_low_contrast_verge": {
+   "valid_sections": 0,
+   "attempted_sections": 528,
+   "coverage": 0.0,
+   "mae_m": null,
+   "rmse_m": null,
+   "bias_m": null,
+   "p95_abs_m_max_over_seeds": null,
+   "accepted_abs_error_gt_0_5m": 0,
+   "within_1sigma": [
+    null,
+    null
+   ],
+   "survey_pitch_bias_deg": [
+    null,
+    null
+   ],
+   "true_calibration_pitch_error_deg": [
+    0.0251,
+    0.0691
+   ],
+   "rejections": {
+    "edge_out_of_view": 341,
+    "boundary_discontinuity": 187
+   },
+   "config": {
+    "name": "stress_low_contrast_verge",
+    "mount_pitch_deg": -12.0,
+    "height_m": 1.2,
+    "dyn_pitch_sd_deg": 0.6,
+    "dyn_roll_sd_deg": 0.5,
+    "imu_correction": true,
+    "refine_pitch": true,
+    "survey_bias": true,
+    "imu_sd_deg": 0.2,
+    "cal_pitch_sd_deg": 0.2,
+    "cal_roll_sd_deg": 0.2,
+    "cal_height_sd_m": 0.02,
+    "grade_deg": 0.0,
+    "low_contrast": true,
+    "taper_per_m": 0.0,
+    "taper_fraction": 1.0,
+    "frames": 24,
+    "f_px": 1000.0
+   }
+  }
+ }
+}
