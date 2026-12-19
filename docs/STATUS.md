@@ -255,7 +255,9 @@ Tests: 9 M08 tests; full suite 180 passed (run inside the CUDA environment while
 Not verified: any field data; surveyed reference points needed for real geolocation error.
 Migrations: ID prefix `dfo` added (ID pattern + all schemas regenerated, 29 schemas); `DefectObservation` contract.
 
-## M06 — improved training run — **in progress (2026-12-19)**
-Training code: ResNet50-FPN v2 backbone option, AMP, multi-scale training, scale-crop / motion-blur / noise
-augmentation, per-epoch validation-sample mAP with best-checkpoint selection (`--val-every-epoch`). Run started on the
-GPU (8 epochs, ~27 min/epoch); results to be recorded when it finishes.
+## M06 — improved training run — **done (2026-12-19)**
+Model `rddfrcnn-6c7e7729eeac` (ResNet50-FPN v2, AMP, multi-scale, scale-crop / motion-blur / noise augmentation,
+per-epoch validation-sample selection → epoch 6, 214 min on the RTX 3050). Test (all 3 countries) mAP50 0.539
+(was 0.418), P 0.58 / R 0.48 / F1 0.53; India 0.314, Czech 0.248, China_MotorBike 0.706; potholes AP 0.43.
+India train-sample vs test gap 0.50 vs 0.31 (was 0.77 vs 0.23). **Provisional targets (P ≥ 85 %, R ≥ 80 %) still
+not met.** Not verified on MARGATLAS field captures (detections keep `MODEL_UNVALIDATED`). Details: docs/DAMAGE.md.

@@ -95,7 +95,36 @@ applied unchanged to test. Per-class cells: AP50 / F1.
 | Test, China_MotorBike | 197 | 0.384 | 0.183 | 0.57 | 0.44 | 0.50 | 0.41 / 0.44 | 0.59 / 0.61 | 0.25 / 0.30 | 0.29 / 0.40 |
 | Train sample, India (500) — fit check | 500 | 0.283 | 0.138 | 0.48 | 0.36 | 0.41 | 0.23 / 0.29 | 0.00 / 0.00 | 0.70 / 0.70 | 0.21 / 0.29 |
 
-### GPU run (2026-12-19, model `rddfrcnn-4ddba8d46fa5`) — current best
+### Improved GPU run (2026-12-19, model `rddfrcnn-6c7e7729eeac`) — current best
+
+Aimed at the generalisation gap of the MobileNet run. Same splits, seed and evaluation protocol. Changes: Faster R-CNN
+**ResNet50-FPN v2** (torchvision COCO_V1 weights), mixed precision (AMP), multi-scale training (min side 640/704/768/832,
+evaluation at 720), random scale-crop (p 0.5, keeps 70–100 % of each side, drops boxes with < 40 % area left), motion
+blur (p 0.2) and Gaussian noise (p 0.2) on top of flip/photometric jitter; lr 0.005, warm-up 500, batch 4, 8 epochs.
+**Model selection:** after every epoch the model is scored on a fixed 600-image validation sample and the best epoch is
+kept (epoch 6 of 0–7: sample mAP50 0.576; epoch 7: 0.568). Thresholds then chosen on the full validation split
+(D00 0.65, D10 0.80, D20 0.85, D40 0.70). Validation figures are therefore slightly optimistic (used twice); test was
+not touched for any choice. ~27 min/epoch, 214 min total, ~5.5 GB GPU memory; epoch mean loss 0.215 → 0.144;
+inference ≈ 0.13 s/image on the RTX 3050. Reports: `docs/benchmarks/m06/gpu_rddfrcnn-6c7e7729eeac/`.
+
+| Evaluation | Images | mAP50 | mAP50:95 | Precision | Recall | F1 | D00 | D10 | D20 | D40 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Validation (model + thresholds chosen here) | 1890 | 0.570 | 0.268 | 0.63 | 0.50 | 0.55 | 0.49 / 0.52 | 0.68 / 0.67 | 0.64 / 0.62 | 0.47 / 0.50 |
+| Test, all 3 countries | 1751 | 0.539 | 0.237 | 0.58 | 0.48 | 0.53 | 0.50 / 0.50 | 0.71 / 0.68 | 0.52 / 0.51 | 0.43 / 0.49 |
+| Test, India | 1134 | 0.314 | 0.127 | 0.55 | 0.38 | 0.45 | 0.24 / 0.33 | 0.06 / – | 0.56 / 0.53 | 0.40 / 0.47 |
+| Test, Czech | 420 | 0.248 | 0.086 | 0.47 | 0.36 | 0.41 | 0.50 / 0.51 | 0.29 / 0.28 | 0.10 / 0.00 | 0.11 / 0.10 |
+| Test, China_MotorBike | 197 | 0.706 | 0.345 | 0.68 | 0.75 | 0.71 | 0.73 / 0.66 | 0.85 / 0.81 | 0.48 / 0.52 | 0.76 / 0.72 |
+| Train sample, India (500) — fit check | 500 | 0.497 | 0.217 | 0.66 | 0.53 | 0.59 | 0.59 / 0.53 | 0.08 / – | 0.69 / 0.64 | 0.63 / 0.60 |
+
+"–": F1 undefined (no true positives; India test has only 10 D10 boxes). Compared with the MobileNet GPU run: test
+mAP50 0.418 → 0.539, F1 0.46 → 0.53; India 0.228 → 0.314; Czech 0.140 → 0.248; China_MotorBike 0.572 → 0.706;
+potholes (test AP) 0.26 → 0.43, India potholes 0.25 → 0.40. The India train/test gap narrowed (train-sample mAP50
+0.77 vs test 0.23 before; 0.50 vs 0.31 now) — the augmentation regularises as intended, at the cost of a lower fit.
+**Targets (P ≥ 85 %, R ≥ 80 %) are still not met** (test P 0.58 / R 0.48). Remaining levers: more and more diverse
+Indian data (incl. labelled MARGATLAS captures), longer training (validation mAP was still rising at epoch 6), and a
+dedicated small-object setting for potholes. India D10 remains data-starved (49 train / 10 test boxes).
+
+### GPU run (2026-12-19, model `rddfrcnn-4ddba8d46fa5`) — superseded
 
 GPU use allowed by the team. CUDA build via the `vision-cuda` extra (torch 2.16.0+cu132) on the RTX 3050 6 GB
 (peak ~0.8 GB at batch 4). Same splits, seed and evaluation protocol as the CPU run. Changes: native input
