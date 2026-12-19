@@ -1,0 +1,34 @@
+# Local development stack: PostGIS, API, worker. NOT a production deployment (no TLS, local volumes).
+#   cp deploy/.env.example deploy/.env  (set passwords)
+#   docker compose -f deploy/docker-compose.yml --env-file deploy/.env up --build
+#   docker compose -f deploy/docker-compose.yml exec api margatlas backend migrate
+#   docker compose -f deploy/docker-compose.yml exec api margatlas backend create-user admin --role admin
+services:
+  db:
+    image: postgis/postgis:17-3.5
+    environment:
+      POSTGRES_USER: margatlas
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set in .env}
+      POSTGRES_DB: margatlas
+    volumes: [dbdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U margatlas -d margatlas"]
+      interval: 5s
+      retries: 20
+  api:
+    build: {context: .., dockerfile: deploy/Dockerfile}
+    environment: &env
+      MARGATLAS_DATABASE_URL: postgresql+psycopg://margatlas:${POSTGRES_PASSWORD}@db:5432/margatlas
+      MARGATLAS_MAX_UPLOAD_MB: ${MARGATLAS_MAX_UPLOAD_MB:-2048}
+    volumes: [storage:/srv/margatlas]
+    ports: ["127.0.0.1:8000:8000"]   # bound to localhost only: data stays local by default
+    depends_on: {db: {condition: service_healthy}}
+  worker:
+    build: {context: .., dockerfile: deploy/Dockerfile}
+    command: ["margatlas", "backend", "worker", "--poll-s", "5"]
+    environment: *env
+    volumes: [storage:/srv/margatlas]
+    depends_on: {db: {condition: service_healthy}}
+volumes:
+  dbdata: {}
+  storage: {}

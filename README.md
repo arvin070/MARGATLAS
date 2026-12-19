@@ -7,7 +7,7 @@ Team Magnum Opus, Chennai Institute of Technology; also scoped against KKH-18).
 > synchronisation, survey quality) M04 (travelled path, length, chainage)
 > M05 (camera calibration, orientation, ground projection) and a
 > baseline M06 (road-damage detection, targets not met) the M07 asset pipeline (no class
-> validated yet — no labelled data) a fusion prototype (simulation-verified) M08 carriageway width, M09 multi-frame tracking M10 offset-corrected geolocation, M11 motion/vibration evidence, M12 multimodal hazard fusion and M13 hazard assessment (all synthetic-tested; no field validation) done.** No trained model, backend or dashboard exists yet. All data in this repository is **synthetic**
+> validated yet — no labelled data) a fusion prototype (simulation-verified) M08 carriageway width, M09 multi-frame tracking M10 offset-corrected geolocation, M11 motion/vibration evidence, M12 multimodal hazard fusion, M13 hazard assessment (all synthetic-tested; no field validation) and the M14 backend (FastAPI + PostgreSQL; PostGIS path untested here) done.** No trained model, backend or dashboard exists yet. All data in this repository is **synthetic**
 > and labelled as such; no field survey has been run.
 > See [docs/STATUS.md](docs/STATUS.md).
 
@@ -15,7 +15,7 @@ Team Magnum Opus, Chennai Institute of Technology; also scoped against KKH-18).
 
 | Path | Contents | Module |
 |---|---|---|
-| `processing/` | Python package `margatlas`: contracts, validator, synthetic generator, ingestion ([docs/INGEST.md](docs/INGEST.md)), alignment/chainage ([docs/ALIGNMENT.md](docs/ALIGNMENT.md)), calibration ([docs/CALIBRATION.md](docs/CALIBRATION.md)), damage detection ([docs/DAMAGE.md](docs/DAMAGE.md)), assets ([docs/ASSETS.md](docs/ASSETS.md)), fusion prototype ([docs/FUSION.md](docs/FUSION.md)), width ([docs/WIDTH.md](docs/WIDTH.md)), tracking ([docs/TRACKING.md](docs/TRACKING.md)), geolocation ([docs/POSITIONING.md](docs/POSITIONING.md)), motion ([docs/MOTION.md](docs/MOTION.md)), hazard fusion ([docs/HAZARD_FUSION.md](docs/HAZARD_FUSION.md)), assessment ([docs/ASSESSMENT.md](docs/ASSESSMENT.md)), CLI | M01, M03–M13 |
+| `processing/` | Python package `margatlas`: contracts, validator, synthetic generator, ingestion ([docs/INGEST.md](docs/INGEST.md)), alignment/chainage ([docs/ALIGNMENT.md](docs/ALIGNMENT.md)), calibration ([docs/CALIBRATION.md](docs/CALIBRATION.md)), damage detection ([docs/DAMAGE.md](docs/DAMAGE.md)), assets ([docs/ASSETS.md](docs/ASSETS.md)), fusion prototype ([docs/FUSION.md](docs/FUSION.md)), width ([docs/WIDTH.md](docs/WIDTH.md)), tracking ([docs/TRACKING.md](docs/TRACKING.md)), geolocation ([docs/POSITIONING.md](docs/POSITIONING.md)), motion ([docs/MOTION.md](docs/MOTION.md)), hazard fusion ([docs/HAZARD_FUSION.md](docs/HAZARD_FUSION.md)), assessment ([docs/ASSESSMENT.md](docs/ASSESSMENT.md)), backend ([docs/BACKEND.md](docs/BACKEND.md)), CLI | M01, M03–M14 |
 | `schemas/` | Portable JSON Schema (draft 2020-12) generated from the Pydantic contracts | M01 |
 | `fixtures/` | Tiny **synthetic** valid/invalid survey packages and JSONL record fixtures | M01 |
 | `tests/` | Cross-language contract tests (fixtures checked against exported JSON Schema) | M01 |
@@ -67,6 +67,7 @@ uv run margatlas locate run <survey_id> --tracking-run ... --orientation-run ...
 uv run margatlas motion <survey_id> --alignment-run ...                  # vibration evidence (M11, not IRI)
 uv run margatlas hazards <survey_id> --alignment-run ... --positioning-run ... --motion-run ...  # (M12)
 uv run margatlas assess run <survey_id> --hazards-run ...                  # assessment + recommendations (M13)
+uv run --extra backend margatlas backend migrate|serve|worker|create-user  # API + jobs (M14)
 uv run margatlas schemas export                                      # regenerate ../schemas
 uv run python ../scripts/make_fixtures.py                            # regenerate ../fixtures
 ../scripts/check.sh                                                  # lint + format + drift + tests
@@ -86,5 +87,5 @@ Exit status is 0 when valid, 1 when invalid.
 * Capture is mounted, hands-free, offline, started/stopped while stationary.
 
 Docs: [ARCHITECTURE](docs/ARCHITECTURE.md) · [CONTRACTS](docs/CONTRACTS.md) ·
-[DATA_EXCHANGE](docs/DATA_EXCHANGE.md) · [MOBILE](docs/MOBILE.md) · [INGEST](docs/INGEST.md) · [ALIGNMENT](docs/ALIGNMENT.md) · [CALIBRATION](docs/CALIBRATION.md) · [DAMAGE](docs/DAMAGE.md) · [ASSETS](docs/ASSETS.md) · [FUSION](docs/FUSION.md) · [WIDTH](docs/WIDTH.md) · [WIDTH_VALIDATION](docs/WIDTH_VALIDATION.md) · [TRACKING](docs/TRACKING.md) · [POSITIONING](docs/POSITIONING.md) · [MOTION](docs/MOTION.md) · [HAZARD_FUSION](docs/HAZARD_FUSION.md) · [ASSESSMENT](docs/ASSESSMENT.md) · [ASSESSMENT_RULES](docs/ASSESSMENT_RULES.md) · [ENVIRONMENT](docs/ENVIRONMENT.md) ·
+[DATA_EXCHANGE](docs/DATA_EXCHANGE.md) · [MOBILE](docs/MOBILE.md) · [INGEST](docs/INGEST.md) · [ALIGNMENT](docs/ALIGNMENT.md) · [CALIBRATION](docs/CALIBRATION.md) · [DAMAGE](docs/DAMAGE.md) · [ASSETS](docs/ASSETS.md) · [FUSION](docs/FUSION.md) · [WIDTH](docs/WIDTH.md) · [WIDTH_VALIDATION](docs/WIDTH_VALIDATION.md) · [TRACKING](docs/TRACKING.md) · [POSITIONING](docs/POSITIONING.md) · [MOTION](docs/MOTION.md) · [HAZARD_FUSION](docs/HAZARD_FUSION.md) · [ASSESSMENT](docs/ASSESSMENT.md) · [ASSESSMENT_RULES](docs/ASSESSMENT_RULES.md) · [BACKEND](docs/BACKEND.md) · [ENVIRONMENT](docs/ENVIRONMENT.md) ·
 [ROADMAP](docs/ROADMAP.md) · [STATUS](docs/STATUS.md)

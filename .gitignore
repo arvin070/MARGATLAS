@@ -19,3 +19,4 @@ local.properties
 *.apk
 *.keystore
 .idea/
+deploy/.env

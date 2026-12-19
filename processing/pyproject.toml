@@ -26,12 +26,22 @@ vision-cuda = [
     "torch==2.16.0",
     "torchvision==0.29.1",
 ]
+# M14 backend: FastAPI + PostgreSQL (PostGIS when available) + Alembic; DB-backed job queue.
+backend = [
+    "alembic==1.20.1",
+    "fastapi==0.168.3",
+    "psycopg[binary]==3.3.10",
+    "python-multipart==0.0.37",
+    "sqlalchemy==2.1.10",
+    "uvicorn==0.58.0",
+]
 
 [dependency-groups]
 dev = [
     "pytest==9.2.0",
     "jsonschema==4.26.0",
     "ruff==0.17.8",
+    "httpx==0.29.0",
 ]
 
 [project.scripts]

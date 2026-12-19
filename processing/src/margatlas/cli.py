@@ -516,6 +516,18 @@ def _cmd_assess(a: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_backend(a: argparse.Namespace) -> int:
+    from .backend import cli as B
+
+    if a.what == "migrate":
+        return B.migrate_cmd()
+    if a.what == "create-user":
+        return B.create_user_cmd(a.username, a.role)
+    if a.what == "serve":
+        return B.serve_cmd(a.host, a.port)
+    return B.worker_cmd(a.poll_s, a.once)
+
+
 def _cmd_width(a: argparse.Namespace) -> int:
     from .width import validation as V
 
@@ -840,6 +852,20 @@ def main(argv: list[str] | None = None) -> int:
     a2 = asub.add_parser("rules", help="write the decision-rule table as Markdown")
     a2.add_argument("out")
     asx.set_defaults(fn=_cmd_assess)
+
+    be = sub.add_parser("backend", help="M14: API server, worker and database (MARGATLAS_* environment)")
+    bsub = be.add_subparsers(dest="what", required=True)
+    bsub.add_parser("migrate")
+    b2 = bsub.add_parser("create-user")
+    b2.add_argument("username")
+    b2.add_argument("--role", required=True, choices=["admin", "engineer", "analyst", "surveyor", "viewer"])
+    b3 = bsub.add_parser("serve")
+    b3.add_argument("--host", default="127.0.0.1")
+    b3.add_argument("--port", type=int, default=8000)
+    b4 = bsub.add_parser("worker")
+    b4.add_argument("--poll-s", type=float, default=5.0)
+    b4.add_argument("--once", action="store_true")
+    be.set_defaults(fn=_cmd_backend)
 
     wd = sub.add_parser("width", help="M08: carriageway width measurement, profile, narrow sections, field validation")
     wsub = wd.add_subparsers(dest="what", required=True)

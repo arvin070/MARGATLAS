@@ -387,7 +387,7 @@ evidence loses 93 % of avoided potholes. 10 M12 tests; full gate 244 passed.
 ### Not verified
 No independently labelled field data; LRs and weights are provisional design choices, not fitted.
 
-## M13 — Hazard assessment and preventive intervention recommendations — **at acceptance gate (2026-12-20, synthetic inputs)**
+## M13 — Hazard assessment and preventive intervention recommendations — **done (2026-12-20, synthetic inputs)**
 
 ### Delivered
 `processing/src/margatlas/assessment/` + `margatlas assess run|rules`: documented rule table (22 rules;
@@ -404,3 +404,24 @@ contracts, rules document = code, end-to-end with reviews); full gate 252 passed
 
 ### Not verified
 No field calibration of thresholds; no engineer has reviewed the rule table yet (it should be, before use).
+
+## M14 — Backend, spatial database and processing workflow — **at acceptance gate (2026-12-20)**
+
+### Delivered
+`processing/src/margatlas/backend/` (extra `backend`) + `margatlas backend migrate|serve|worker|create-user`:
+SQLAlchemy models and Alembic migration (19 tables incl. users/roles, surveys, calibrations, jobs, runs,
+alignment, segments, widths, defects, assets, motion, hazards, assessments, recommendations, confidence /
+uncertainty, evidence files, review decisions, audit log; append-only triggers; optional PostGIS geometry + GIST),
+upload with checksum validation, duplicate detection, safe unzip and M01 validation, idempotent processing
+requests, DB-backed job queue with leases / retries / stale-lease recovery, reproducible pipeline M03→M13 with
+skip / reuse, importer, spatial GeoJSON queries (PostGIS or indexed lon/lat fallback), evidence retrieval
+(audited, path-safe), token auth with five roles, human verification with optimistic concurrency and ReviewEvent
+export, audit log; `deploy/` Dockerfile + Docker Compose (PostGIS) + .env.example.
+
+### Verified
+`tests/test_backend.py` on a real temporary PostgreSQL 18 server: 8 passed, 1 SKIPPED (PostGIS not installed).
+Full gate (scripts/check.sh): 260 passed, 1 skipped.
+
+### Not verified
+PostGIS code path and the Docker stack were not executed on this machine (no PostGIS, Docker daemon not running);
+no TLS, backups or redaction of evidence imagery.

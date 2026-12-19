@@ -1,0 +1,759 @@
+"""M14 HTTP API (FastAPI). See docs/BACKEND.md for the endpoint list and the permission matrix."""
+
+from __future__ import annotations
+
+import csv
+import io
+import json
+import os
+from datetime import UTC, datetime, timedelta
+from typing import Literal
+
+import cv2
+from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request, UploadFile
+from fastapi.responses import JSONResponse, PlainTextResponse, Response
+from pydantic import BaseModel, Field
+from sqlalchemy import and_, func, select, text
+from sqlalchemy.exc import DBAPIError
+
+from ..contracts.calibration import MountCalibration
+from ..contracts.capture import DeviceCalibration
+from ..contracts.common import new_id
+from ..contracts.derived import ReviewEvent
+from . import security
+from .config import Settings
+from .db import has_postgis, make_engine, sessions
+from .jobs import audit, enqueue
+from .models import (
+    ApiToken,
+    AssessmentRow,
+    AuditLog,
+    DeviceCalibrationRow,
+    EvidenceFile,
+    HazardRow,
+    MotionObservation,
+    ProcessingJob,
+    QualityMeasure,
+    RecommendationRow,
+    ReviewDecision,
+    RoadDefect,
+    RoadSegmentRow,
+    RoadsideAsset,
+    Survey,
+    User,
+    WidthMeasurement,
+)
+from .packages import UploadError, import_zip, receive
+from .settings_holder import set_settings
+from .storage import Storage
+
+ACTION_STATUS = {
+    "confirm": "confirmed",
+    "reject": "rejected",
+    "correct": "corrected",
+    "request_evidence": "needs_more_evidence",
+}
+LAYERS = {
+    "hazards": HazardRow,
+    "defects": RoadDefect,
+    "assets": RoadsideAsset,
+    "width": WidthMeasurement,
+    "motion": MotionObservation,
+}
+TYPE_COL = {
+    "hazards": "hazard_type",
+    "defects": "defect_class",
+    "assets": "asset_class",
+    "width": "kind",
+    "motion": "candidate_type",
+}
+TABLE_OF = {
+    "hazards": "hazard_records",
+    "defects": "road_defects",
+    "assets": "roadside_assets",
+    "width": "width_measurements",
+}
+
+
+class TokenIn(BaseModel):
+    username: str
+    password: str
+
+
+class UserIn(BaseModel):
+    username: str = Field(min_length=3, max_length=64, pattern=r"^[A-Za-z0-9_.-]+$")
+    password: str = Field(min_length=10, max_length=256)
+    role: Literal["admin", "engineer", "analyst", "surveyor", "viewer"]
+
+
+class CalibrationIn(BaseModel):
+    kind: Literal["device", "mount"]
+    record: dict
+
+
+class ProcessIn(BaseModel):
+    damage_model_dir: str | None = None
+    asset_model_dir: str | None = None
+    fail_at_stage: str | None = None
+
+
+class ReviewIn(BaseModel):
+    target_layer: Literal["hazards", "defects", "assets", "width"]
+    target_id: str
+    action: Literal["confirm", "reject", "correct", "request_evidence", "comment"]
+    expected_status: str = Field(description="current review status the reviewer saw (optimistic concurrency)")
+    comment: str | None = Field(default=None, max_length=4000)
+    corrections: dict | None = None
+
+
+def create_app(settings: Settings) -> FastAPI:
+    set_settings(settings)
+    engine = make_engine(settings.database_url)
+    Session = sessions(engine)
+    storage = Storage(settings.storage_root)
+    app = FastAPI(title="MARGATLAS backend", version="0.1.0")
+    app.state.engine, app.state.sessions, app.state.storage = engine, Session, storage
+    postgis = has_postgis(engine)
+    allow_test_hooks = os.environ.get("MARGATLAS_ALLOW_TEST_HOOKS") == "1"
+
+    def db():
+        with Session() as s:
+            yield s
+
+    def current_user(request: Request, s=Depends(db)) -> User:
+        auth = request.headers.get("authorization", "")
+        if not auth.lower().startswith("bearer "):
+            raise HTTPException(401, "missing bearer token", headers={"WWW-Authenticate": "Bearer"})
+        t = s.scalar(select(ApiToken).where(ApiToken.token_sha256 == security.token_sha(auth[7:].strip())))
+        if t is None or t.revoked or t.expires_at < datetime.now(UTC):
+            raise HTTPException(401, "invalid or expired token", headers={"WWW-Authenticate": "Bearer"})
+        u = s.get(User, t.user_id)
+        if u is None or not u.active:
+            raise HTTPException(401, "inactive user")
+        return u
+
+    def need(perm):
+        def dep(u: User = Depends(current_user)) -> User:
+            if not security.allowed(u.role, perm):
+                raise HTTPException(403, f"role '{u.role}' may not {perm.replace('_', ' ')}")
+            return u
+
+        return dep
+
+    def client(request: Request) -> str | None:
+        return request.client.host if request.client else None
+
+    def survey_visible(s, u: User, survey_id: str) -> Survey:
+        sv = s.get(Survey, survey_id)
+        if sv is None or (not security.allowed(u.role, "read_all_surveys") and sv.uploaded_by != u.id):
+            raise HTTPException(404, "survey not found")
+        return sv
+
+    @app.exception_handler(UploadError)
+    def _upload_err(_, e: UploadError):
+        return JSONResponse({"detail": e.message, "issues": e.details}, status_code=e.status)
+
+    @app.get("/health")
+    def health(s=Depends(db)):
+        s.execute(text("SELECT 1"))
+        return {"status": "ok", "postgis": postgis}
+
+    # ---------------------------------------------------------------- auth / users
+    @app.post("/auth/token")
+    def login(body: TokenIn, request: Request, s=Depends(db)):
+        u = s.scalar(select(User).where(User.username == body.username))
+        if u is None or not u.active or not security.verify_password(body.password, u.password_hash):
+            audit(s, None, "auth.failed", "user", body.username[:64], {}, client(request))
+            s.commit()
+            raise HTTPException(401, "invalid credentials")
+        tok, sha = security.new_token()
+        s.add(
+            ApiToken(
+                user_id=u.id,
+                token_sha256=sha,
+                created_at=datetime.now(UTC),
+                expires_at=datetime.now(UTC) + timedelta(hours=settings.token_ttl_h),
+                revoked=False,
+            )
+        )
+        audit(s, u.id, "auth.login", "user", str(u.id), {}, client(request))
+        s.commit()
+        return {
+            "access_token": tok,
+            "token_type": "bearer",
+            "expires_in_s": settings.token_ttl_h * 3600,
+            "role": u.role,
+        }
+
+    @app.post("/auth/logout")
+    def logout(request: Request, u: User = Depends(current_user), s=Depends(db)):
+        t = s.scalar(
+            select(ApiToken).where(
+                ApiToken.token_sha256 == security.token_sha(request.headers["authorization"][7:].strip())
+            )
+        )
+        t.revoked = True
+        audit(s, u.id, "auth.logout", "user", str(u.id))
+        s.commit()
+        return {"revoked": True}
+
+    @app.get("/me")
+    def me(u: User = Depends(current_user)):
+        return {"id": u.id, "username": u.username, "role": u.role}
+
+    @app.post("/users", status_code=201)
+    def create_user(body: UserIn, u: User = Depends(need("manage_users")), s=Depends(db)):
+        if s.scalar(select(User).where(User.username == body.username)):
+            raise HTTPException(409, "username exists")
+        nu = User(
+            username=body.username,
+            password_hash=security.hash_password(body.password),
+            role=body.role,
+            active=True,
+            created_at=datetime.now(UTC),
+        )
+        s.add(nu)
+        s.flush()
+        audit(s, u.id, "user.create", "user", str(nu.id), {"username": body.username, "role": body.role})
+        s.commit()
+        return {"id": nu.id, "username": nu.username, "role": nu.role}
+
+    # ---------------------------------------------------------------- surveys
+    @app.post("/surveys", status_code=201)
+    def upload(
+        request: Request,
+        file: UploadFile,
+        x_content_sha256: str = Header(..., alias="X-Content-SHA256"),
+        u: User = Depends(need("upload")),
+        s=Depends(db),
+    ):
+        tmp, sha = receive(file.file, storage, x_content_sha256, settings.max_upload_mb << 20)
+        try:
+            ex = s.scalar(select(Survey).where(Survey.package_sha256 == sha))
+            if ex is not None:
+                audit(s, u.id, "survey.upload_duplicate", "survey", ex.survey_id, {"sha256": sha}, client(request))
+                s.commit()
+                return JSONResponse({"detail": "package already uploaded", "survey_id": ex.survey_id}, status_code=409)
+            try:
+                pk = import_zip(tmp, sha, storage, settings.max_zip_members, settings.max_unzipped_mb << 20)
+            except UploadError as e:
+                audit(
+                    s,
+                    u.id,
+                    "survey.upload_rejected",
+                    "upload",
+                    sha,
+                    {"reason": e.message, "issues": e.details[:10]},
+                    client(request),
+                )
+                s.commit()
+                raise
+            if s.get(Survey, pk.manifest.survey_id) is not None:
+                raise UploadError(409, "a different package with the same survey_id is already stored")
+            bbox = _bbox(pk.package_dir)
+            sv = Survey(
+                survey_id=pk.manifest.survey_id,
+                package_sha256=sha,
+                storage_key=pk.storage_key,
+                status="validated",
+                data_status=pk.manifest.data_status,
+                manifest=json.loads(pk.manifest.model_dump_json()),
+                validation=pk.validation,
+                uploaded_by=u.id,
+                uploaded_at=datetime.now(UTC),
+                **bbox,
+            )
+            s.add(sv)
+            audit(
+                s,
+                u.id,
+                "survey.upload",
+                "survey",
+                sv.survey_id,
+                {"sha256": sha, "data_status": sv.data_status},
+                client(request),
+            )
+            s.commit()
+            return {
+                "survey_id": sv.survey_id,
+                "sha256": sha,
+                "status": sv.status,
+                "data_status": sv.data_status,
+                "warnings": [i for i in pk.validation["issues"] if i["severity"] == "warning"][:20],
+            }
+        finally:
+            tmp.unlink(missing_ok=True)
+
+    @app.get("/surveys")
+    def list_surveys(u: User = Depends(need("read")), s=Depends(db)):
+        q = select(Survey).order_by(Survey.uploaded_at.desc())
+        if not security.allowed(u.role, "read_all_surveys"):
+            q = q.where(Survey.uploaded_by == u.id)
+        return [
+            {
+                "survey_id": v.survey_id,
+                "status": v.status,
+                "data_status": v.data_status,
+                "uploaded_at": v.uploaded_at.isoformat(),
+            }
+            for v in s.scalars(q)
+        ]
+
+    @app.get("/surveys/{survey_id}")
+    def get_survey(survey_id: str, u: User = Depends(need("read")), s=Depends(db)):
+        v = survey_visible(s, u, survey_id)
+        jobs = s.scalars(
+            select(ProcessingJob).where(ProcessingJob.survey_id == survey_id).order_by(ProcessingJob.created_at)
+        ).all()
+        return {
+            "survey_id": v.survey_id,
+            "status": v.status,
+            "data_status": v.data_status,
+            "sha256": v.package_sha256,
+            "manifest": v.manifest,
+            "validation": v.validation,
+            "jobs": [j.id for j in jobs],
+        }
+
+    @app.post("/surveys/{survey_id}/calibrations", status_code=201)
+    def add_calibration(survey_id: str, body: CalibrationIn, u: User = Depends(need("process")), s=Depends(db)):
+        survey_visible(s, u, survey_id)
+        try:
+            rec = (DeviceCalibration if body.kind == "device" else MountCalibration).model_validate(body.record)
+        except Exception as e:
+            raise HTTPException(422, f"invalid {body.kind} calibration: {str(e)[:500]}") from e
+        js = json.loads(rec.model_dump_json())
+        import hashlib
+
+        s.merge(
+            DeviceCalibrationRow(
+                calibration_id=rec.calibration_id,
+                kind=body.kind,
+                survey_id=survey_id,
+                record=js,
+                record_sha256=hashlib.sha256(json.dumps(js, sort_keys=True).encode()).hexdigest(),
+                created_at=datetime.now(UTC),
+            )
+        )
+        audit(
+            s,
+            u.id,
+            "calibration.register",
+            "survey",
+            survey_id,
+            {"kind": body.kind, "calibration_id": rec.calibration_id},
+        )
+        s.commit()
+        return {"calibration_id": rec.calibration_id, "kind": body.kind}
+
+    @app.post("/surveys/{survey_id}/process", status_code=202)
+    def process(
+        survey_id: str,
+        body: ProcessIn,
+        idempotency_key: str | None = Header(None, alias="Idempotency-Key"),
+        u: User = Depends(need("process")),
+        s=Depends(db),
+    ):
+        sv = survey_visible(s, u, survey_id)
+        params = {k: v for k, v in body.model_dump().items() if v is not None}
+        if "fail_at_stage" in params and not allow_test_hooks:
+            raise HTTPException(400, "fail_at_stage is a test hook and is disabled")
+        try:
+            j, created = enqueue(s, sv, params, u.id, idempotency_key, settings.job_max_attempts)
+        except ValueError as e:
+            raise HTTPException(409, str(e)) from e
+        s.commit()
+        return JSONResponse(
+            {"job_id": j.id, "status": j.status, "created": created}, status_code=202 if created else 200
+        )
+
+    @app.get("/jobs/{job_id}")
+    def job(job_id: str, u: User = Depends(need("read")), s=Depends(db)):
+        j = s.get(ProcessingJob, job_id)
+        if j is None:
+            raise HTTPException(404, "job not found")
+        survey_visible(s, u, j.survey_id)
+        return {
+            "job_id": j.id,
+            "survey_id": j.survey_id,
+            "status": j.status,
+            "attempts": j.attempts,
+            "max_attempts": j.max_attempts,
+            "error": j.error,
+            "stages": [{k: v for k, v in st.items() if k != "trace"} for st in (j.stages or [])],
+            "created_at": j.created_at.isoformat(),
+            "finished_at": j.finished_at.isoformat() if j.finished_at else None,
+        }
+
+    @app.post("/jobs/{job_id}/retry")
+    def retry(job_id: str, u: User = Depends(need("retry_jobs")), s=Depends(db)):
+        j = s.get(ProcessingJob, job_id)
+        if j is None:
+            raise HTTPException(404, "job not found")
+        if j.status != "failed":
+            raise HTTPException(409, f"only failed jobs can be retried (status {j.status})")
+        j.status, j.attempts, j.error, j.finished_at = "queued", 0, None, None
+        audit(s, u.id, "job.retry", "processing_job", j.id)
+        s.commit()
+        return {"job_id": j.id, "status": j.status}
+
+    # ---------------------------------------------------------------- spatial layers
+    def spatial_query(model, survey_id, bbox, lon, lat, radius_m):
+        conds = []
+        if survey_id:
+            conds.append(model.survey_id == survey_id)
+        if bbox:
+            try:
+                x0, y0, x1, y1 = (float(v) for v in bbox.split(","))
+            except ValueError as e:
+                raise HTTPException(422, "bbox must be minlon,minlat,maxlon,maxlat") from e
+            if not (-180 <= x0 <= x1 <= 180 and -90 <= y0 <= y1 <= 90):
+                raise HTTPException(422, "bbox out of range or inverted")
+            if postgis:
+                conds.append(
+                    text(f"{model.__tablename__}.geom && ST_MakeEnvelope(:x0, :y0, :x1, :y1, 4326)").bindparams(
+                        x0=x0, y0=y0, x1=x1, y1=y1
+                    )
+                )
+            else:
+                conds += [model.lon >= x0, model.lon <= x1, model.lat >= y0, model.lat <= y1]
+        if lon is not None or lat is not None or radius_m is not None:
+            if (
+                None in (lon, lat, radius_m)
+                or not (0 < radius_m <= 50000)
+                or not (-180 <= lon <= 180 and -90 <= lat <= 90)
+            ):
+                raise HTTPException(422, "lon, lat and radius_m (0-50000 m) are required together")
+            if postgis:
+                conds.append(
+                    text(
+                        f"ST_DWithin({model.__tablename__}.geom::geography, ST_SetSRID(ST_MakePoint(:lo, :la), 4326)::geography, :r)"
+                    ).bindparams(lo=lon, la=lat, r=radius_m)
+                )
+            else:
+                import math
+
+                dlat = radius_m / 111320.0
+                dlon = radius_m / (111320.0 * max(math.cos(math.radians(lat)), 1e-6))
+                conds += [model.lon.between(lon - dlon, lon + dlon), model.lat.between(lat - dlat, lat + dlat)]
+                hav = (
+                    2
+                    * 6371008.8
+                    * func.asin(
+                        func.sqrt(
+                            func.power(func.sin(func.radians(model.lat - lat) / 2), 2)
+                            + func.cos(func.radians(lat))
+                            * func.cos(func.radians(model.lat))
+                            * func.power(func.sin(func.radians(model.lon - lon) / 2), 2)
+                        )
+                    )
+                )
+                conds.append(hav <= radius_m)
+        return conds
+
+    def feature(layer, r):
+        props = {"id": r.id, "survey_id": r.survey_id, "run_id": r.run_id, "position_sigma_m": r.position_sigma_m}
+        for k in (
+            "hazard_type",
+            "defect_class",
+            "asset_class",
+            "kind",
+            "candidate_type",
+            "detection_confidence",
+            "evidence_status",
+            "review_priority_level",
+            "review_status",
+            "chainage_m",
+            "width_m",
+            "width_sigma_m",
+            "status",
+            "speed_mps",
+        ):
+            if hasattr(r, k):
+                props[k] = getattr(r, k)
+        geom = {"type": "Point", "coordinates": [r.lon, r.lat]} if r.lon is not None else None
+        return {"type": "Feature", "geometry": geom, "properties": props}
+
+    @app.get("/layers/{layer}")
+    def layer(
+        layer: Literal["hazards", "defects", "assets", "width", "motion"],
+        survey_id: str | None = None,
+        bbox: str | None = None,
+        lon: float | None = None,
+        lat: float | None = None,
+        radius_m: float | None = None,
+        type: str | None = None,
+        min_confidence: float | None = Query(None, ge=0, le=1),
+        review_status: str | None = None,
+        limit: int = Query(500, ge=1, le=5000),
+        offset: int = Query(0, ge=0),
+        u: User = Depends(need("read")),
+        s=Depends(db),
+    ):
+        m = LAYERS[layer]
+        conds = spatial_query(m, survey_id, bbox, lon, lat, radius_m)
+        if type:
+            conds.append(getattr(m, TYPE_COL[layer]) == type)
+        if min_confidence is not None and layer == "hazards":
+            conds.append(m.detection_confidence >= min_confidence)
+        if review_status and hasattr(m, "review_status"):
+            conds.append(m.review_status == review_status)
+        if not security.allowed(u.role, "read_all_surveys"):
+            conds.append(m.survey_id.in_(select(Survey.survey_id).where(Survey.uploaded_by == u.id)))
+        rows = s.scalars(
+            select(m).where(and_(*conds) if conds else True).order_by(m.id).limit(limit).offset(offset)
+        ).all()
+        return {
+            "type": "FeatureCollection",
+            "features": [feature(layer, r) for r in rows],
+            "spatial_backend": "postgis" if postgis else "lonlat_index",
+        }
+
+    @app.get("/layers/{layer}/{record_id}")
+    def record(
+        layer: Literal["hazards", "defects", "assets", "width", "motion"],
+        record_id: str,
+        u: User = Depends(need("read")),
+        s=Depends(db),
+    ):
+        r = s.get(LAYERS[layer], record_id)
+        if r is None:
+            raise HTTPException(404, "not found")
+        survey_visible(s, u, r.survey_id)
+        tbl = LAYERS[layer].__tablename__
+        q = s.scalars(
+            select(QualityMeasure).where(QualityMeasure.record_table == tbl, QualityMeasure.record_id == record_id)
+        ).all()
+        ev = s.scalars(select(EvidenceFile).where(EvidenceFile.record_id == record_id)).all()
+        rv = s.scalars(
+            select(ReviewDecision)
+            .where(ReviewDecision.target_table == tbl, ReviewDecision.target_id == record_id)
+            .order_by(ReviewDecision.created_at)
+        ).all()
+        return {
+            "feature": feature(layer, r),
+            "record": r.record,
+            "quality": {x.quantity: {"value": x.value, "unit": x.unit, "method": x.method} for x in q},
+            "evidence": [{"id": e.id, "kind": e.kind, "frame_index": e.frame_index} for e in ev],
+            "reviews": [
+                {
+                    "id": d.id,
+                    "action": d.action,
+                    "new_status": d.new_status,
+                    "reviewer_role": d.reviewer_role,
+                    "at": d.created_at.isoformat(),
+                    "comment": d.comment,
+                }
+                for d in rv
+            ],
+        }
+
+    @app.get("/segments")
+    def segments(survey_id: str | None = None, bbox: str | None = None, u: User = Depends(need("read")), s=Depends(db)):
+        conds = []
+        if survey_id:
+            conds.append(RoadSegmentRow.survey_id == survey_id)
+        if bbox:
+            x0, y0, x1, y1 = (float(v) for v in bbox.split(","))
+            conds += [
+                RoadSegmentRow.max_lon >= x0,
+                RoadSegmentRow.min_lon <= x1,
+                RoadSegmentRow.max_lat >= y0,
+                RoadSegmentRow.min_lat <= y1,
+            ]
+        rows = s.scalars(
+            select(RoadSegmentRow).where(and_(*conds) if conds else True).order_by(RoadSegmentRow.chainage_start_m)
+        ).all()
+        return {
+            "type": "FeatureCollection",
+            "features": [
+                {
+                    "type": "Feature",
+                    "geometry": r.geojson,
+                    "properties": {
+                        "id": r.id,
+                        "survey_id": r.survey_id,
+                        "chainage_start_m": r.chainage_start_m,
+                        "chainage_end_m": r.chainage_end_m,
+                    },
+                }
+                for r in rows
+            ],
+        }
+
+    @app.get("/assessments")
+    def assessments(survey_id: str, u: User = Depends(need("read")), s=Depends(db)):
+        survey_visible(s, u, survey_id)
+        return [r.record for r in s.scalars(select(AssessmentRow).where(AssessmentRow.survey_id == survey_id))]
+
+    @app.get("/recommendations")
+    def recommendations(survey_id: str, u: User = Depends(need("read")), s=Depends(db)):
+        survey_visible(s, u, survey_id)
+        return [r.record for r in s.scalars(select(RecommendationRow).where(RecommendationRow.survey_id == survey_id))]
+
+    # ---------------------------------------------------------------- evidence
+    @app.get("/evidence/{evidence_id}")
+    def evidence(evidence_id: str, request: Request, u: User = Depends(need("evidence")), s=Depends(db)):
+        e = s.get(EvidenceFile, evidence_id)
+        if e is None:
+            raise HTTPException(404, "evidence not found")
+        sv = survey_visible(s, u, e.survey_id)
+        pkg = storage.package_dir(sv.package_sha256)
+        audit(
+            s,
+            u.id,
+            "evidence.access",
+            "evidence",
+            evidence_id,
+            {"kind": e.kind, "survey_id": e.survey_id},
+            client(request),
+        )
+        s.commit()
+        if e.kind == "record":
+            for m in (HazardRow, RoadDefect, RoadsideAsset, MotionObservation, WidthMeasurement):
+                r = s.get(m, e.record_id) if e.record_id else None
+                if r is not None:
+                    return r.record
+            raise HTTPException(404, "referenced record not stored")
+        if not e.package_path:
+            raise HTTPException(404, "evidence has no stored file")
+        p = (pkg / e.package_path).resolve()
+        if pkg.resolve() not in p.parents or not p.is_file():
+            raise HTTPException(404, "evidence file not in the stored package")
+        if e.kind == "video_frame" and e.frame_index is not None:
+            cap = cv2.VideoCapture(str(p))
+            cap.set(cv2.CAP_PROP_POS_FRAMES, e.frame_index)
+            ok, frame = cap.read()
+            cap.release()
+            if not ok:
+                raise HTTPException(404, "frame could not be decoded")
+            ok, buf = cv2.imencode(".jpg", frame, [cv2.IMWRITE_JPEG_QUALITY, 90])
+            return Response(
+                buf.tobytes(),
+                media_type="image/jpeg",
+                headers={"Cache-Control": "no-store", "X-Privacy": "unredacted imagery - restricted"},
+            )
+        if e.kind in ("imu_window", "gnss_window"):
+            out = io.StringIO()
+            with p.open(newline="") as fh:
+                rd = csv.DictReader(fh)
+                w = csv.DictWriter(out, fieldnames=rd.fieldnames, lineterminator="\n")
+                w.writeheader()
+                for r in rd:
+                    t = int(r["t_mono_ns"])
+                    if (e.t_start_ns is None or t >= e.t_start_ns) and (e.t_end_ns is None or t <= e.t_end_ns):
+                        w.writerow(r)
+            return PlainTextResponse(out.getvalue(), media_type="text/csv", headers={"Cache-Control": "no-store"})
+        raise HTTPException(415, f"evidence kind {e.kind} cannot be served")
+
+    # ---------------------------------------------------------------- human verification
+    @app.post("/reviews", status_code=201)
+    def review(body: ReviewIn, request: Request, u: User = Depends(current_user), s=Depends(db)):
+        perm = "review_decide" if body.action in ("confirm", "reject", "correct") else "review_comment"
+        if not security.allowed(u.role, perm):
+            raise HTTPException(403, f"role '{u.role}' may not {body.action}")
+        m = LAYERS[body.target_layer]
+        r = s.get(m, body.target_id, with_for_update=True)
+        if r is None:
+            raise HTTPException(404, "target not found")
+        survey_visible(s, u, r.survey_id)
+        if r.review_status != body.expected_status:
+            raise HTTPException(
+                409, f"status changed meanwhile: now '{r.review_status}', you saw '{body.expected_status}'"
+            )
+        if body.action == "correct" and not body.corrections:
+            raise HTTPException(422, "correct requires corrections")
+        new = ACTION_STATUS.get(body.action, r.review_status)
+        d = ReviewDecision(
+            id=new_id("rev"),
+            target_table=TABLE_OF[body.target_layer],
+            target_id=body.target_id,
+            reviewer_id=u.id,
+            reviewer_role=u.role,
+            action=body.action,
+            previous_status=r.review_status,
+            new_status=new,
+            comment=body.comment,
+            corrections=body.corrections,
+            created_at=datetime.now(UTC),
+        )
+        s.add(d)
+        r.review_status = new
+        audit(
+            s,
+            u.id,
+            f"review.{body.action}",
+            TABLE_OF[body.target_layer],
+            body.target_id,
+            {"previous": d.previous_status, "new": new},
+            client(request),
+        )
+        s.commit()
+        return {"review_id": d.id, "previous_status": d.previous_status, "new_status": new}
+
+    @app.get("/reviews/export", response_class=PlainTextResponse)
+    def export_reviews(survey_id: str, u: User = Depends(need("read")), s=Depends(db)):
+        """ReviewEvent JSONL (contract) for the hazards of a survey - input to M13 (assess --reviews)."""
+        survey_visible(s, u, survey_id)
+        ids = select(HazardRow.id).where(HazardRow.survey_id == survey_id)
+        lines = []
+        for d in s.scalars(
+            select(ReviewDecision)
+            .where(ReviewDecision.target_table == "hazard_records", ReviewDecision.target_id.in_(ids))
+            .order_by(ReviewDecision.created_at)
+        ):
+            if d.reviewer_role not in ("engineer", "analyst"):
+                continue
+            ev = ReviewEvent(
+                review_event_id=d.id,
+                target_id=d.target_id,
+                target_contract="margatlas.HazardRecord",
+                reviewer_id=f"user-{d.reviewer_id}",
+                reviewer_role=d.reviewer_role,
+                action=d.action,
+                previous_status=d.previous_status,
+                new_status=d.new_status,
+                corrections=d.corrections,
+                comment=d.comment,
+                reviewed_utc=d.created_at.astimezone(UTC).isoformat().replace("+00:00", "Z"),
+            )
+            lines.append(ev.model_dump_json())
+        return "\n".join(lines) + ("\n" if lines else "")
+
+    @app.get("/audit")
+    def audit_log(limit: int = Query(200, ge=1, le=5000), u: User = Depends(need("audit")), s=Depends(db)):
+        rows = s.scalars(select(AuditLog).order_by(AuditLog.id.desc()).limit(limit)).all()
+        return [
+            {
+                "id": a.id,
+                "at": a.at.isoformat(),
+                "user_id": a.user_id,
+                "action": a.action,
+                "object_type": a.object_type,
+                "object_id": a.object_id,
+                "details": a.details,
+            }
+            for a in rows
+        ]
+
+    @app.exception_handler(DBAPIError)
+    def _db_err(_, e: DBAPIError):
+        return JSONResponse({"detail": "database error"}, status_code=500)
+
+    return app
+
+
+def _bbox(pkg) -> dict:
+    lats, lons = [], []
+    p = pkg / "gnss.csv"
+    if p.is_file():
+        with p.open(newline="") as fh:
+            for r in csv.DictReader(fh):
+                try:
+                    lats.append(float(r["lat_deg"]))
+                    lons.append(float(r["lon_deg"]))
+                except (KeyError, ValueError):
+                    continue
+    if not lats:
+        return {}
+    return {"min_lon": min(lons), "min_lat": min(lats), "max_lon": max(lons), "max_lat": max(lats)}

@@ -148,6 +148,14 @@ recommendation rules), `engine` (I/O-free application of the rules), `pipeline` 
 context + engineer reviews → HazardAssessment / SegmentCondition / InterventionRecommendation). Details:
 [ASSESSMENT.md](ASSESSMENT.md).
 
+## Implemented (M14) — `processing/src/margatlas/backend/`
+
+`models` + Alembic `migrations` (PostgreSQL; PostGIS geometry when available), `security` (scrypt, opaque tokens,
+role matrix), `storage` (content-addressed files outside the DB), `packages` (checked, safe upload + M01
+validation), `jobs` (row-locked queue, leases, retries, recovery), `pipeline` (M03 → M13 with skip / reuse),
+`importer` (contract records → tables), `api` (FastAPI), `cli`; `deploy/` Docker Compose. Details:
+[BACKEND.md](BACKEND.md).
+
 ## Design decisions
 
 * One package directory per survey, CSV for high-rate streams (append-friendly on the phone, streamable
@@ -170,6 +178,8 @@ context + engineer reviews → HazardAssessment / SegmentCondition / Interventio
   per-class evaluation on independent (from-scratch, route-disjoint) labels.
 * Width scale comes only from the calibrated camera height; relative monocular depth is never a metric source;
   unmeasurable cross-sections are kept as null widths with a rejection code.
+* The backend stores files outside the database, audits every access to raw evidence and keeps reviews and the
+  audit log append-only.
 * Assessments are screening indicators; recommendations are always pending engineer review.
 * Absence of vibration never invalidates visual evidence; detection confidence and position uncertainty are
   separate fields.
