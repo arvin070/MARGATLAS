@@ -131,7 +131,7 @@
         "record_id": {
           "anyOf": [
             {
-              "pattern": "^(ast|cal|det|evd|hzd|pose|rev|rseg|run|svy|trk|vseg|wid)_[0-9A-HJKMNP-TV-Z]{26}$",
+              "pattern": "^(ast|cal|det|dfo|evd|hzd|pose|rev|rseg|run|svy|trk|vseg|wid)_[0-9A-HJKMNP-TV-Z]{26}$",
               "type": "string"
             },
             {
@@ -297,7 +297,7 @@
         },
         "input_ids": {
           "items": {
-            "pattern": "^(ast|cal|det|evd|hzd|pose|rev|rseg|run|svy|trk|vseg|wid)_[0-9A-HJKMNP-TV-Z]{26}$",
+            "pattern": "^(ast|cal|det|dfo|evd|hzd|pose|rev|rseg|run|svy|trk|vseg|wid)_[0-9A-HJKMNP-TV-Z]{26}$",
             "type": "string"
           },
           "title": "Input Ids",

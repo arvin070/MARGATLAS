@@ -90,6 +90,15 @@ import, route/near-duplicate grouped index), `pipeline` (training/evaluation via
 independence gate, survey observation → `VisualDetection` + `AssetObservation` + coverage report).
 Details: [ASSETS.md](ASSETS.md).
 
+## Implemented (M08) — `processing/src/margatlas/fusion/`
+
+`geoloc` (pose interpolation from M04, ground point rule, world covariance, chainage/side), `fuse` (Mahalanobis
+association, inverse-variance fusion with correlated-error floor), `pipeline` (runs → `DefectObservation` /
+`AssetObservation` with positions), `simulate` (synthetic ground-truth evaluation). Details: [FUSION.md](FUSION.md).
+
+Data flow now: package → M03 → M04 (+ M05 calibration) → M06/M07 detections → M08 fused, geolocated observations
+— the inputs for hazard review priorities, the backend and exports.
+
 ## Design decisions
 
 * One package directory per survey, CSV for high-rate streams (append-friendly on the phone, streamable
@@ -110,6 +119,8 @@ Details: [ASSETS.md](ASSETS.md).
   forced by the model library. Splits are group-level over verified near-duplicates (no route IDs in RDD2022).
 * Asset absence is never inferred; streetlight operation is never inferred; a category is 'validated' only after
   per-class evaluation on independent (from-scratch, route-disjoint) labels.
+* Fused positions never claim more precision than the pose (correlated errors); unprojectable detections keep null
+  positions.
 * No queues, agents, SLAM or 3D reconstruction; stages run sequentially to fit 6 GB VRAM / 15 GiB RAM.
 * Explainability is structural: hazard priority score must equal the sum of named factor contributions.
 

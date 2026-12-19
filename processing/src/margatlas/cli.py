@@ -293,6 +293,14 @@ def _cmd_damage(a: argparse.Namespace) -> int:
             batch_size=a.batch_size,
             num_workers=a.workers,
             device=a.device,
+            backbone=a.backbone,
+            amp=a.amp,
+            train_min_sizes=tuple(a.train_min_sizes or ()),
+            scale_crop_p=a.scale_crop_p,
+            motion_blur_p=a.motion_blur_p,
+            noise_p=a.noise_p,
+            val_every_epoch=a.val_every_epoch,
+            warmup_iters=a.warmup_iters,
         )
         out = R.train_model(ds / "index.jsonl", models, cfg)
         print(f"TRAINED: {out}")
@@ -370,6 +378,24 @@ def _cmd_assets(a: argparse.Namespace) -> int:
             force=a.force,
         )
         print(f"OBSERVED: {out}\n" + (out / "asset_coverage.json").read_text())
+    return 0
+
+
+def _cmd_fuse(a: argparse.Namespace) -> int:
+    from .fusion.pipeline import fuse_survey
+
+    root = _ddir(a)
+    out = fuse_survey(
+        _resolve_pkg(a.package, a.data_dir),
+        Path(a.ingest_run),
+        Path(a.alignment_run),
+        Path(a.device_cal),
+        Path(a.mount_cal),
+        [Path(x) for x in a.detections],
+        root / "runs",
+        force=a.force,
+    )
+    print(f"FUSED: {out}\n" + (out / "fusion_summary.json").read_text())
     return 0
 
 
@@ -500,6 +526,16 @@ def main(argv: list[str] | None = None) -> int:
     d2.add_argument("--batch-size", type=int, default=4)
     d2.add_argument("--workers", type=int, default=2)
     d2.add_argument("--device", choices=["cpu", "cuda"], default="cpu", help="cuda only when GPU use is allowed")
+    d2.add_argument(
+        "--backbone", choices=["mobilenet_v3_large_fpn", "resnet50_fpn_v2"], default="mobilenet_v3_large_fpn"
+    )
+    d2.add_argument("--amp", action="store_true", help="mixed precision (CUDA)")
+    d2.add_argument("--train-min-sizes", type=int, nargs="*", help="multi-scale training sizes (shorter side)")
+    d2.add_argument("--scale-crop-p", type=float, default=0.0)
+    d2.add_argument("--motion-blur-p", type=float, default=0.0)
+    d2.add_argument("--noise-p", type=float, default=0.0)
+    d2.add_argument("--val-every-epoch", action="store_true", help="select the best epoch on a fixed validation sample")
+    d2.add_argument("--warmup-iters", type=int, default=200)
     d3 = dsub.add_parser("evaluate")
     d3.add_argument("model_id")
     d3.add_argument("--split", choices=["val", "test"], required=True)
@@ -551,6 +587,17 @@ def main(argv: list[str] | None = None) -> int:
     for x in (a4, a5, a6):
         x.add_argument("--device", choices=["cpu", "cuda"], default="cpu")
     asp.set_defaults(fn=_cmd_assets)
+
+    fu = sub.add_parser("fuse", help="M08: geolocate detections (offset-aware) and fuse them into object observations")
+    fu.add_argument("package")
+    fu.add_argument("--ingest-run", required=True)
+    fu.add_argument("--alignment-run", required=True)
+    fu.add_argument("--device-cal", required=True)
+    fu.add_argument("--mount-cal", required=True)
+    fu.add_argument("--detections", nargs="+", required=True, help="M06 damage and/or M07 asset run directories")
+    fu.add_argument("--data-dir")
+    fu.add_argument("--force", action="store_true")
+    fu.set_defaults(fn=_cmd_fuse)
 
     a = ap.parse_args(argv)
     return a.fn(a)

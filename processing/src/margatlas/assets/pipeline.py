@@ -122,6 +122,7 @@ def observe_survey(
             card["input"]["min_size"],
             card["input"]["max_size"],
             classes=tuple(card["classes"]),
+            backbone=card.get("backbone", "mobilenet_v3_large_fpn"),
             device=device,
         )
         synthetic = man.data_status == "synthetic"

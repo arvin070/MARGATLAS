@@ -32,6 +32,7 @@ from .derived import (
     VisualDetection,
     WidthSample,
 )
+from .fusion import DefectObservation
 from .ingest import ClockModel, FrameAssociation, FrameQuality, SurveyQualityReport, SyncEstimate
 
 CONTRACTS = {
@@ -65,6 +66,7 @@ CONTRACTS = {
         AlignmentSummary,
         IntrinsicsReport,
         MountCalibration,
+        DefectObservation,
     )
 }
 
@@ -77,6 +79,7 @@ ID_FIELDS = {
     "AssetObservation": "asset_observation_id",
     "HazardRecord": "hazard_id",
     "ReviewEvent": "review_event_id",
+    "DefectObservation": "defect_observation_id",
 }
 
 

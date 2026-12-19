@@ -213,7 +213,8 @@ def test_hflip_boxes_consistent():
     img = np.zeros((50, 100, 3), np.uint8)
     img[10:20, 5:25] = 255
     boxes = np.array([[5, 10, 25, 20]], np.float32)
-    out, b = augment(img, boxes, random.Random(0), TrainConfig(hflip_p=1.0, photometric_p=0.0))
+    out, b, keep = augment(img, boxes, random.Random(0), TrainConfig(hflip_p=1.0, photometric_p=0.0))
+    assert keep.tolist() == [True]
     assert np.allclose(b, [[75, 10, 95, 20]])
     ys, xs = np.nonzero(out[..., 0])
     assert xs.min() == 75 and xs.max() == 94
@@ -320,3 +321,19 @@ def test_detect_survey_writes_valid_visual_detections(tmp_path):
     (mdir / "model_card.json").write_text(json.dumps(card))
     with pytest.raises(ValueError, match="thresholds"):
         detect_survey(pkg, ing, mdir, tmp_path / "runs2")
+
+
+@needs_torch
+def test_scale_crop_keeps_boxes_consistent():
+    from margatlas.damage.model import TrainConfig, augment
+
+    img = np.zeros((200, 300, 3), np.uint8)
+    boxes = np.array([[0, 0, 20, 20], [120, 80, 180, 140], [290, 190, 300, 200]], np.float32)
+    cfg = TrainConfig(hflip_p=0.0, photometric_p=0.0, scale_crop_p=1.0, motion_blur_p=1.0, noise_p=1.0)
+    for seed in range(20):
+        out, b, keep = augment(img, boxes, random.Random(seed), cfg)
+        h, w = out.shape[:2]
+        assert 0.7 * 200 - 1 <= h <= 200 and 0.7 * 300 - 1 <= w <= 300
+        assert len(b) == int(keep.sum()) and keep.dtype == bool
+        assert np.all(b[:, 0] >= 0) and np.all(b[:, 2] <= w) and np.all(b[:, 1] >= 0) and np.all(b[:, 3] <= h)
+        assert np.all(b[:, 2] > b[:, 0]) and np.all(b[:, 3] > b[:, 1])

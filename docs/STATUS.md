@@ -242,3 +242,20 @@ Details: docs/ASSETS.md.
 ### M06 note
 A ResNet50-FPN v2 backbone was benchmarked for a future M06 improvement run: with AMP 0.56 s / batch of 4 at 720 px,
 2.6 GB GPU (without AMP 1.03 s, 4.5 GB); not trained yet (M07 prioritised by the team).
+
+## M08 — Offset-aware geolocation, tracking and evidence fusion — **at acceptance gate (2026-12-19, simulation only)**
+
+Scope chosen from the original architecture (team gave no M08 brief). `margatlas fuse`: pose interpolation (M04),
+ground projection (M05) with rejection, world covariance, Mahalanobis association, inverse-variance fusion with
+pose-variance floor, chainage/side, `DefectObservation` (new) and positioned `AssetObservation`. Synthetic evaluation
+(7 scenarios × 10 seeds): duplicates 0.0–1.4 %, median geolocation error 1.20–1.38 m (3.56 m at GNSS σ 3 m).
+Tests: 9 M08 tests; full suite 180 passed (run inside the CUDA environment while GPU training was running; the
+`check.sh` sync would have swapped torch). Details: docs/FUSION.md.
+
+Not verified: any field data; surveyed reference points needed for real geolocation error.
+Migrations: ID prefix `dfo` added (ID pattern + all schemas regenerated, 29 schemas); `DefectObservation` contract.
+
+## M06 — improved training run — **in progress (2026-12-19)**
+Training code: ResNet50-FPN v2 backbone option, AMP, multi-scale training, scale-crop / motion-blur / noise
+augmentation, per-epoch validation-sample mAP with best-checkpoint selection (`--val-every-epoch`). Run started on the
+GPU (8 epochs, ~27 min/epoch); results to be recorded when it finishes.

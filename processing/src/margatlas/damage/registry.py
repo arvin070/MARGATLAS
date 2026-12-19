@@ -101,7 +101,10 @@ def train_model(
     recs = load_index(index)
     cfg_hash = hashlib.sha256(json.dumps(asdict(cfg), sort_keys=True, default=str).encode()).hexdigest()[:12]
     work = models_dir / ".training" / cfg_hash  # resume only an identical configuration
-    info = train([r for r in recs if r.split == "train"], index.parent, work, cfg, *([log] if log else []))
+    kw = {"recs_val": [r for r in recs if r.split == "val"]}
+    if log:
+        kw["log"] = log
+    info = train([r for r in recs if r.split == "train"], index.parent, work, cfg, **kw)
     w = work / "model.pt"
     wsha = sha256_file(w)
     model_id = f"{prefix}-" + wsha[:12]
@@ -111,12 +114,13 @@ def train_model(
     shutil.copy2(work / "train_log.json", out / "train_log.json")
     card = {
         "model_id": model_id,
-        "backend": "torchvision_fasterrcnn_mobilenet_v3_large_fpn",
+        "backend": f"torchvision_fasterrcnn_{cfg.backbone}",
         "classes": list(cfg.classes),
         "class_to_category": class_to_category or TARGET_CATEGORY,
         "input": {"min_size": cfg.min_size, "max_size": cfg.max_size, "color": "RGB float 0..1"},
         "weights_sha256": wsha,
-        "pretrained": pretrained_weights_info(),
+        "pretrained": pretrained_weights_info(cfg.backbone),
+        "backbone": cfg.backbone,
         "licence": licence or LICENCE_NOTE,
         "training": {
             "index_sha256": sha256_file(index),
@@ -127,6 +131,7 @@ def train_model(
             "stopped_early": info["stopped_early"],
             "device": info["device"],
             "history": info["history"],
+            "selection": info.get("selection"),
         },
         "created_utc": datetime.now(UTC).isoformat().replace("+00:00", "Z"),
         "margatlas_version": __version__,
@@ -177,6 +182,7 @@ def evaluate_model(
         card["input"]["min_size"],
         card["input"]["max_size"],
         classes=tuple(card["classes"]),
+        backbone=card.get("backbone", "mobilenet_v3_large_fpn"),
         device=device,
     )
     t = time.time()
@@ -239,7 +245,11 @@ def detect_survey(
     w = RunWriter(tmp, MODULE)
     try:
         det = TorchvisionDetector(
-            model_dir / "model.pt", card["input"]["min_size"], card["input"]["max_size"], classes=tuple(card["classes"])
+            model_dir / "model.pt",
+            card["input"]["min_size"],
+            card["input"]["max_size"],
+            classes=tuple(card["classes"]),
+            backbone=card.get("backbone", "mobilenet_v3_large_fpn"),
         )
         eval_ref = next((f"models/{card['model_id']}/{v}" for k, v in card["evaluations"].items() if k != "val"), None)
         model_ref = {

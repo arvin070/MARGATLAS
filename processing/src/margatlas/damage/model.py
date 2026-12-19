@@ -63,28 +63,61 @@ class TrainConfig:
     countries: tuple[str, ...] = ("India", "Czech", "China_MotorBike")  # empty tuple = no source filter
     classes: tuple[str, ...] = CLASSES  # class list (M06 damage by default; M07 assets pass their taxonomy)
     device: str = "cpu"
+    backbone: str = "mobilenet_v3_large_fpn"  # or "resnet50_fpn_v2"
+    amp: bool = False  # mixed precision (CUDA only)
+    train_min_sizes: tuple[int, ...] = ()  # multi-scale training: shorter side drawn from these; () = min_size only
+    scale_crop_p: float = 0.0  # random crop keeping 70-100 % of each side
+    motion_blur_p: float = 0.0
+    noise_p: float = 0.0
+    val_every_epoch: bool = False  # evaluate a fixed validation sample each epoch and keep the best checkpoint
+    val_max_images: int = 600
 
 
-def build_model(min_size: int, max_size: int, pretrained: bool = True, num_classes: int = len(CLASSES)):
+BACKBONES = ("mobilenet_v3_large_fpn", "resnet50_fpn_v2")
+
+
+def build_model(
+    min_size,
+    max_size: int,
+    pretrained: bool = True,
+    num_classes: int = len(CLASSES),
+    backbone: str = "mobilenet_v3_large_fpn",
+):
+    """min_size may be a tuple (torchvision then picks one at random per training batch = multi-scale)."""
     torch, tv = _torch()
     from torchvision.models.detection import (
         FasterRCNN_MobileNet_V3_Large_FPN_Weights,
+        FasterRCNN_ResNet50_FPN_V2_Weights,
         fasterrcnn_mobilenet_v3_large_fpn,
+        fasterrcnn_resnet50_fpn_v2,
     )
     from torchvision.models.detection.faster_rcnn import FastRCNNPredictor
 
-    weights = FasterRCNN_MobileNet_V3_Large_FPN_Weights.COCO_V1 if pretrained else None
-    m = fasterrcnn_mobilenet_v3_large_fpn(weights=weights, min_size=min_size, max_size=max_size)
+    if backbone == "mobilenet_v3_large_fpn":
+        weights = FasterRCNN_MobileNet_V3_Large_FPN_Weights.COCO_V1 if pretrained else None
+        m = fasterrcnn_mobilenet_v3_large_fpn(weights=weights, min_size=min_size, max_size=max_size)
+    elif backbone == "resnet50_fpn_v2":
+        weights = FasterRCNN_ResNet50_FPN_V2_Weights.COCO_V1 if pretrained else None
+        m = fasterrcnn_resnet50_fpn_v2(weights=weights, min_size=min_size, max_size=max_size)
+    else:
+        raise ValueError(f"unknown backbone {backbone}; choose from {BACKBONES}")
     m.roi_heads.box_predictor = FastRCNNPredictor(m.roi_heads.box_predictor.cls_score.in_features, num_classes + 1)
     return m
 
 
-def pretrained_weights_info() -> dict:
-    from torchvision.models.detection import FasterRCNN_MobileNet_V3_Large_FPN_Weights
+def pretrained_weights_info(backbone: str = "mobilenet_v3_large_fpn") -> dict:
+    from torchvision.models.detection import (
+        FasterRCNN_MobileNet_V3_Large_FPN_Weights,
+        FasterRCNN_ResNet50_FPN_V2_Weights,
+    )
 
-    w = FasterRCNN_MobileNet_V3_Large_FPN_Weights.COCO_V1
+    w = (
+        FasterRCNN_ResNet50_FPN_V2_Weights.COCO_V1
+        if backbone == "resnet50_fpn_v2"
+        else FasterRCNN_MobileNet_V3_Large_FPN_Weights.COCO_V1
+    )
     return {
-        "name": "torchvision FasterRCNN_MobileNet_V3_Large_FPN_Weights.COCO_V1",
+        "name": f"torchvision {type(w).__name__}.COCO_V1",
         "url": w.url,
         "terms": "torchvision: weights may carry the terms of their training data (COCO 2017)",
     }
@@ -93,9 +126,13 @@ def pretrained_weights_info() -> dict:
 # ------------------------------------------------------------------ data + augmentation
 
 
-def augment(img: np.ndarray, boxes: np.ndarray, rng: random.Random, cfg: TrainConfig) -> tuple[np.ndarray, np.ndarray]:
-    """Horizontal flip + photometric jitter only (no vertical flip / rotation: road geometry is not symmetric)."""
+def augment(
+    img: np.ndarray, boxes: np.ndarray, rng: random.Random, cfg: TrainConfig
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Flip, photometric jitter, optional scale-crop / motion blur / sensor noise (no vertical flip or rotation:
+    road geometry is not symmetric). Returns (image, kept boxes, keep mask over the input boxes)."""
     h, w = img.shape[:2]
+    keep = np.ones(len(boxes), dtype=bool)
     if rng.random() < cfg.hflip_p:
         img = img[:, ::-1].copy()
         if len(boxes):
@@ -109,7 +146,42 @@ def augment(img: np.ndarray, boxes: np.ndarray, rng: random.Random, cfg: TrainCo
             hsv = cv2.cvtColor(img, cv2.COLOR_BGR2HSV).astype(np.float32)
             hsv[..., 1] = np.clip(hsv[..., 1] * rng.uniform(0.7, 1.3), 0, 255)
             img = cv2.cvtColor(hsv.astype(np.uint8), cv2.COLOR_HSV2BGR)
-    return img, boxes
+    if cfg.scale_crop_p and rng.random() < cfg.scale_crop_p:
+        img, boxes, keep = _scale_crop(img, boxes, rng)
+    if cfg.motion_blur_p and rng.random() < cfg.motion_blur_p:
+        k = rng.choice([5, 7, 9, 11])
+        kern = np.zeros((k, k), np.float32)
+        if rng.random() < 0.7:
+            kern[k // 2, :] = 1.0 / k  # horizontal (camera pan / vibration)
+        else:
+            kern[:, k // 2] = 1.0 / k  # vertical (road bumps)
+        img = cv2.filter2D(img, -1, kern)
+    if cfg.noise_p and rng.random() < cfg.noise_p:
+        img = np.clip(
+            img.astype(np.float32) + np.random.default_rng(rng.getrandbits(32)).normal(0, rng.uniform(3, 8), img.shape),
+            0,
+            255,
+        ).astype(np.uint8)
+    return img, boxes, keep
+
+
+def _scale_crop(
+    img: np.ndarray, boxes: np.ndarray, rng: random.Random, min_keep: float = 0.4
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Random crop keeping 70-100 % of each side; boxes clipped, dropped if < min_keep of their area remains."""
+    h, w = img.shape[:2]
+    cw, ch = int(w * rng.uniform(0.7, 1.0)), int(h * rng.uniform(0.7, 1.0))
+    x0, y0 = rng.randint(0, w - cw), rng.randint(0, h - ch)
+    out = img[y0 : y0 + ch, x0 : x0 + cw]
+    if not len(boxes):
+        return out, boxes, np.ones(0, dtype=bool)
+    b = boxes.copy()
+    area = (b[:, 2] - b[:, 0]) * (b[:, 3] - b[:, 1])
+    b[:, [0, 2]] = np.clip(b[:, [0, 2]] - x0, 0, cw)
+    b[:, [1, 3]] = np.clip(b[:, [1, 3]] - y0, 0, ch)
+    keep = ((b[:, 2] - b[:, 0]) * (b[:, 3] - b[:, 1])) >= min_keep * np.maximum(area, 1e-6)
+    keep &= (b[:, 2] - b[:, 0] >= 2) & (b[:, 3] - b[:, 1] >= 2)
+    return out, b[keep], keep
 
 
 class RddDataset:
@@ -128,7 +200,8 @@ class RddDataset:
         l2i = {c: i + 1 for i, c in enumerate(self.cfg.classes)}
         labels = np.array([l2i[b["label"]] for b in r.boxes], np.int64)
         if self.train:
-            img, boxes = augment(img, boxes, random.Random(hash((self.seed, i, time.time_ns()))), self.cfg)
+            img, boxes, keep = augment(img, boxes, random.Random(hash((self.seed, i, time.time_ns()))), self.cfg)
+            labels = labels[keep]
         t = torch.from_numpy(cv2.cvtColor(img, cv2.COLOR_BGR2RGB)).permute(2, 0, 1).float() / 255.0
         return t, {"boxes": torch.from_numpy(boxes), "labels": torch.from_numpy(labels)}
 
@@ -141,8 +214,62 @@ def _flush_print(msg: str) -> None:
     print(msg, flush=True)  # progress must reach logs immediately (stdout is block-buffered when piped)
 
 
-def train(recs_train: list[ImageRecord], data_root: Path, out_dir: Path, cfg: TrainConfig, log=_flush_print) -> dict:
-    """Time-budgeted training; writes out_dir/last.pt after each epoch and a JSON log. Resumable."""
+def _val_map50(model, recs_val: list[ImageRecord], data_root: Path, cfg: TrainConfig, device: str) -> float | None:
+    """mAP50 of the current model on a fixed validation sample (model selection only; test is never used)."""
+    torch, _ = _torch()
+    from .evaluate import evaluate
+
+    model.eval()
+    preds = []
+    i2l = {i + 1: c for i, c in enumerate(cfg.classes)}
+    with torch.inference_mode():
+        for k in range(0, len(recs_val), 4):
+            batch = recs_val[k : k + 4]
+            ts = [
+                torch.from_numpy(cv2.cvtColor(cv2.imread(str(data_root / r.image)), cv2.COLOR_BGR2RGB))
+                .permute(2, 0, 1)
+                .float()
+                .div(255)
+                .to(device)
+                for r in batch
+            ]
+            with torch.autocast("cuda", enabled=cfg.amp and device == "cuda"):
+                outs = model(ts)
+            for o in outs:
+                preds.append(
+                    [
+                        {
+                            "label": i2l[int(c)],
+                            "x0": float(b[0]),
+                            "y0": float(b[1]),
+                            "x1": float(b[2]),
+                            "y1": float(b[3]),
+                            "score": float(s),
+                        }
+                        for b, s, c in zip(
+                            o["boxes"].float().cpu().numpy(),
+                            o["scores"].float().cpu().numpy(),
+                            o["labels"].cpu().numpy(),
+                            strict=True,
+                        )
+                        if int(c) in i2l
+                    ]
+                )
+    model.train()
+    return evaluate(preds, [r.boxes for r in recs_val], cfg.classes)["map50"]
+
+
+def train(
+    recs_train: list[ImageRecord],
+    data_root: Path,
+    out_dir: Path,
+    cfg: TrainConfig,
+    log=_flush_print,
+    recs_val: list[ImageRecord] | None = None,
+) -> dict:
+    """Time-budgeted training; writes out_dir/last.pt after each epoch and a JSON log. Resumable.
+    With cfg.val_every_epoch, a fixed validation sample is scored after every epoch and the best checkpoint
+    (by validation mAP50) becomes model.pt."""
     torch, _ = _torch()
     device = resolve_device(cfg.device)
     torch.manual_seed(cfg.seed)
@@ -160,7 +287,19 @@ def train(recs_train: list[ImageRecord], data_root: Path, out_dir: Path, cfg: Tr
     dl = torch.utils.data.DataLoader(
         ds, batch_size=cfg.batch_size, shuffle=True, num_workers=cfg.num_workers, collate_fn=_collate, generator=g
     )
-    model = build_model(cfg.min_size, cfg.max_size, num_classes=len(cfg.classes)).to(device)
+    sizes = tuple(cfg.train_min_sizes) + (cfg.min_size,) if cfg.train_min_sizes else cfg.min_size  # eval uses the last
+    model = build_model(sizes, cfg.max_size, num_classes=len(cfg.classes), backbone=cfg.backbone).to(device)
+    use_amp = cfg.amp and device == "cuda"
+    scaler = torch.amp.GradScaler("cuda", enabled=use_amp)
+    val_sample: list[ImageRecord] = []
+    if cfg.val_every_epoch and recs_val:
+        vr = sorted(
+            [r for r in recs_val if r.width > 0 and (not cfg.countries or r.country in cfg.countries)],
+            key=lambda r: r.image,
+        )
+        vrng = random.Random(cfg.seed + 1)
+        val_sample = vrng.sample(vr, min(cfg.val_max_images, len(vr)))
+    best = {"map50": -1.0, "epoch": None}
     params = [p for p in model.parameters() if p.requires_grad]
     opt = torch.optim.SGD(params, lr=cfg.lr, momentum=cfg.momentum, weight_decay=cfg.weight_decay)
     total_iters = cfg.epochs * math.ceil(len(ds) / cfg.batch_size)
@@ -179,6 +318,7 @@ def train(recs_train: list[ImageRecord], data_root: Path, out_dir: Path, cfg: Tr
         opt.load_state_dict(st["opt"])
         sched.load_state_dict(st["sched"])
         start_epoch, it, history = st["epoch"] + 1, st["iter"], st["history"]
+        best = st.get("best", best)
         log(f"resumed from epoch {start_epoch}")
     t0 = time.time()
     stopped = None
@@ -189,14 +329,17 @@ def train(recs_train: list[ImageRecord], data_root: Path, out_dir: Path, cfg: Tr
         for imgs, targets in dl:
             imgs = [i.to(device) for i in imgs]
             targets = [{k: v.to(device) for k, v in t.items()} for t in targets]
-            loss_dict = model(imgs, targets)
-            loss = sum(loss_dict.values())
+            with torch.autocast("cuda", enabled=use_amp):
+                loss_dict = model(imgs, targets)
+                loss = sum(loss_dict.values())
             if not torch.isfinite(loss):
                 raise FloatingPointError(f"non-finite loss at iteration {it}")
             opt.zero_grad()
-            loss.backward()
+            scaler.scale(loss).backward()
+            scaler.unscale_(opt)
             torch.nn.utils.clip_grad_norm_(params, 10.0)
-            opt.step()
+            scaler.step(opt)
+            scaler.update()
             sched.step()
             losses.append(float(loss.detach()))
             it += 1
@@ -217,6 +360,13 @@ def train(recs_train: list[ImageRecord], data_root: Path, out_dir: Path, cfg: Tr
                 "partial": bool(stopped),
             }
         )
+        if val_sample:
+            vm = _val_map50(model, val_sample, data_root, cfg, device)
+            history[-1]["val_map50"] = vm
+            if vm is not None and vm > best["map50"]:
+                best = {"map50": vm, "epoch": epoch}
+                torch.save(model.state_dict(), out_dir / "best.pt")
+            log(f"epoch {epoch} val-sample mAP50 {vm:.4f} (best {best['map50']:.4f} @ epoch {best['epoch']})")
         torch.save(
             {
                 "model": model.state_dict(),
@@ -225,6 +375,7 @@ def train(recs_train: list[ImageRecord], data_root: Path, out_dir: Path, cfg: Tr
                 "epoch": epoch,
                 "iter": it,
                 "history": history,
+                "best": best,
             },
             ck,
         )
@@ -232,8 +383,21 @@ def train(recs_train: list[ImageRecord], data_root: Path, out_dir: Path, cfg: Tr
         if stopped:
             log(stopped)
             break
-    torch.save(model.state_dict(), out_dir / "model.pt")
+    if val_sample and (out_dir / "best.pt").is_file():
+        import shutil
+
+        shutil.copy2(out_dir / "best.pt", out_dir / "model.pt")
+    else:
+        torch.save(model.state_dict(), out_dir / "model.pt")
     info = {
+        "selection": {
+            "by": "val_sample_map50",
+            "best_epoch": best["epoch"],
+            "best_val_sample_map50": best["map50"],
+            "val_sample_images": len(val_sample),
+        }
+        if val_sample
+        else {"by": "last_epoch"},
         "train_images": len(ds),
         "iterations": it,
         "history": history,
@@ -260,12 +424,13 @@ class TorchvisionDetector:
         num_threads: int = 8,
         score_floor: float = 0.05,
         classes: tuple[str, ...] = CLASSES,
+        backbone: str = "mobilenet_v3_large_fpn",
     ):
         torch, _ = _torch()
         self.device = resolve_device(device)
         torch.set_num_threads(num_threads)
         self.id_to_label = {i + 1: c for i, c in enumerate(classes)}
-        self.model = build_model(min_size, max_size, pretrained=False, num_classes=len(classes))
+        self.model = build_model(min_size, max_size, pretrained=False, num_classes=len(classes), backbone=backbone)
         self.model.load_state_dict(torch.load(weights, map_location=self.device, weights_only=True))
         self.model.roi_heads.score_thresh = score_floor
         self.model.eval().to(self.device)

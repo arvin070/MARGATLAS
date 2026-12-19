@@ -1,0 +1,192 @@
+{
+  "what": "M08 geolocation + fusion on synthetic scenes (known truth); not field accuracy",
+  "seeds": 10,
+  "targets_provisional": {
+    "median_geoloc_error_m": "<= 5",
+    "duplicate_rate": "<= 0.05"
+  },
+  "results": {
+    "baseline_gnss1m_heading1deg_1s": {
+      "config": {
+        "speed_mps": 10.0,
+        "frame_dt_s": 1.0,
+        "gnss_sigma_m": 1.0,
+        "heading_sigma_deg": 1.0,
+        "pixel_sigma": 2.0,
+        "p_detect": 0.85,
+        "fp_per_frame": 0.1,
+        "n_assets": 40,
+        "n_potholes": 40,
+        "mount": [
+          1.1,
+          -15.0,
+          0.0
+        ],
+        "seed": 0
+      },
+      "recall_seen": 0.8913,
+      "recall_located": 0.9796,
+      "false_cluster_fraction": 0.1076,
+      "duplicate_rate": 0.0029,
+      "median_geoloc_error_m": 1.2017,
+      "p90_geoloc_error_m": 1.8809,
+      "median_stated_sigma_m": 1.0473
+    },
+    "gnss_3m": {
+      "config": {
+        "speed_mps": 10.0,
+        "frame_dt_s": 1.0,
+        "gnss_sigma_m": 3.0,
+        "heading_sigma_deg": 1.0,
+        "pixel_sigma": 2.0,
+        "p_detect": 0.85,
+        "fp_per_frame": 0.1,
+        "n_assets": 40,
+        "n_potholes": 40,
+        "mount": [
+          1.1,
+          -15.0,
+          0.0
+        ],
+        "seed": 0
+      },
+      "recall_seen": 0.7975,
+      "recall_located": 0.8762,
+      "false_cluster_fraction": 0.103,
+      "duplicate_rate": 0.0141,
+      "median_geoloc_error_m": 3.5628,
+      "p90_geoloc_error_m": 5.7771,
+      "median_stated_sigma_m": 3.0017
+    },
+    "heading_3deg": {
+      "config": {
+        "speed_mps": 10.0,
+        "frame_dt_s": 1.0,
+        "gnss_sigma_m": 1.0,
+        "heading_sigma_deg": 3.0,
+        "pixel_sigma": 2.0,
+        "p_detect": 0.85,
+        "fp_per_frame": 0.1,
+        "n_assets": 40,
+        "n_potholes": 40,
+        "mount": [
+          1.1,
+          -15.0,
+          0.0
+        ],
+        "seed": 0
+      },
+      "recall_seen": 0.89,
+      "recall_located": 0.9782,
+      "false_cluster_fraction": 0.1051,
+      "duplicate_rate": 0.0056,
+      "median_geoloc_error_m": 1.2701,
+      "p90_geoloc_error_m": 2.1339,
+      "median_stated_sigma_m": 1.0812
+    },
+    "frames_0p5s": {
+      "config": {
+        "speed_mps": 10.0,
+        "frame_dt_s": 0.5,
+        "gnss_sigma_m": 1.0,
+        "heading_sigma_deg": 1.0,
+        "pixel_sigma": 2.0,
+        "p_detect": 0.85,
+        "fp_per_frame": 0.1,
+        "n_assets": 40,
+        "n_potholes": 40,
+        "mount": [
+          1.1,
+          -15.0,
+          0.0
+        ],
+        "seed": 0
+      },
+      "recall_seen": 0.9775,
+      "recall_located": 0.9874,
+      "false_cluster_fraction": 0.1662,
+      "duplicate_rate": 0.0063,
+      "median_geoloc_error_m": 1.3323,
+      "p90_geoloc_error_m": 2.1413,
+      "median_stated_sigma_m": 1.0
+    },
+    "pixel_noise_6px": {
+      "config": {
+        "speed_mps": 10.0,
+        "frame_dt_s": 1.0,
+        "gnss_sigma_m": 1.0,
+        "heading_sigma_deg": 1.0,
+        "pixel_sigma": 6.0,
+        "p_detect": 0.85,
+        "fp_per_frame": 0.1,
+        "n_assets": 40,
+        "n_potholes": 40,
+        "mount": [
+          1.1,
+          -15.0,
+          0.0
+        ],
+        "seed": 0
+      },
+      "recall_seen": 0.8812,
+      "recall_located": 0.9765,
+      "false_cluster_fraction": 0.108,
+      "duplicate_rate": 0.0097,
+      "median_geoloc_error_m": 1.3398,
+      "p90_geoloc_error_m": 2.3163,
+      "median_stated_sigma_m": 1.0511
+    },
+    "miss_rate_40pct": {
+      "config": {
+        "speed_mps": 10.0,
+        "frame_dt_s": 1.0,
+        "gnss_sigma_m": 1.0,
+        "heading_sigma_deg": 1.0,
+        "pixel_sigma": 2.0,
+        "p_detect": 0.6,
+        "fp_per_frame": 0.1,
+        "n_assets": 40,
+        "n_potholes": 40,
+        "mount": [
+          1.1,
+          -15.0,
+          0.0
+        ],
+        "seed": 0
+      },
+      "recall_seen": 0.7312,
+      "recall_located": 0.9651,
+      "false_cluster_fraction": 0.1136,
+      "duplicate_rate": 0.0,
+      "median_geoloc_error_m": 1.375,
+      "p90_geoloc_error_m": 2.3078,
+      "median_stated_sigma_m": 1.0809
+    },
+    "false_positives_0p5_per_frame": {
+      "config": {
+        "speed_mps": 10.0,
+        "frame_dt_s": 1.0,
+        "gnss_sigma_m": 1.0,
+        "heading_sigma_deg": 1.0,
+        "pixel_sigma": 2.0,
+        "p_detect": 0.85,
+        "fp_per_frame": 0.5,
+        "n_assets": 40,
+        "n_potholes": 40,
+        "mount": [
+          1.1,
+          -15.0,
+          0.0
+        ],
+        "seed": 0
+      },
+      "recall_seen": 0.8662,
+      "recall_located": 0.9425,
+      "false_cluster_fraction": 0.3752,
+      "duplicate_rate": 0.0072,
+      "median_geoloc_error_m": 1.3832,
+      "p90_geoloc_error_m": 2.2542,
+      "median_stated_sigma_m": 1.0019
+    }
+  }
+}

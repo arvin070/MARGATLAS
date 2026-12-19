@@ -55,6 +55,7 @@ ID_PREFIXES = {
     "rev": "review event",
     "run": "processing run",
     "trk": "track",
+    "dfo": "defect observation (fused)",
 }
 ID_PATTERN = r"^(" + "|".join(sorted(ID_PREFIXES)) + r")_[0-9A-HJKMNP-TV-Z]{26}$"
 
