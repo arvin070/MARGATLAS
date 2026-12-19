@@ -383,6 +383,7 @@ class ReviewEvent(Contract):
         "margatlas.NarrowRoadSection",
         "margatlas.DefectObservation",
         "margatlas.ObjectTrack",
+        "margatlas.ObjectLocation",
     ]
     reviewer_id: str = Field(min_length=1, max_length=64, description="pseudonymous reviewer code")
     reviewer_role: Literal["engineer", "analyst"]

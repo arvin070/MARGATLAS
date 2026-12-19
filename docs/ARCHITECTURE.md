@@ -117,6 +117,17 @@ candidates, class consistency, confidence, best evidence), `pipeline` (survey ru
 CrossTrackCandidate + association log), `simulate` (SYNTHETIC ground truth with baselines). Details:
 [TRACKING.md](TRACKING.md). Supersedes the association of the fusion prototype; M10 verifies uncertain links.
 
+## Implemented (M10) — `processing/src/margatlas/positioning/`
+
+`poses` (quality-aware GNSS σ with a smartphone floor), `heading` (gyro yaw rate about gravity-up, self-calibrated
+against GNSS course, Kalman + RTS fusion), `geometry` (camera pose, ground-contact pixel, ray → ground, range,
+unresolved rules, Jacobian uncertainty split into per-frame and correlated parts), `multiframe` (correlated GLS,
+baselines, duplicate decisions), `pipeline` (M04 + M05 + M09 → ObjectLocation / DuplicateResolution),
+`validation` (surveyed reference positions), `simulate`. Details: [POSITIONING.md](POSITIONING.md).
+
+Data flow now: package → M03 → M04 (+ M05) → M06/M07 → M09 tracks → M10 object locations (WGS84 + UTM, covariance)
+— the input for hazard priorities, the backend and exports.
+
 ## Design decisions
 
 * One package directory per survey, CSV for high-rate streams (append-friendly on the phone, streamable
@@ -139,6 +150,7 @@ CrossTrackCandidate + association log), `simulate` (SYNTHETIC ground truth with 
   per-class evaluation on independent (from-scratch, route-disjoint) labels.
 * Width scale comes only from the calibrated camera height; relative monocular depth is never a metric source;
   unmeasurable cross-sections are kept as null widths with a rejection code.
+* Object positions come from the camera ray, never from the phone's own GNSS position; no range → unresolved.
 * Tracking never merges uncertain cross-track links; it defers them to M10 and logs every association decision.
 * Fused positions never claim more precision than the pose (correlated errors); unprojectable detections keep null
   positions.

@@ -121,13 +121,14 @@
         "margatlas.RoadSegment",
         "margatlas.NarrowRoadSection",
         "margatlas.DefectObservation",
-        "margatlas.ObjectTrack"
+        "margatlas.ObjectTrack",
+        "margatlas.ObjectLocation"
       ],
       "title": "Target Contract",
       "type": "string"
     },
     "target_id": {
-      "pattern": "^(ast|cal|det|dfo|evd|hzd|nrs|obs|pose|rev|rseg|run|svy|trk|vseg|wid|wref|xtc)_[0-9A-HJKMNP-TV-Z]{26}$",
+      "pattern": "^(ast|cal|det|dfo|dup|evd|hzd|loc|nrs|obs|oref|pose|rev|rseg|run|svy|trk|vseg|wid|wref|xtc)_[0-9A-HJKMNP-TV-Z]{26}$",
       "title": "Target Id",
       "type": "string"
     }

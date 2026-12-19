@@ -34,6 +34,7 @@ from .derived import (
 )
 from .fusion import DefectObservation
 from .ingest import ClockModel, FrameAssociation, FrameQuality, SurveyQualityReport, SyncEstimate
+from .positioning import DuplicateResolution, ObjectLocation, ObjectReference
 from .tracking import CrossTrackCandidate, ObjectTrack
 from .width import NarrowRoadSection, WidthReference
 
@@ -73,6 +74,9 @@ CONTRACTS = {
         WidthReference,
         ObjectTrack,
         CrossTrackCandidate,
+        ObjectLocation,
+        DuplicateResolution,
+        ObjectReference,
     )
 }
 
@@ -90,6 +94,9 @@ ID_FIELDS = {
     "WidthReference": "width_reference_id",
     "ObjectTrack": "object_track_id",
     "CrossTrackCandidate": "cross_track_candidate_id",
+    "ObjectLocation": "object_location_id",
+    "DuplicateResolution": "duplicate_resolution_id",
+    "ObjectReference": "object_reference_id",
 }
 
 

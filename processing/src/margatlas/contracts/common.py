@@ -60,6 +60,9 @@ ID_PREFIXES = {
     "wref": "width reference measurement (field)",
     "obs": "object track (survey-level observation, M09)",
     "xtc": "cross-track association candidate (M09 -> M10)",
+    "loc": "object location (M10)",
+    "dup": "spatial duplicate resolution (M10)",
+    "oref": "object reference position (field)",
 }
 ID_PATTERN = r"^(" + "|".join(sorted(ID_PREFIXES)) + r")_[0-9A-HJKMNP-TV-Z]{26}$"
 

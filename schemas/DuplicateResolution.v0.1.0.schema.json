@@ -1,0 +1,311 @@
+{
+  "$defs": {
+    "DataStatus": {
+      "enum": [
+        "recorded",
+        "inferred",
+        "synthetic",
+        "human_verified"
+      ],
+      "title": "DataStatus",
+      "type": "string"
+    },
+    "ModelRef": {
+      "additionalProperties": false,
+      "description": "An ML model used by a producer. License must be verified from the official source.",
+      "properties": {
+        "license": {
+          "description": "SPDX id or license name as verified at the official source",
+          "title": "License",
+          "type": "string"
+        },
+        "license_url": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "License Url"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "training_data": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Training Data"
+        },
+        "validated_metrics_ref": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "path/ID of a measured evaluation report; null = not validated",
+          "title": "Validated Metrics Ref"
+        },
+        "version": {
+          "title": "Version",
+          "type": "string"
+        },
+        "weights_sha256": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Weights Sha256"
+        }
+      },
+      "required": [
+        "name",
+        "version",
+        "license"
+      ],
+      "title": "ModelRef",
+      "type": "object"
+    },
+    "Provenance": {
+      "additionalProperties": false,
+      "properties": {
+        "algorithm": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Algorithm"
+        },
+        "algorithm_version": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Algorithm Version"
+        },
+        "created_utc": {
+          "format": "date-time",
+          "title": "Created Utc",
+          "type": "string"
+        },
+        "data_status": {
+          "$ref": "#/$defs/DataStatus"
+        },
+        "input_ids": {
+          "items": {
+            "pattern": "^(ast|cal|det|dfo|dup|evd|hzd|loc|nrs|obs|oref|pose|rev|rseg|run|svy|trk|vseg|wid|wref|xtc)_[0-9A-HJKMNP-TV-Z]{26}$",
+            "type": "string"
+          },
+          "title": "Input Ids",
+          "type": "array"
+        },
+        "model": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ModelRef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "producer_module": {
+          "description": "e.g. 'mobile.capture', 'processing.width'",
+          "title": "Producer Module",
+          "type": "string"
+        },
+        "producer_version": {
+          "title": "Producer Version",
+          "type": "string"
+        },
+        "review_event_ids": {
+          "items": {
+            "description": "review event id: 'rev_' + 26 Crockford base32 chars",
+            "pattern": "^rev_[0-9A-HJKMNP-TV-Z]{26}$",
+            "type": "string"
+          },
+          "title": "Review Event Ids",
+          "type": "array"
+        },
+        "run_id": {
+          "anyOf": [
+            {
+              "description": "processing run id: 'run_' + 26 Crockford base32 chars",
+              "pattern": "^run_[0-9A-HJKMNP-TV-Z]{26}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Run Id"
+        }
+      },
+      "required": [
+        "data_status",
+        "producer_module",
+        "producer_version",
+        "created_utc"
+      ],
+      "title": "Provenance",
+      "type": "object"
+    }
+  },
+  "$id": "https://margatlas.local/schemas/DuplicateResolution.v0.1.0.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "M10 decision on two M09 tracks that may be the same object (an M09 cross-track candidate or a pair found by\nthe spatial scan, e.g. a second pass over the same road).",
+  "properties": {
+    "co_observed": {
+      "description": "both tracks detected in one frame (then always kept separate)",
+      "title": "Co Observed",
+      "type": "boolean"
+    },
+    "contract": {
+      "const": "margatlas.DuplicateResolution",
+      "default": "margatlas.DuplicateResolution",
+      "title": "Contract",
+      "type": "string"
+    },
+    "contract_version": {
+      "const": "0.1.0",
+      "default": "0.1.0",
+      "title": "Contract Version",
+      "type": "string"
+    },
+    "decision": {
+      "enum": [
+        "merged",
+        "kept_separate",
+        "undecided"
+      ],
+      "title": "Decision",
+      "type": "string"
+    },
+    "distance_m": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Distance M"
+    },
+    "duplicate_resolution_id": {
+      "description": "spatial duplicate resolution (M10) id: 'dup_' + 26 Crockford base32 chars",
+      "pattern": "^dup_[0-9A-HJKMNP-TV-Z]{26}$",
+      "title": "Duplicate Resolution Id",
+      "type": "string"
+    },
+    "mahalanobis_d2": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Mahalanobis D2"
+    },
+    "provenance": {
+      "$ref": "#/$defs/Provenance"
+    },
+    "reasons": {
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1,
+      "title": "Reasons",
+      "type": "array"
+    },
+    "source": {
+      "enum": [
+        "m09_candidate",
+        "m10_spatial_scan"
+      ],
+      "title": "Source",
+      "type": "string"
+    },
+    "survey_id": {
+      "description": "survey session id: 'svy_' + 26 Crockford base32 chars",
+      "pattern": "^svy_[0-9A-HJKMNP-TV-Z]{26}$",
+      "title": "Survey Id",
+      "type": "string"
+    },
+    "time_gap_s": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Time Gap S"
+    },
+    "track_ids": {
+      "items": {
+        "description": "object track (survey-level observation, M09) id: 'obs_' + 26 Crockford base32 chars",
+        "pattern": "^obs_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      },
+      "maxItems": 2,
+      "minItems": 2,
+      "title": "Track Ids",
+      "type": "array"
+    }
+  },
+  "required": [
+    "duplicate_resolution_id",
+    "survey_id",
+    "track_ids",
+    "source",
+    "decision",
+    "co_observed",
+    "reasons",
+    "provenance"
+  ],
+  "title": "DuplicateResolution",
+  "type": "object"
+}

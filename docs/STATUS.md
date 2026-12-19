@@ -305,7 +305,7 @@ edge-based pitch terms are both needed; tapers are the main remaining bias.
 No field data, no independent reference measurements: the 0.30 m MAE target is NOT demonstrated. Real-world
 segmentation (worn edges, dust, wet roads, shadows, crowds) untested. No vehicle detector for occluders yet.
 
-## M09 — Multi-frame object tracking and duplicate removal — **at acceptance gate (2026-12-19, SYNTHETIC only)**
+## M09 — Multi-frame object tracking and duplicate removal — **done (2026-12-19, SYNTHETIC only)**
 
 ### Delivered
 * `processing/src/margatlas/tracking/` + `margatlas track`: two-stage (ByteTrack-style) Hungarian association,
@@ -325,3 +325,26 @@ image-IoU tracker without motion compensation 0.312 continuity. Under GNSS σ 2 
 
 ### Not verified
 No annotated field tracks; no appearance cue; cross-track candidates have low precision by design (M10 decides).
+
+## M10 — GNSS + IMU pose fusion and offset-corrected object geolocation — **at acceptance gate (2026-12-19, SYNTHETIC only)**
+
+### Delivered
+* `processing/src/margatlas/positioning/` + `margatlas locate run|reference-template|import-references|validate`:
+  quality-aware GNSS σ (1 m smartphone floor), GNSS-course + gyro heading fusion with gyro self-calibration and stop
+  bridging, camera pose transformation, ground-contact rules, pixel-ray/ground intersection with range, UTM and
+  WGS84 output, unresolved rules (no coordinates without a reliable range), Jacobian uncertainty propagation,
+  correlated-error GLS multi-frame position with outlier removal, spatial duplicate decisions (merged / kept
+  separate / undecided) over M09 candidates and a spatial scan (repeated passes), phone-position tag kept as a
+  labelled baseline, field-reference validation workflow.
+* Contracts `ObjectLocation` (`loc`), `DuplicateResolution` (`dup`), `ObjectReference` (`oref`).
+
+### Verified (SYNTHETIC, 10 seeds × 8 scenarios, docs/benchmarks/m10_geolocation_sim.json)
+Baseline (GNSS σ 1.5 m): M10 median / p95 error 1.69 / 3.50 m vs phone-position tagging 14.2 / 30.3 m; GNSS σ 3 m:
+3.32 / 6.78 m; open sky σ 0.8 m: 0.97 / 1.99 m. 95 % radius contains 92–97 % of errors. Multi-frame GLS does not
+improve accuracy over one good view (correlated GNSS error dominates). Gyro keeps heading through stops (resolved
+0.995 vs 0.976). Duplicates: 49 % of true cross-pass duplicates merged, 50 % undecided, 0.4 % wrongly kept
+separate; 1 of 2,961 distinct-neighbour assessments merged. 11 M10 tests; full gate (scripts/check.sh) 222 passed.
+
+### Not verified
+No independent field reference positions; real urban GNSS multipath, slopes and cambers untested. Smartphone
+accuracy is metre-level; nothing here supports centimetre claims.

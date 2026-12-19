@@ -417,6 +417,35 @@ def _cmd_track(a: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_locate(a: argparse.Namespace) -> int:
+    from .positioning import validation as V
+
+    if a.what == "run":
+        from .positioning.pipeline import locate_survey
+
+        root = _ddir(a)
+        out = locate_survey(
+            _resolve_pkg(a.package, a.data_dir),
+            Path(a.ingest_run),
+            Path(a.alignment_run),
+            Path(a.device_cal),
+            Path(a.mount_cal),
+            Path(a.tracking_run),
+            root / "runs",
+            orientation_run=Path(a.orientation_run) if a.orientation_run else None,
+            force=a.force,
+        )
+        print(f"LOCATED: {out}\n" + (out / "positioning_summary.json").read_text())
+    elif a.what == "reference-template":
+        print(f"TEMPLATE: {V.write_template(Path(a.out))}")
+    elif a.what == "import-references":
+        print(f"IMPORTED {len(V.import_references(Path(a.csv), Path(a.out)))} references -> {a.out}")
+    elif a.what == "validate":
+        rep = V.validate([Path(x) for x in a.runs], Path(a.references), Path(a.out), match_radius_m=a.match_radius_m)
+        print(json.dumps(rep, indent=1))
+    return 0
+
+
 def _cmd_width(a: argparse.Namespace) -> int:
     from .width import validation as V
 
@@ -678,6 +707,30 @@ def main(argv: list[str] | None = None) -> int:
     tk.add_argument("--data-dir")
     tk.add_argument("--force", action="store_true")
     tk.set_defaults(fn=_cmd_track)
+
+    lc = sub.add_parser("locate", help="M10: GNSS+IMU pose fusion and offset-corrected geolocation of M09 tracks")
+    lsub = lc.add_subparsers(dest="what", required=True)
+    l1 = lsub.add_parser("run")
+    l1.add_argument("package")
+    l1.add_argument("--ingest-run", required=True)
+    l1.add_argument("--alignment-run", required=True)
+    l1.add_argument("--device-cal", required=True)
+    l1.add_argument("--mount-cal", required=True)
+    l1.add_argument("--tracking-run", required=True, help="M09 tracking run")
+    l1.add_argument("--orientation-run", help="M05 orientation run (camera pitch/roll per frame)")
+    l1.add_argument("--data-dir")
+    l1.add_argument("--force", action="store_true")
+    l2 = lsub.add_parser("reference-template")
+    l2.add_argument("out")
+    l3 = lsub.add_parser("import-references")
+    l3.add_argument("csv")
+    l3.add_argument("--out", required=True)
+    l4 = lsub.add_parser("validate")
+    l4.add_argument("--runs", nargs="+", required=True)
+    l4.add_argument("--references", required=True)
+    l4.add_argument("--out", required=True)
+    l4.add_argument("--match-radius-m", type=float, default=10.0)
+    lc.set_defaults(fn=_cmd_locate)
 
     wd = sub.add_parser("width", help="M08: carriageway width measurement, profile, narrow sections, field validation")
     wsub = wd.add_subparsers(dest="what", required=True)

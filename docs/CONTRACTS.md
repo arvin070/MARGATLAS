@@ -147,6 +147,9 @@ measured evaluation report (`ModelRef.validated_metrics_ref == null`) must carry
 | WidthReference (M08, v0.1.0; ID prefix `wref`) — independent field measurement | validation | JSONL |
 | ObjectTrack (M09, v0.1.0; ID prefix `obs`, survey-level stable) | tracking run | JSONL |
 | CrossTrackCandidate (M09, v0.1.0; ID prefix `xtc`) — uncertain links pending M10 | tracking run | JSONL |
+| ObjectLocation (M10, v0.1.0; ID prefix `loc`) — offset-corrected position or unresolved; phone tag as baseline | positioning run | JSONL |
+| DuplicateResolution (M10, v0.1.0; ID prefix `dup`) | positioning run | JSONL |
+| ObjectReference (M10, v0.1.0; ID prefix `oref`) — independent surveyed position (σ ≤ 0.5 m) | validation | JSONL |
 
 ## 11. CSV stream rules
 
