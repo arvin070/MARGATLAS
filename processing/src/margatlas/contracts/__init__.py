@@ -10,6 +10,7 @@ import json
 from pathlib import Path
 
 from .alignment import AlignedGnssSample, AlignmentSummary
+from .assessment import HazardAssessment, InterventionRecommendation, SegmentCondition
 from .calibration import IntrinsicsReport, MountCalibration
 from .capture import (
     CameraFrameTimestamp,
@@ -79,6 +80,9 @@ CONTRACTS = {
         DuplicateResolution,
         ObjectReference,
         MotionEvent,
+        HazardAssessment,
+        SegmentCondition,
+        InterventionRecommendation,
     )
 }
 
@@ -100,6 +104,9 @@ ID_FIELDS = {
     "DuplicateResolution": "duplicate_resolution_id",
     "ObjectReference": "object_reference_id",
     "MotionEvent": "motion_event_id",
+    "HazardAssessment": "hazard_assessment_id",
+    "SegmentCondition": "segment_condition_id",
+    "InterventionRecommendation": "recommendation_id",
 }
 
 

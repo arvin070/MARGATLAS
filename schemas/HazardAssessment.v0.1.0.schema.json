@@ -1,0 +1,747 @@
+{
+  "$defs": {
+    "DataStatus": {
+      "enum": [
+        "recorded",
+        "inferred",
+        "synthetic",
+        "human_verified"
+      ],
+      "title": "DataStatus",
+      "type": "string"
+    },
+    "EvidenceKind": {
+      "enum": [
+        "video_frame",
+        "video_clip",
+        "image_crop",
+        "gnss_window",
+        "imu_window",
+        "record",
+        "review_note"
+      ],
+      "title": "EvidenceKind",
+      "type": "string"
+    },
+    "EvidenceReference": {
+      "additionalProperties": false,
+      "description": "Pointer to the raw or derived material supporting a record. Raw files are never copied or\nmodified; references carry the file's SHA-256 so evidence can be re-verified later.",
+      "properties": {
+        "bbox_px": {
+          "anyOf": [
+            {
+              "maxItems": 4,
+              "minItems": 4,
+              "prefixItems": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "[x_min, y_min, x_max, y_max] in pixels of the decoded frame",
+          "title": "Bbox Px"
+        },
+        "evidence_id": {
+          "description": "evidence reference id: 'evd_' + 26 Crockford base32 chars",
+          "pattern": "^evd_[0-9A-HJKMNP-TV-Z]{26}$",
+          "title": "Evidence Id",
+          "type": "string"
+        },
+        "file_sha256": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "File Sha256"
+        },
+        "frame_index": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Frame Index"
+        },
+        "kind": {
+          "$ref": "#/$defs/EvidenceKind"
+        },
+        "note": {
+          "anyOf": [
+            {
+              "maxLength": 2000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Note"
+        },
+        "path": {
+          "anyOf": [
+            {
+              "description": "package-relative POSIX path; no '..', no leading '/'",
+              "maxLength": 255,
+              "pattern": "^[A-Za-z0-9_\\-][A-Za-z0-9_.\\-]*(/[A-Za-z0-9_\\-][A-Za-z0-9_.\\-]*)*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Path"
+        },
+        "record_id": {
+          "anyOf": [
+            {
+              "pattern": "^(ast|cal|det|dfo|dup|evd|hza|hzd|irec|loc|mev|nrs|obs|oref|pose|rev|rseg|run|sgc|svy|trk|vseg|wid|wref|xtc)_[0-9A-HJKMNP-TV-Z]{26}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Record Id"
+        },
+        "survey_id": {
+          "description": "survey session id: 'svy_' + 26 Crockford base32 chars",
+          "pattern": "^svy_[0-9A-HJKMNP-TV-Z]{26}$",
+          "title": "Survey Id",
+          "type": "string"
+        },
+        "t_mono_end_ns": {
+          "anyOf": [
+            {
+              "description": "Monotonic ns on the survey device clock",
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "T Mono End Ns"
+        },
+        "t_mono_start_ns": {
+          "anyOf": [
+            {
+              "description": "Monotonic ns on the survey device clock",
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "T Mono Start Ns"
+        }
+      },
+      "required": [
+        "evidence_id",
+        "kind",
+        "survey_id"
+      ],
+      "title": "EvidenceReference",
+      "type": "object"
+    },
+    "Indicator": {
+      "additionalProperties": false,
+      "properties": {
+        "level": {
+          "enum": [
+            "low",
+            "moderate",
+            "high",
+            "not_assessable"
+          ],
+          "title": "Level",
+          "type": "string"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "rationale": {
+          "title": "Rationale",
+          "type": "string"
+        },
+        "rule_id": {
+          "pattern": "^[A-Z]+-[A-Z0-9-]+$",
+          "title": "Rule Id",
+          "type": "string"
+        },
+        "unit": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Unit"
+        },
+        "value": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "string"
+            },
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Value"
+        }
+      },
+      "required": [
+        "name",
+        "value",
+        "level",
+        "rule_id",
+        "rationale"
+      ],
+      "title": "Indicator",
+      "type": "object"
+    },
+    "ModelRef": {
+      "additionalProperties": false,
+      "description": "An ML model used by a producer. License must be verified from the official source.",
+      "properties": {
+        "license": {
+          "description": "SPDX id or license name as verified at the official source",
+          "title": "License",
+          "type": "string"
+        },
+        "license_url": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "License Url"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "training_data": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Training Data"
+        },
+        "validated_metrics_ref": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "path/ID of a measured evaluation report; null = not validated",
+          "title": "Validated Metrics Ref"
+        },
+        "version": {
+          "title": "Version",
+          "type": "string"
+        },
+        "weights_sha256": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Weights Sha256"
+        }
+      },
+      "required": [
+        "name",
+        "version",
+        "license"
+      ],
+      "title": "ModelRef",
+      "type": "object"
+    },
+    "PointGeometry": {
+      "additionalProperties": false,
+      "properties": {
+        "coordinates": {
+          "description": "GeoJSON position [lon, lat] in WGS84 (EPSG:4326)",
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "description": "longitude, degrees (position 0)",
+              "maximum": 180,
+              "minimum": -180,
+              "type": "number"
+            },
+            {
+              "description": "latitude, degrees (position 1)",
+              "maximum": 90,
+              "minimum": -90,
+              "type": "number"
+            }
+          ],
+          "title": "Coordinates",
+          "type": "array"
+        },
+        "type": {
+          "const": "Point",
+          "default": "Point",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "coordinates"
+      ],
+      "title": "PointGeometry",
+      "type": "object"
+    },
+    "Provenance": {
+      "additionalProperties": false,
+      "properties": {
+        "algorithm": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Algorithm"
+        },
+        "algorithm_version": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Algorithm Version"
+        },
+        "created_utc": {
+          "format": "date-time",
+          "title": "Created Utc",
+          "type": "string"
+        },
+        "data_status": {
+          "$ref": "#/$defs/DataStatus"
+        },
+        "input_ids": {
+          "items": {
+            "pattern": "^(ast|cal|det|dfo|dup|evd|hza|hzd|irec|loc|mev|nrs|obs|oref|pose|rev|rseg|run|sgc|svy|trk|vseg|wid|wref|xtc)_[0-9A-HJKMNP-TV-Z]{26}$",
+            "type": "string"
+          },
+          "title": "Input Ids",
+          "type": "array"
+        },
+        "model": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ModelRef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "producer_module": {
+          "description": "e.g. 'mobile.capture', 'processing.width'",
+          "title": "Producer Module",
+          "type": "string"
+        },
+        "producer_version": {
+          "title": "Producer Version",
+          "type": "string"
+        },
+        "review_event_ids": {
+          "items": {
+            "description": "review event id: 'rev_' + 26 Crockford base32 chars",
+            "pattern": "^rev_[0-9A-HJKMNP-TV-Z]{26}$",
+            "type": "string"
+          },
+          "title": "Review Event Ids",
+          "type": "array"
+        },
+        "run_id": {
+          "anyOf": [
+            {
+              "description": "processing run id: 'run_' + 26 Crockford base32 chars",
+              "pattern": "^run_[0-9A-HJKMNP-TV-Z]{26}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Run Id"
+        }
+      },
+      "required": [
+        "data_status",
+        "producer_module",
+        "producer_version",
+        "created_utc"
+      ],
+      "title": "Provenance",
+      "type": "object"
+    },
+    "QualityFlag": {
+      "enum": [
+        "GNSS_LOW_ACCURACY",
+        "GNSS_GAP",
+        "GNSS_UNAVAILABLE",
+        "FRAME_TIME_ESTIMATED",
+        "FRAME_CLOCK_UNVERIFIED",
+        "FRAMES_DROPPED",
+        "IMU_RATE_LOW",
+        "IMU_UNAVAILABLE",
+        "MOUNT_UNCALIBRATED",
+        "SCALE_UNVERIFIED",
+        "INTRINSICS_NOMINAL",
+        "INTRINSICS_UNKNOWN",
+        "MOTION_BLUR",
+        "LOW_LIGHT",
+        "OCCLUDED",
+        "SINGLE_VIEW",
+        "EXTRAPOLATED",
+        "MODEL_UNVALIDATED",
+        "SYNTHETIC_INPUT",
+        "PRIVACY_UNREDACTED",
+        "SAFETY_PROTOCOL_DEVIATION"
+      ],
+      "title": "QualityFlag",
+      "type": "string"
+    },
+    "ReviewStatus": {
+      "enum": [
+        "unreviewed",
+        "confirmed",
+        "rejected",
+        "corrected",
+        "needs_more_evidence"
+      ],
+      "title": "ReviewStatus",
+      "type": "string"
+    }
+  },
+  "$id": "https://margatlas.local/schemas/HazardAssessment.v0.1.0.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "category": {
+      "enum": [
+        "surface_defect",
+        "surface_roughness",
+        "traffic_calming_feature",
+        "geometric_constraint",
+        "road_edge_failure",
+        "shoulder_deficiency",
+        "drainage_waterlogging",
+        "pedestrian_infrastructure",
+        "signage_visibility",
+        "unclassified"
+      ],
+      "title": "Category",
+      "type": "string"
+    },
+    "chainage_m": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Chainage M"
+    },
+    "contract": {
+      "const": "margatlas.HazardAssessment",
+      "default": "margatlas.HazardAssessment",
+      "title": "Contract",
+      "type": "string"
+    },
+    "contract_version": {
+      "const": "0.1.0",
+      "default": "0.1.0",
+      "title": "Contract Version",
+      "type": "string"
+    },
+    "detection_confidence": {
+      "anyOf": [
+        {
+          "maximum": 1,
+          "minimum": 0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "from M12: does it exist?",
+      "title": "Detection Confidence"
+    },
+    "disclaimer": {
+      "const": "screening_indicator_not_crash_probability_or_certified_score",
+      "default": "screening_indicator_not_crash_probability_or_certified_score",
+      "title": "Disclaimer",
+      "type": "string"
+    },
+    "evidence": {
+      "description": "at least one evidence reference",
+      "items": {
+        "$ref": "#/$defs/EvidenceReference"
+      },
+      "minItems": 1,
+      "title": "Evidence",
+      "type": "array"
+    },
+    "hazard_assessment_id": {
+      "description": "hazard assessment (M13) id: 'hza_' + 26 Crockford base32 chars",
+      "pattern": "^hza_[0-9A-HJKMNP-TV-Z]{26}$",
+      "title": "Hazard Assessment Id",
+      "type": "string"
+    },
+    "hazard_type": {
+      "title": "Hazard Type",
+      "type": "string"
+    },
+    "inspection_priority_factors": {
+      "items": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "minItems": 1,
+      "title": "Inspection Priority Factors",
+      "type": "array"
+    },
+    "inspection_priority_level": {
+      "enum": [
+        "P1",
+        "P2",
+        "P3",
+        "P4"
+      ],
+      "title": "Inspection Priority Level",
+      "type": "string"
+    },
+    "inspection_priority_score": {
+      "maximum": 100,
+      "minimum": 0,
+      "title": "Inspection Priority Score",
+      "type": "number"
+    },
+    "measurement_confidence": {
+      "description": "reliability of the severity measurement",
+      "maximum": 1,
+      "minimum": 0,
+      "title": "Measurement Confidence",
+      "type": "number"
+    },
+    "measurement_confidence_rationale": {
+      "title": "Measurement Confidence Rationale",
+      "type": "string"
+    },
+    "position": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/PointGeometry"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "provenance": {
+      "$ref": "#/$defs/Provenance"
+    },
+    "quality_flags": {
+      "items": {
+        "$ref": "#/$defs/QualityFlag"
+      },
+      "title": "Quality Flags",
+      "type": "array"
+    },
+    "recommendation_ids": {
+      "items": {
+        "description": "intervention recommendation (M13) id: 'irec_' + 26 Crockford base32 chars",
+        "pattern": "^irec_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      },
+      "title": "Recommendation Ids",
+      "type": "array"
+    },
+    "review_status": {
+      "$ref": "#/$defs/ReviewStatus",
+      "default": "unreviewed"
+    },
+    "road_segment_id": {
+      "anyOf": [
+        {
+          "description": "road segment id: 'rseg_' + 26 Crockford base32 chars",
+          "pattern": "^rseg_[0-9A-HJKMNP-TV-Z]{26}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Road Segment Id"
+    },
+    "rules_applied": {
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1,
+      "title": "Rules Applied",
+      "type": "array"
+    },
+    "severity_indicators": {
+      "items": {
+        "$ref": "#/$defs/Indicator"
+      },
+      "title": "Severity Indicators",
+      "type": "array"
+    },
+    "severity_level": {
+      "enum": [
+        "low",
+        "moderate",
+        "high",
+        "not_assessable"
+      ],
+      "title": "Severity Level",
+      "type": "string"
+    },
+    "subject_id": {
+      "description": "HazardRecord id, or a width/road-segment record for geometry-derived items",
+      "pattern": "^(ast|cal|det|dfo|dup|evd|hza|hzd|irec|loc|mev|nrs|obs|oref|pose|rev|rseg|run|sgc|svy|trk|vseg|wid|wref|xtc)_[0-9A-HJKMNP-TV-Z]{26}$",
+      "title": "Subject Id",
+      "type": "string"
+    },
+    "subject_kind": {
+      "enum": [
+        "hazard_record",
+        "edge_failure_candidate",
+        "pedestrian_context",
+        "segment_context"
+      ],
+      "title": "Subject Kind",
+      "type": "string"
+    },
+    "survey_id": {
+      "description": "survey session id: 'svy_' + 26 Crockford base32 chars",
+      "pattern": "^svy_[0-9A-HJKMNP-TV-Z]{26}$",
+      "title": "Survey Id",
+      "type": "string"
+    },
+    "verification_status": {
+      "enum": [
+        "engineer_confirmed",
+        "pending_verification"
+      ],
+      "title": "Verification Status",
+      "type": "string"
+    },
+    "vulnerable_road_users": {
+      "additionalProperties": {
+        "type": "string"
+      },
+      "description": "relevance per user group with the reason",
+      "title": "Vulnerable Road Users",
+      "type": "object"
+    }
+  },
+  "required": [
+    "hazard_assessment_id",
+    "survey_id",
+    "subject_id",
+    "subject_kind",
+    "hazard_type",
+    "category",
+    "position",
+    "severity_level",
+    "severity_indicators",
+    "measurement_confidence",
+    "measurement_confidence_rationale",
+    "verification_status",
+    "vulnerable_road_users",
+    "inspection_priority_score",
+    "inspection_priority_level",
+    "inspection_priority_factors",
+    "rules_applied",
+    "provenance",
+    "evidence"
+  ],
+  "title": "HazardAssessment",
+  "type": "object"
+}

@@ -141,6 +141,13 @@ Data flow now: package → M03 → M04 (+ M05) → M06/M07 → M09 tracks → M1
 conflicts, baselines), `pipeline` (M04 + M08 + M10 (+ M09) + M11 → HazardRecord), `validation` (field ablation
 against ObjectReference), `simulate` (common synthetic reference). Details: [HAZARD_FUSION.md](HAZARD_FUSION.md).
 
+## Implemented (M13) — `processing/src/margatlas/assessment/`
+
+`rules` (single rule table → docs/ASSESSMENT_RULES.md; severity, measurement confidence, VRU, priority,
+recommendation rules), `engine` (I/O-free application of the rules), `pipeline` (M12 hazards + M04/M08/M09/M10/M11
+context + engineer reviews → HazardAssessment / SegmentCondition / InterventionRecommendation). Details:
+[ASSESSMENT.md](ASSESSMENT.md).
+
 ## Design decisions
 
 * One package directory per survey, CSV for high-rate streams (append-friendly on the phone, streamable
@@ -163,6 +170,7 @@ against ObjectReference), `simulate` (common synthetic reference). Details: [HAZ
   per-class evaluation on independent (from-scratch, route-disjoint) labels.
 * Width scale comes only from the calibrated camera height; relative monocular depth is never a metric source;
   unmeasurable cross-sections are kept as null widths with a rejection code.
+* Assessments are screening indicators; recommendations are always pending engineer review.
 * Absence of vibration never invalidates visual evidence; detection confidence and position uncertainty are
   separate fields.
 * Object positions come from the camera ray, never from the phone's own GNSS position; no range → unresolved.

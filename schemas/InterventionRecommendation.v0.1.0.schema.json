@@ -1,0 +1,338 @@
+{
+  "$defs": {
+    "DataStatus": {
+      "enum": [
+        "recorded",
+        "inferred",
+        "synthetic",
+        "human_verified"
+      ],
+      "title": "DataStatus",
+      "type": "string"
+    },
+    "ModelRef": {
+      "additionalProperties": false,
+      "description": "An ML model used by a producer. License must be verified from the official source.",
+      "properties": {
+        "license": {
+          "description": "SPDX id or license name as verified at the official source",
+          "title": "License",
+          "type": "string"
+        },
+        "license_url": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "License Url"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "training_data": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Training Data"
+        },
+        "validated_metrics_ref": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "path/ID of a measured evaluation report; null = not validated",
+          "title": "Validated Metrics Ref"
+        },
+        "version": {
+          "title": "Version",
+          "type": "string"
+        },
+        "weights_sha256": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Weights Sha256"
+        }
+      },
+      "required": [
+        "name",
+        "version",
+        "license"
+      ],
+      "title": "ModelRef",
+      "type": "object"
+    },
+    "Provenance": {
+      "additionalProperties": false,
+      "properties": {
+        "algorithm": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Algorithm"
+        },
+        "algorithm_version": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Algorithm Version"
+        },
+        "created_utc": {
+          "format": "date-time",
+          "title": "Created Utc",
+          "type": "string"
+        },
+        "data_status": {
+          "$ref": "#/$defs/DataStatus"
+        },
+        "input_ids": {
+          "items": {
+            "pattern": "^(ast|cal|det|dfo|dup|evd|hza|hzd|irec|loc|mev|nrs|obs|oref|pose|rev|rseg|run|sgc|svy|trk|vseg|wid|wref|xtc)_[0-9A-HJKMNP-TV-Z]{26}$",
+            "type": "string"
+          },
+          "title": "Input Ids",
+          "type": "array"
+        },
+        "model": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ModelRef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "producer_module": {
+          "description": "e.g. 'mobile.capture', 'processing.width'",
+          "title": "Producer Module",
+          "type": "string"
+        },
+        "producer_version": {
+          "title": "Producer Version",
+          "type": "string"
+        },
+        "review_event_ids": {
+          "items": {
+            "description": "review event id: 'rev_' + 26 Crockford base32 chars",
+            "pattern": "^rev_[0-9A-HJKMNP-TV-Z]{26}$",
+            "type": "string"
+          },
+          "title": "Review Event Ids",
+          "type": "array"
+        },
+        "run_id": {
+          "anyOf": [
+            {
+              "description": "processing run id: 'run_' + 26 Crockford base32 chars",
+              "pattern": "^run_[0-9A-HJKMNP-TV-Z]{26}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Run Id"
+        }
+      },
+      "required": [
+        "data_status",
+        "producer_module",
+        "producer_version",
+        "created_utc"
+      ],
+      "title": "Provenance",
+      "type": "object"
+    },
+    "ReviewStatus": {
+      "enum": [
+        "unreviewed",
+        "confirmed",
+        "rejected",
+        "corrected",
+        "needs_more_evidence"
+      ],
+      "title": "ReviewStatus",
+      "type": "string"
+    }
+  },
+  "$id": "https://margatlas.local/schemas/InterventionRecommendation.v0.1.0.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "approval_status": {
+      "const": "pending_engineer_review",
+      "default": "pending_engineer_review",
+      "title": "Approval Status",
+      "type": "string"
+    },
+    "chainage_end_m": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Chainage End M"
+    },
+    "chainage_start_m": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Chainage Start M"
+    },
+    "constraints": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Constraints",
+      "type": "array"
+    },
+    "contract": {
+      "const": "margatlas.InterventionRecommendation",
+      "default": "margatlas.InterventionRecommendation",
+      "title": "Contract",
+      "type": "string"
+    },
+    "contract_version": {
+      "const": "0.1.0",
+      "default": "0.1.0",
+      "title": "Contract Version",
+      "type": "string"
+    },
+    "evidence_record_ids": {
+      "items": {
+        "pattern": "^(ast|cal|det|dfo|dup|evd|hza|hzd|irec|loc|mev|nrs|obs|oref|pose|rev|rseg|run|sgc|svy|trk|vseg|wid|wref|xtc)_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      },
+      "minItems": 1,
+      "title": "Evidence Record Ids",
+      "type": "array"
+    },
+    "inspection_priority_level": {
+      "enum": [
+        "P1",
+        "P2",
+        "P3",
+        "P4"
+      ],
+      "title": "Inspection Priority Level",
+      "type": "string"
+    },
+    "intervention": {
+      "enum": [
+        "surface_repair_inspection",
+        "road_edge_restoration",
+        "shoulder_improvement",
+        "drainage_inspection",
+        "signboard_inspection",
+        "pedestrian_infrastructure_review",
+        "visibility_improvement_assessment",
+        "professional_speed_management_review"
+      ],
+      "title": "Intervention",
+      "type": "string"
+    },
+    "provenance": {
+      "$ref": "#/$defs/Provenance"
+    },
+    "rationale": {
+      "minLength": 10,
+      "title": "Rationale",
+      "type": "string"
+    },
+    "recommendation_id": {
+      "description": "intervention recommendation (M13) id: 'irec_' + 26 Crockford base32 chars",
+      "pattern": "^irec_[0-9A-HJKMNP-TV-Z]{26}$",
+      "title": "Recommendation Id",
+      "type": "string"
+    },
+    "review_status": {
+      "$ref": "#/$defs/ReviewStatus",
+      "default": "unreviewed"
+    },
+    "rule_id": {
+      "pattern": "^R-[A-Z0-9-]+$",
+      "title": "Rule Id",
+      "type": "string"
+    },
+    "survey_id": {
+      "description": "survey session id: 'svy_' + 26 Crockford base32 chars",
+      "pattern": "^svy_[0-9A-HJKMNP-TV-Z]{26}$",
+      "title": "Survey Id",
+      "type": "string"
+    },
+    "target_ids": {
+      "description": "assessments / segments this applies to",
+      "items": {
+        "pattern": "^(ast|cal|det|dfo|dup|evd|hza|hzd|irec|loc|mev|nrs|obs|oref|pose|rev|rseg|run|sgc|svy|trk|vseg|wid|wref|xtc)_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      },
+      "minItems": 1,
+      "title": "Target Ids",
+      "type": "array"
+    }
+  },
+  "required": [
+    "recommendation_id",
+    "survey_id",
+    "intervention",
+    "rule_id",
+    "rationale",
+    "target_ids",
+    "evidence_record_ids",
+    "inspection_priority_level",
+    "provenance"
+  ],
+  "title": "InterventionRecommendation",
+  "type": "object"
+}

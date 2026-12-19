@@ -494,6 +494,28 @@ def _cmd_hazards_validate(a: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_assess(a: argparse.Namespace) -> int:
+    if a.what == "rules":
+        from .assessment.rules import rules_markdown
+
+        Path(a.out).write_text(rules_markdown() + "\n")
+        print(f"RULES: {a.out}")
+        return 0
+    from .assessment.pipeline import assess_survey
+
+    root = _ddir(a)
+    out = assess_survey(
+        _resolve_pkg(a.package, a.data_dir),
+        Path(a.hazards_run),
+        root / "runs",
+        device_cal=Path(a.device_cal) if a.device_cal else None,
+        review_events=Path(a.reviews) if a.reviews else None,
+        force=a.force,
+    )
+    print(f"ASSESSED: {out}\n" + (out / "assessment_summary.json").read_text())
+    return 0
+
+
 def _cmd_width(a: argparse.Namespace) -> int:
     from .width import validation as V
 
@@ -805,6 +827,19 @@ def main(argv: list[str] | None = None) -> int:
     hv.add_argument("--out", required=True)
     hv.add_argument("--radius-m", type=float, default=10.0)
     hv.set_defaults(fn=_cmd_hazards_validate)
+
+    asx = sub.add_parser("assess", help="M13: hazard assessment and intervention recommendations (engineer review)")
+    asub = asx.add_subparsers(dest="what", required=True)
+    a1 = asub.add_parser("run")
+    a1.add_argument("package")
+    a1.add_argument("--hazards-run", required=True)
+    a1.add_argument("--device-cal", help="for pothole size (focal length)")
+    a1.add_argument("--reviews", help="ReviewEvent JSONL (engineer decisions)")
+    a1.add_argument("--data-dir")
+    a1.add_argument("--force", action="store_true")
+    a2 = asub.add_parser("rules", help="write the decision-rule table as Markdown")
+    a2.add_argument("out")
+    asx.set_defaults(fn=_cmd_assess)
 
     wd = sub.add_parser("width", help="M08: carriageway width measurement, profile, narrow sections, field validation")
     wsub = wd.add_subparsers(dest="what", required=True)

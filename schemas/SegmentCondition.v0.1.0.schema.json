@@ -1,0 +1,377 @@
+{
+  "$defs": {
+    "DataStatus": {
+      "enum": [
+        "recorded",
+        "inferred",
+        "synthetic",
+        "human_verified"
+      ],
+      "title": "DataStatus",
+      "type": "string"
+    },
+    "Indicator": {
+      "additionalProperties": false,
+      "properties": {
+        "level": {
+          "enum": [
+            "low",
+            "moderate",
+            "high",
+            "not_assessable"
+          ],
+          "title": "Level",
+          "type": "string"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "rationale": {
+          "title": "Rationale",
+          "type": "string"
+        },
+        "rule_id": {
+          "pattern": "^[A-Z]+-[A-Z0-9-]+$",
+          "title": "Rule Id",
+          "type": "string"
+        },
+        "unit": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Unit"
+        },
+        "value": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "string"
+            },
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Value"
+        }
+      },
+      "required": [
+        "name",
+        "value",
+        "level",
+        "rule_id",
+        "rationale"
+      ],
+      "title": "Indicator",
+      "type": "object"
+    },
+    "ModelRef": {
+      "additionalProperties": false,
+      "description": "An ML model used by a producer. License must be verified from the official source.",
+      "properties": {
+        "license": {
+          "description": "SPDX id or license name as verified at the official source",
+          "title": "License",
+          "type": "string"
+        },
+        "license_url": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "License Url"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "training_data": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Training Data"
+        },
+        "validated_metrics_ref": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "path/ID of a measured evaluation report; null = not validated",
+          "title": "Validated Metrics Ref"
+        },
+        "version": {
+          "title": "Version",
+          "type": "string"
+        },
+        "weights_sha256": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Weights Sha256"
+        }
+      },
+      "required": [
+        "name",
+        "version",
+        "license"
+      ],
+      "title": "ModelRef",
+      "type": "object"
+    },
+    "Provenance": {
+      "additionalProperties": false,
+      "properties": {
+        "algorithm": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Algorithm"
+        },
+        "algorithm_version": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Algorithm Version"
+        },
+        "created_utc": {
+          "format": "date-time",
+          "title": "Created Utc",
+          "type": "string"
+        },
+        "data_status": {
+          "$ref": "#/$defs/DataStatus"
+        },
+        "input_ids": {
+          "items": {
+            "pattern": "^(ast|cal|det|dfo|dup|evd|hza|hzd|irec|loc|mev|nrs|obs|oref|pose|rev|rseg|run|sgc|svy|trk|vseg|wid|wref|xtc)_[0-9A-HJKMNP-TV-Z]{26}$",
+            "type": "string"
+          },
+          "title": "Input Ids",
+          "type": "array"
+        },
+        "model": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ModelRef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "producer_module": {
+          "description": "e.g. 'mobile.capture', 'processing.width'",
+          "title": "Producer Module",
+          "type": "string"
+        },
+        "producer_version": {
+          "title": "Producer Version",
+          "type": "string"
+        },
+        "review_event_ids": {
+          "items": {
+            "description": "review event id: 'rev_' + 26 Crockford base32 chars",
+            "pattern": "^rev_[0-9A-HJKMNP-TV-Z]{26}$",
+            "type": "string"
+          },
+          "title": "Review Event Ids",
+          "type": "array"
+        },
+        "run_id": {
+          "anyOf": [
+            {
+              "description": "processing run id: 'run_' + 26 Crockford base32 chars",
+              "pattern": "^run_[0-9A-HJKMNP-TV-Z]{26}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Run Id"
+        }
+      },
+      "required": [
+        "data_status",
+        "producer_module",
+        "producer_version",
+        "created_utc"
+      ],
+      "title": "Provenance",
+      "type": "object"
+    },
+    "QualityFlag": {
+      "enum": [
+        "GNSS_LOW_ACCURACY",
+        "GNSS_GAP",
+        "GNSS_UNAVAILABLE",
+        "FRAME_TIME_ESTIMATED",
+        "FRAME_CLOCK_UNVERIFIED",
+        "FRAMES_DROPPED",
+        "IMU_RATE_LOW",
+        "IMU_UNAVAILABLE",
+        "MOUNT_UNCALIBRATED",
+        "SCALE_UNVERIFIED",
+        "INTRINSICS_NOMINAL",
+        "INTRINSICS_UNKNOWN",
+        "MOTION_BLUR",
+        "LOW_LIGHT",
+        "OCCLUDED",
+        "SINGLE_VIEW",
+        "EXTRAPOLATED",
+        "MODEL_UNVALIDATED",
+        "SYNTHETIC_INPUT",
+        "PRIVACY_UNREDACTED",
+        "SAFETY_PROTOCOL_DEVIATION"
+      ],
+      "title": "QualityFlag",
+      "type": "string"
+    }
+  },
+  "$id": "https://margatlas.local/schemas/SegmentCondition.v0.1.0.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "chainage_end_m": {
+      "minimum": 0,
+      "title": "Chainage End M",
+      "type": "number"
+    },
+    "chainage_start_m": {
+      "minimum": 0,
+      "title": "Chainage Start M",
+      "type": "number"
+    },
+    "condition_band": {
+      "enum": [
+        "good",
+        "fair",
+        "poor",
+        "not_assessable"
+      ],
+      "title": "Condition Band",
+      "type": "string"
+    },
+    "contract": {
+      "const": "margatlas.SegmentCondition",
+      "default": "margatlas.SegmentCondition",
+      "title": "Contract",
+      "type": "string"
+    },
+    "contract_version": {
+      "const": "0.1.0",
+      "default": "0.1.0",
+      "title": "Contract Version",
+      "type": "string"
+    },
+    "data_coverage": {
+      "additionalProperties": {
+        "type": "number"
+      },
+      "title": "Data Coverage",
+      "type": "object"
+    },
+    "indicators": {
+      "items": {
+        "$ref": "#/$defs/Indicator"
+      },
+      "title": "Indicators",
+      "type": "array"
+    },
+    "note": {
+      "const": "screening_indicator_not_certified_pavement_condition_index",
+      "default": "screening_indicator_not_certified_pavement_condition_index",
+      "title": "Note",
+      "type": "string"
+    },
+    "provenance": {
+      "$ref": "#/$defs/Provenance"
+    },
+    "quality_flags": {
+      "items": {
+        "$ref": "#/$defs/QualityFlag"
+      },
+      "title": "Quality Flags",
+      "type": "array"
+    },
+    "road_segment_id": {
+      "description": "road segment id: 'rseg_' + 26 Crockford base32 chars",
+      "pattern": "^rseg_[0-9A-HJKMNP-TV-Z]{26}$",
+      "title": "Road Segment Id",
+      "type": "string"
+    },
+    "segment_condition_id": {
+      "description": "segment condition indicators (M13) id: 'sgc_' + 26 Crockford base32 chars",
+      "pattern": "^sgc_[0-9A-HJKMNP-TV-Z]{26}$",
+      "title": "Segment Condition Id",
+      "type": "string"
+    },
+    "survey_id": {
+      "description": "survey session id: 'svy_' + 26 Crockford base32 chars",
+      "pattern": "^svy_[0-9A-HJKMNP-TV-Z]{26}$",
+      "title": "Survey Id",
+      "type": "string"
+    }
+  },
+  "required": [
+    "segment_condition_id",
+    "survey_id",
+    "road_segment_id",
+    "chainage_start_m",
+    "chainage_end_m",
+    "condition_band",
+    "indicators",
+    "data_coverage",
+    "provenance"
+  ],
+  "title": "SegmentCondition",
+  "type": "object"
+}

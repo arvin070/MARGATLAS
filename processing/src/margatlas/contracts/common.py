@@ -64,6 +64,9 @@ ID_PREFIXES = {
     "dup": "spatial duplicate resolution (M10)",
     "oref": "object reference position (field)",
     "mev": "motion evidence event (M11)",
+    "hza": "hazard assessment (M13)",
+    "sgc": "segment condition indicators (M13)",
+    "irec": "intervention recommendation (M13)",
 }
 ID_PATTERN = r"^(" + "|".join(sorted(ID_PREFIXES)) + r")_[0-9A-HJKMNP-TV-Z]{26}$"
 

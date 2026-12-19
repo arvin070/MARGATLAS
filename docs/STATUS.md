@@ -367,7 +367,7 @@ sampling gaps; rough-segment recall drops to 0.45–0.5 at 6 or 16 m/s. 12 M11 t
 ### Not verified
 No field data or independent labels; thresholds provisional; no two-wheeler model; not IRI.
 
-## M12 — Multimodal road hazard evidence fusion — **at acceptance gate (2026-12-20, SYNTHETIC only)**
+## M12 — Multimodal road hazard evidence fusion — **done (2026-12-20, SYNTHETIC only)**
 
 ### Delivered
 `processing/src/margatlas/hazards/` + `margatlas hazards [--mode]` / `hazards-validate`: chainage + time
@@ -386,3 +386,21 @@ evidence loses 93 % of avoided potholes. 10 M12 tests; full gate 244 passed.
 
 ### Not verified
 No independently labelled field data; LRs and weights are provisional design choices, not fitted.
+
+## M13 — Hazard assessment and preventive intervention recommendations — **at acceptance gate (2026-12-20, synthetic inputs)**
+
+### Delivered
+`processing/src/margatlas/assessment/` + `margatlas assess run|rules`: documented rule table (22 rules;
+docs/ASSESSMENT_RULES.md generated from code and checked by a test) for defect severity indicators, measurement
+confidence, vulnerable-road-user relevance (two-wheelers, pedestrians), inspection priority and eight
+recommendation types; road narrowing, damaged shoulder, road-edge failure candidates, waterlogging indicators,
+visible pedestrian infrastructure, segment condition indicators; engineer ReviewEvents (rejected excluded,
+confirmed verified). Contracts HazardAssessment, SegmentCondition, InterventionRecommendation (approval status
+can only be `pending_engineer_review`).
+
+### Verified
+8 M13 tests (rules, independence of severity / measurement / detection confidence, every recommendation rule,
+contracts, rules document = code, end-to-end with reviews); full gate 252 passed.
+
+### Not verified
+No field calibration of thresholds; no engineer has reviewed the rule table yet (it should be, before use).
