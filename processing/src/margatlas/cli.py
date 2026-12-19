@@ -462,6 +462,38 @@ def _cmd_motion(a: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_hazards(a: argparse.Namespace) -> int:
+    from .hazards.fusion import FusionParams
+    from .hazards.pipeline import hazard_survey
+
+    root = _ddir(a)
+    prm = {
+        "multimodal": FusionParams(),
+        "camera_only": FusionParams(use_imu=False),
+        "imu_only": FusionParams(use_camera=False),
+    }[a.mode]
+    out = hazard_survey(
+        _resolve_pkg(a.package, a.data_dir),
+        Path(a.alignment_run),
+        root / "runs",
+        positioning_run=Path(a.positioning_run) if a.positioning_run else None,
+        motion_run=Path(a.motion_run) if a.motion_run else None,
+        width_run=Path(a.width_run) if a.width_run else None,
+        params=prm,
+        force=a.force,
+    )
+    print(f"HAZARDS: {out}\n" + (out / "hazard_summary.json").read_text())
+    return 0
+
+
+def _cmd_hazards_validate(a: argparse.Namespace) -> int:
+    from .hazards.validation import validate
+
+    rep = validate([Path(x) for x in a.runs], Path(a.references), Path(a.out), radius_m=a.radius_m)
+    print(json.dumps({k: v for k, v in rep.items()}, indent=1, default=str))
+    return 0
+
+
 def _cmd_width(a: argparse.Namespace) -> int:
     from .width import validation as V
 
@@ -756,6 +788,23 @@ def main(argv: list[str] | None = None) -> int:
     mo.add_argument("--data-dir")
     mo.add_argument("--force", action="store_true")
     mo.set_defaults(fn=_cmd_motion)
+
+    hz = sub.add_parser("hazards", help="M12: multimodal hazard evidence fusion -> HazardRecord")
+    hz.add_argument("package")
+    hz.add_argument("--alignment-run", required=True)
+    hz.add_argument("--positioning-run", help="M10 run (camera evidence)")
+    hz.add_argument("--motion-run", help="M11 run (IMU evidence)")
+    hz.add_argument("--width-run", help="M08 run (geometry)")
+    hz.add_argument("--mode", choices=["multimodal", "camera_only", "imu_only"], default="multimodal")
+    hz.add_argument("--data-dir")
+    hz.add_argument("--force", action="store_true")
+    hz.set_defaults(fn=_cmd_hazards)
+    hv = sub.add_parser("hazards-validate", help="M12 ablation: score hazard runs against the same references")
+    hv.add_argument("--runs", nargs="+", required=True)
+    hv.add_argument("--references", required=True, help="ObjectReference JSONL (margatlas locate import-references)")
+    hv.add_argument("--out", required=True)
+    hv.add_argument("--radius-m", type=float, default=10.0)
+    hv.set_defaults(fn=_cmd_hazards_validate)
 
     wd = sub.add_parser("width", help="M08: carriageway width measurement, profile, narrow sections, field validation")
     wsub = wd.add_subparsers(dest="what", required=True)

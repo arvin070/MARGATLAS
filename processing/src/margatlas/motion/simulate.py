@@ -46,6 +46,7 @@ class VibSimConfig:
     imu_clock_offset_s: float = 0.0
     jitter_ms: float = 1.0
     gaps: int = 4
+    loose_mount: bool = False
     seed: int = 0
 
 
@@ -131,6 +132,11 @@ def simulate(cfg: VibSimConfig):
     pitch_rate = (yr[:, 1] - yf[:, 1]) / cfg.wheelbase_m  # nose-up positive about +y (left)
     a_long = np.gradient(v, dt)
     engine = (0.08 + 0.1 * (v < 0.1)) * np.sin(2 * np.pi * 28.0 * t + rng.uniform(0, 6.28))
+    if cfg.loose_mount:  # mount resonance + random taps (poor mount)
+        engine = engine + 0.8 * np.sin(2 * np.pi * 17.0 * t) * (1 + 0.3 * rng.standard_normal(len(t)))
+        taps = rng.choice(len(t), int(t[-1] / 8), replace=False)
+        for k in taps:
+            engine[k : k + 30] += rng.uniform(4, 9) * np.exp(-np.arange(min(30, len(t) - k)) / 6)
     a_veh = np.column_stack([a_long, np.zeros_like(t), a_vert + engine + G])
     w_veh = np.column_stack([np.zeros_like(t), pitch_rate, np.zeros_like(t)])
     R0 = Rotation.from_euler("xyz", rng.uniform(-180, 180, 3), degrees=True)
@@ -165,8 +171,11 @@ def simulate(cfg: VibSimConfig):
     t_gnss = (tg * 1e9).astype(np.int64) + 10**12
     # truth -> times (front axle reaches the start of the feature)
     tt = []
+    avoided = []
     for typ, s0, s1 in truth:
         if typ == "avoided_pothole":
+            i0 = int(np.searchsorted(s, s0))
+            avoided.append({"type": typ, "t0": float(t[min(i0, len(t) - 1)]) + 1000.0, "s": s0})
             continue
         i0 = int(np.searchsorted(s, s0))
         i1 = int(np.searchsorted(s, s1 + cfg.wheelbase_m)) if s1 else i0
@@ -184,6 +193,8 @@ def simulate(cfg: VibSimConfig):
         "t_acc": t_imu, "acc": acc, "t_gyr": t_imu + 250_000 if cfg.gyro else None, "gyr": gyr if cfg.gyro else None,
         "t_speed": t_gnss, "speed": sp, "truth": tt, "stop": stop_t, "length_m": float(s[-1]),
         "R_vehicle_from_device": None,
+        "avoided": avoided,
+        "track": {"t": t[::100] + 1000.0, "s": s[::100], "v": v[::100]},
     }  # fmt: skip
 
 

@@ -349,7 +349,7 @@ separate; 1 of 2,961 distinct-neighbour assessments merged. 11 M10 tests; full g
 No independent field reference positions; real urban GNSS multipath, slopes and cambers untested. Smartphone
 accuracy is metre-level; nothing here supports centimetre claims.
 
-## M11 — Road surface motion and vibration intelligence — **at acceptance gate (2026-12-20, SYNTHETIC only)**
+## M11 — Road surface motion and vibration intelligence — **done (2026-12-20, SYNTHETIC only)**
 
 ### Delivered
 `processing/src/margatlas/motion/` + `margatlas motion`: timestamp cleaning and irregular-sampling handling,
@@ -366,3 +366,23 @@ sampling gaps; rough-segment recall drops to 0.45–0.5 at 6 or 16 m/s. 12 M11 t
 
 ### Not verified
 No field data or independent labels; thresholds provisional; no two-wheeler model; not IRI.
+
+## M12 — Multimodal road hazard evidence fusion — **at acceptance gate (2026-12-20, SYNTHETIC only)**
+
+### Delivered
+`processing/src/margatlas/hazards/` + `margatlas hazards [--mode]` / `hazards-validate`: chainage + time
+association of camera objects (M09/M10) and IMU events (M11), passage-delay estimation, wheel-traversal
+probability, quality-weighted log-likelihood fusion (camera, IMU, mount quality), absence of vibration only a mild
+and mount-weighted factor (never invalidating), conflict handling (both hypotheses kept), missing-sensor handling,
+IMU-only and geometry (M08 narrow section) hazards, camera-only / IMU-only / multimodal baselines, field ablation
+against shared references. HazardRecord extended (optional fields: detection confidence and components, evidence
+status, modalities, position status, traversal probability, passage delay, conflicts, explanation, road width).
+
+### Verified (SYNTHETIC common reference, 5 scenarios × 10 held-out seeds, docs/benchmarks/m12_fusion_sim.json)
+Baseline: multimodal finds hit potholes 1.00 (camera 0.93), avoided potholes 0.80 (IMU 0), humps 0.93 and rough
+stretches 0.90 (camera 0); precision 0.88 vs 0.93 IMU-only (regression: camera false positives remain). Night:
+0.99 vs 0.28 camera-only. Loose mount: 0.89 vs 0.93 camera-only (regression). Letting absence invalidate visual
+evidence loses 93 % of avoided potholes. 10 M12 tests; full gate 244 passed.
+
+### Not verified
+No independently labelled field data; LRs and weights are provisional design choices, not fitted.

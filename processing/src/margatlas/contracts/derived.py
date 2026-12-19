@@ -351,6 +351,26 @@ class HazardRecord(Contract):
     provenance: Provenance
     quality_flags: QualityFlags
     evidence: Evidence
+    # ---- M12 additions (optional in 0.1.0; absent = not produced by the multimodal fusion)
+    detection_confidence: float | None = Field(
+        default=None, ge=0, le=1, description="belief that the hazard exists (evidence fusion); NOT position accuracy"
+    )
+    confidence_components: dict[str, float] | None = Field(
+        default=None, description="log-odds contributions per evidence source (prior + weighted log LRs)"
+    )
+    evidence_status: (
+        Literal["multimodal_agreement", "camera_only", "imu_only", "geometry_only", "conflicting"] | None
+    ) = None
+    modalities_available: list[Literal["camera", "imu", "geometry"]] | None = None
+    modalities_used: list[Literal["camera", "imu", "geometry"]] | None = None
+    position_status: Literal["object_position", "vehicle_position", "unresolved"] | None = None
+    expected_traversal_probability: float | None = Field(
+        default=None, ge=0, le=1, description="probability that a wheel passed over the object (lateral offset)"
+    )
+    passage_delay_s: float | None = Field(default=None, description="vehicle passage time minus first camera view")
+    conflicts: list[str] | None = None
+    fusion_explanation: list[str] | None = None
+    road_width_m: float | None = Field(default=None, gt=0, description="M08 carriageway width at the chainage")
 
     @model_validator(mode="after")
     def _h(self) -> HazardRecord:
@@ -361,6 +381,16 @@ class HazardRecord(Contract):
             if self.position_uncertainty is None:
                 raise ValueError("position requires position_uncertainty")
             require_unit(self.position_uncertainty, Unit.m, "position_uncertainty")
+        if (
+            self.modalities_used
+            and self.modalities_available
+            and not set(self.modalities_used) <= set(self.modalities_available)
+        ):
+            raise ValueError("modalities_used must be a subset of modalities_available")
+        if self.position_status == "unresolved" and self.position is not None:
+            raise ValueError("position_status unresolved but a position is given")
+        if self.evidence_status == "conflicting" and not self.conflicts:
+            raise ValueError("conflicting evidence must list the conflicts")
         _review_consistency(self.review_status, self.provenance)
         _no_synthetic_mismatch(self.provenance, self.quality_flags)
         return self

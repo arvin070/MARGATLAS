@@ -1,0 +1,1226 @@
+{
+ "what": "M12 ablation on a SYNTHETIC common reference (held-out seeds 100+); NOT field accuracy",
+ "scenarios": {
+  "baseline": {
+   "mount_grades": [
+    "good"
+   ],
+   "camera_only": {
+    "reported": 109,
+    "false_hazards": 10,
+    "recall_pothole_hit": 0.925,
+    "recall_pothole_avoided": 0.8,
+    "recall_speed_breaker": 0.0,
+    "recall_rough": 0.0,
+    "precision": 0.908,
+    "false_per_km": 0.667,
+    "example_failures": [
+     {
+      "false_hazard": "pothole",
+      "chainage": 1242.3,
+      "confidence": 0.6242,
+      "status": "camera_only"
+     },
+     {
+      "missed": "pothole_avoided",
+      "chainage": 472.8
+     },
+     {
+      "missed": "pothole_avoided",
+      "chainage": 960.1
+     },
+     {
+      "missed": "speed_breaker",
+      "chainage": 1363.6
+     },
+     {
+      "missed": "speed_breaker",
+      "chainage": 594.0
+     },
+     {
+      "missed": "speed_breaker",
+      "chainage": 825.7
+     }
+    ]
+   },
+   "imu_only": {
+    "reported": 139,
+    "false_hazards": 10,
+    "recall_pothole_hit": 1.0,
+    "recall_pothole_avoided": 0.0,
+    "recall_speed_breaker": 0.933,
+    "recall_rough": 0.9,
+    "precision": 0.928,
+    "false_per_km": 0.667,
+    "example_failures": [
+     {
+      "missed": "pothole_avoided",
+      "chainage": 472.8
+     },
+     {
+      "missed": "pothole_avoided",
+      "chainage": 960.1
+     },
+     {
+      "missed": "pothole_avoided",
+      "chainage": 417.0
+     },
+     {
+      "missed": "pothole_avoided",
+      "chainage": 791.0
+     },
+     {
+      "missed": "pothole_avoided",
+      "chainage": 1386.8
+     },
+     {
+      "missed": "pothole_avoided",
+      "chainage": 1252.9
+     }
+    ]
+   },
+   "multimodal": {
+    "reported": 178,
+    "false_hazards": 21,
+    "recall_pothole_hit": 1.0,
+    "recall_pothole_avoided": 0.8,
+    "recall_speed_breaker": 0.933,
+    "recall_rough": 0.9,
+    "precision": 0.882,
+    "false_per_km": 1.4,
+    "example_failures": [
+     {
+      "false_hazard": "pothole",
+      "chainage": 1242.3,
+      "confidence": 0.6242,
+      "status": "camera_only"
+     },
+     {
+      "missed": "pothole_avoided",
+      "chainage": 472.8
+     },
+     {
+      "missed": "pothole_avoided",
+      "chainage": 960.1
+     },
+     {
+      "false_hazard": "pothole",
+      "chainage": 1202.8,
+      "confidence": 0.8138,
+      "status": "multimodal_agreement"
+     },
+     {
+      "missed": "pothole_avoided",
+      "chainage": 791.0
+     },
+     {
+      "false_hazard": "pothole",
+      "chainage": 1155.4,
+      "confidence": 0.5051,
+      "status": "camera_only"
+     }
+    ]
+   },
+   "ablation_absence_invalidates": {
+    "reported": 145,
+    "false_hazards": 12,
+    "recall_pothole_hit": 1.0,
+    "recall_pothole_avoided": 0.067,
+    "recall_speed_breaker": 0.933,
+    "recall_rough": 0.9,
+    "precision": 0.917,
+    "false_per_km": 0.8,
+    "example_failures": [
+     {
+      "missed": "pothole_avoided",
+      "chainage": 472.8
+     },
+     {
+      "missed": "pothole_avoided",
+      "chainage": 960.1
+     },
+     {
+      "missed": "pothole_avoided",
+      "chainage": 417.0
+     },
+     {
+      "false_hazard": "pothole",
+      "chainage": 1202.8,
+      "confidence": 0.8138,
+      "status": "multimodal_agreement"
+     },
+     {
+      "missed": "pothole_avoided",
+      "chainage": 791.0
+     },
+     {
+      "missed": "pothole_avoided",
+      "chainage": 1386.8
+     }
+    ]
+   },
+   "ablation_no_traversal_model": {
+    "reported": 159,
+    "false_hazards": 12,
+    "recall_pothole_hit": 1.0,
+    "recall_pothole_avoided": 0.5,
+    "recall_speed_breaker": 0.933,
+    "recall_rough": 0.9,
+    "precision": 0.925,
+    "false_per_km": 0.8,
+    "example_failures": [
+     {
+      "missed": "pothole_avoided",
+      "chainage": 472.8
+     },
+     {
+      "missed": "pothole_avoided",
+      "chainage": 960.1
+     },
+     {
+      "false_hazard": "pothole",
+      "chainage": 1202.8,
+      "confidence": 0.8138,
+      "status": "multimodal_agreement"
+     },
+     {
+      "missed": "pothole_avoided",
+      "chainage": 791.0
+     },
+     {
+      "false_hazard": "pothole_candidate_imu",
+      "chainage": 755.4,
+      "confidence": 0.6429,
+      "status": "imu_only"
+     },
+     {
+      "missed": "pothole_avoided",
+      "chainage": 1294.8
+     }
+    ]
+   },
+   "ablation_no_adaptive_weights": {
+    "reported": 180,
+    "false_hazards": 23,
+    "recall_pothole_hit": 1.0,
+    "recall_pothole_avoided": 0.8,
+    "recall_speed_breaker": 0.933,
+    "recall_rough": 0.9,
+    "precision": 0.872,
+    "false_per_km": 1.533,
+    "example_failures": [
+     {
+      "false_hazard": "pothole",
+      "chainage": 1242.3,
+      "confidence": 0.6997,
+      "status": "camera_only"
+     },
+     {
+      "missed": "pothole_avoided",
+      "chainage": 472.8
+     },
+     {
+      "missed": "pothole_avoided",
+      "chainage": 960.1
+     },
+     {
+      "false_hazard": "pothole",
+      "chainage": 1202.8,
+      "confidence": 0.8467,
+      "status": "multimodal_agreement"
+     },
+     {
+      "false_hazard": "pothole",
+      "chainage": 1416.7,
+      "confidence": 0.5381,
+      "status": "camera_only"
+     },
+     {
+      "missed": "pothole_avoided",
+      "chainage": 791.0
+     }
+    ]
+   }
+  },
+  "night_camera_recall_0.4": {
+   "mount_grades": [
+    "good"
+   ],
+   "camera_only": {
+    "reported": 45,
+    "false_hazards": 8,
+    "recall_pothole_hit": 0.275,
+    "recall_pothole_avoided": 0.5,
+    "recall_speed_breaker": 0.0,
+    "recall_rough": 0.0,
+    "precision": 0.822,
+    "false_per_km": 0.533,
+    "example_failures": [
+     {
+      "false_hazard": "pothole",
+      "chainage": 782.3,
+      "confidence": 0.6256,
+      "status": "camera_only"
+     },
+     {
+      "false_hazard": "pothole",
+      "chainage": 94.5,
+      "confidence": 0.616,
+      "status": "camera_only"
+     },
+     {
+      "missed": "pothole_hit",
+      "chainage": 1139.5
+     },
+     {
+      "missed": "pothole_hit",
+      "chainage": 763.2
+     },
+     {
+      "missed": "pothole_hit",
+      "chainage": 1021.2
+     },
+     {
+      "missed": "pothole_hit",
+      "chainage": 896.6
+     }
+    ]
+   },
+   "imu_only": {
+    "reported": 139,
+    "false_hazards": 13,
+    "recall_pothole_hit": 0.975,
+    "recall_pothole_avoided": 0.0,
+    "recall_speed_breaker": 0.933,
+    "recall_rough": 0.9,
+    "precision": 0.906,
+    "false_per_km": 0.867,
+    "example_failures": [
+     {
+      "false_hazard": "rough_surface",
+      "chainage": 1365.5,
+      "confidence": 0.6316,
+      "status": "imu_only"
+     },
+     {
+      "missed": "pothole_avoided",
+      "chainage": 472.8
+     },
+     {
+      "missed": "pothole_avoided",
+      "chainage": 960.1
+     },
+     {
+      "missed": "pothole_avoided",
+      "chainage": 417.0
+     },
+     {
+      "missed": "pothole_avoided",
+      "chainage": 791.0
+     },
+     {
+      "missed": "pothole_avoided",
+      "chainage": 1386.8
+     }
+    ]
+   },
+   "multimodal": {
+    "reported": 164,
+    "false_hazards": 20,
+    "recall_pothole_hit": 0.988,
+    "recall_pothole_avoided": 0.5,
+    "recall_speed_breaker": 0.933,
+    "recall_rough": 0.9,
+    "precision": 0.878,
+    "false_per_km": 1.333,
+    "example_failures": [
+     {
+      "false_hazard": "pothole",
+      "chainage": 782.3,
+      "confidence": 0.5187,
+      "status": "camera_only"
+     },
+     {
+      "false_hazard": "pothole",
+      "chainage": 94.5,
+      "confidence": 0.5291,
+      "status": "camera_only"
+     },
+     {
+      "false_hazard": "rough_surface",
+      "chainage": 1365.5,
+      "confidence": 0.6316,
+      "status": "imu_only"
+     },
+     {
+      "missed": "pothole_avoided",
+      "chainage": 472.8
+     },
+     {
+      "missed": "pothole_avoided",
+      "chainage": 960.1
+     },
+     {
+      "false_hazard": "pothole",
+      "chainage": 99.3,
+      "confidence": 0.661,
+      "status": "camera_only"
+     }
+    ]
+   },
+   "ablation_absence_invalidates": {
+    "reported": 145,
+    "false_hazards": 14,
+    "recall_pothole_hit": 0.975,
+    "recall_pothole_avoided": 0.1,
+    "recall_speed_breaker": 0.933,
+    "recall_rough": 0.9,
+    "precision": 0.903,
+    "false_per_km": 0.933,
+    "example_failures": [
+     {
+      "false_hazard": "rough_surface",
+      "chainage": 1365.5,
+      "confidence": 0.6316,
+      "status": "imu_only"
+     },
+     {
+      "missed": "pothole_avoided",
+      "chainage": 472.8
+     },
+     {
+      "missed": "pothole_avoided",
+      "chainage": 960.1
+     },
+     {
+      "missed": "pothole_avoided",
+      "chainage": 417.0
+     },
+     {
+      "missed": "pothole_avoided",
+      "chainage": 791.0
+     },
+     {
+      "missed": "pothole_avoided",
+      "chainage": 1386.8
+     }
+    ]
+   },
+   "ablation_no_traversal_model": {
+    "reported": 151,
+    "false_hazards": 14,
+    "recall_pothole_hit": 0.975,
+    "recall_pothole_avoided": 0.3,
+    "recall_speed_breaker": 0.933,
+    "recall_rough": 0.9,
+    "precision": 0.907,
+    "false_per_km": 0.933,
+    "example_failures": [
+     {
+      "false_hazard": "rough_surface",
+      "chainage": 1365.5,
+      "confidence": 0.6316,
+      "status": "imu_only"
+     },
+     {
+      "missed": "pothole_avoided",
+      "chainage": 472.8
+     },
+     {
+      "missed": "pothole_avoided",
+      "chainage": 960.1
+     },
+     {
+      "missed": "pothole_avoided",
+      "chainage": 791.0
+     },
+     {
+      "missed": "pothole_avoided",
+      "chainage": 1386.8
+     },
+     {
+      "missed": "pothole_avoided",
+      "chainage": 1252.9
+     }
+    ]
+   },
+   "ablation_no_adaptive_weights": {
+    "reported": 166,
+    "false_hazards": 22,
+    "recall_pothole_hit": 0.988,
+    "recall_pothole_avoided": 0.5,
+    "recall_speed_breaker": 0.933,
+    "recall_rough": 0.9,
+    "precision": 0.867,
+    "false_per_km": 1.467,
+    "example_failures": [
+     {
+      "false_hazard": "pothole",
+      "chainage": 782.3,
+      "confidence": 0.6023,
+      "status": "camera_only"
+     },
+     {
+      "false_hazard": "pothole",
+      "chainage": 94.5,
+      "confidence": 0.6098,
+      "status": "camera_only"
+     },
+     {
+      "false_hazard": "rough_surface",
+      "chainage": 1365.5,
+      "confidence": 0.6316,
+      "status": "imu_only"
+     },
+     {
+      "missed": "pothole_avoided",
+      "chainage": 472.8
+     },
+     {
+      "missed": "pothole_avoided",
+      "chainage": 960.1
+     },
+     {
+      "false_hazard": "pothole",
+      "chainage": 1004.4,
+      "confidence": 0.5015,
+      "status": "camera_only"
+     }
+    ]
+   }
+  },
+  "loose_mount": {
+   "mount_grades": [
+    "poor"
+   ],
+   "camera_only": {
+    "reported": 109,
+    "false_hazards": 10,
+    "recall_pothole_hit": 0.925,
+    "recall_pothole_avoided": 0.8,
+    "recall_speed_breaker": 0.0,
+    "recall_rough": 0.0,
+    "precision": 0.908,
+    "false_per_km": 0.667,
+    "example_failures": [
+     {
+      "false_hazard": "pothole",
+      "chainage": 1242.3,
+      "confidence": 0.6242,
+      "status": "camera_only"
+     },
+     {
+      "missed": "pothole_avoided",
+      "chainage": 472.8
+     },
+     {
+      "missed": "pothole_avoided",
+      "chainage": 960.1
+     },
+     {
+      "missed": "speed_breaker",
+      "chainage": 1363.6
+     },
+     {
+      "missed": "speed_breaker",
+      "chainage": 594.0
+     },
+     {
+      "missed": "speed_breaker",
+      "chainage": 825.7
+     }
+    ]
+   },
+   "imu_only": {
+    "reported": 0,
+    "false_hazards": 0,
+    "recall_pothole_hit": 0.0,
+    "recall_pothole_avoided": 0.0,
+    "recall_speed_breaker": 0.0,
+    "recall_rough": 0.0,
+    "precision": 0.0,
+    "false_per_km": 0.0,
+    "example_failures": [
+     {
+      "missed": "pothole_hit",
+      "chainage": 1295.6
+     },
+     {
+      "missed": "pothole_hit",
+      "chainage": 345.2
+     },
+     {
+      "missed": "pothole_hit",
+      "chainage": 208.9
+     },
+     {
+      "missed": "pothole_hit",
+      "chainage": 1139.5
+     },
+     {
+      "missed": "pothole_hit",
+      "chainage": 134.3
+     },
+     {
+      "missed": "pothole_hit",
+      "chainage": 763.2
+     }
+    ]
+   },
+   "multimodal": {
+    "reported": 105,
+    "false_hazards": 9,
+    "recall_pothole_hit": 0.887,
+    "recall_pothole_avoided": 0.8,
+    "recall_speed_breaker": 0.0,
+    "recall_rough": 0.0,
+    "precision": 0.914,
+    "false_per_km": 0.6,
+    "example_failures": [
+     {
+      "false_hazard": "pothole",
+      "chainage": 1242.3,
+      "confidence": 0.6242,
+      "status": "camera_only"
+     },
+     {
+      "missed": "pothole_avoided",
+      "chainage": 472.8
+     },
+     {
+      "missed": "pothole_avoided",
+      "chainage": 960.1
+     },
+     {
+      "missed": "speed_breaker",
+      "chainage": 1363.6
+     },
+     {
+      "missed": "speed_breaker",
+      "chainage": 594.0
+     },
+     {
+      "missed": "speed_breaker",
+      "chainage": 825.7
+     }
+    ]
+   },
+   "ablation_absence_invalidates": {
+    "reported": 36,
+    "false_hazards": 0,
+    "recall_pothole_hit": 0.45,
+    "recall_pothole_avoided": 0.0,
+    "recall_speed_breaker": 0.0,
+    "recall_rough": 0.0,
+    "precision": 1.0,
+    "false_per_km": 0.0,
+    "example_failures": [
+     {
+      "missed": "pothole_hit",
+      "chainage": 1295.6
+     },
+     {
+      "missed": "pothole_hit",
+      "chainage": 208.9
+     },
+     {
+      "missed": "pothole_hit",
+      "chainage": 1139.5
+     },
+     {
+      "missed": "pothole_hit",
+      "chainage": 896.6
+     },
+     {
+      "missed": "pothole_avoided",
+      "chainage": 472.8
+     },
+     {
+      "missed": "pothole_avoided",
+      "chainage": 960.1
+     }
+    ]
+   },
+   "ablation_no_traversal_model": {
+    "reported": 96,
+    "false_hazards": 7,
+    "recall_pothole_hit": 0.85,
+    "recall_pothole_avoided": 0.667,
+    "recall_speed_breaker": 0.0,
+    "recall_rough": 0.0,
+    "precision": 0.927,
+    "false_per_km": 0.467,
+    "example_failures": [
+     {
+      "false_hazard": "pothole",
+      "chainage": 1242.3,
+      "confidence": 0.5854,
+      "status": "camera_only"
+     },
+     {
+      "missed": "pothole_hit",
+      "chainage": 208.9
+     },
+     {
+      "missed": "pothole_avoided",
+      "chainage": 472.8
+     },
+     {
+      "missed": "pothole_avoided",
+      "chainage": 960.1
+     },
+     {
+      "missed": "speed_breaker",
+      "chainage": 1363.6
+     },
+     {
+      "missed": "speed_breaker",
+      "chainage": 594.0
+     }
+    ]
+   },
+   "ablation_no_adaptive_weights": {
+    "reported": 116,
+    "false_hazards": 17,
+    "recall_pothole_hit": 0.912,
+    "recall_pothole_avoided": 0.8,
+    "recall_speed_breaker": 0.0,
+    "recall_rough": 0.05,
+    "precision": 0.853,
+    "false_per_km": 1.133,
+    "example_failures": [
+     {
+      "false_hazard": "pothole",
+      "chainage": 1242.3,
+      "confidence": 0.6997,
+      "status": "camera_only"
+     },
+     {
+      "missed": "pothole_hit",
+      "chainage": 208.9
+     },
+     {
+      "missed": "pothole_avoided",
+      "chainage": 472.8
+     },
+     {
+      "missed": "pothole_avoided",
+      "chainage": 960.1
+     },
+     {
+      "missed": "speed_breaker",
+      "chainage": 1363.6
+     },
+     {
+      "missed": "speed_breaker",
+      "chainage": 594.0
+     }
+    ]
+   }
+  },
+  "many_avoided_potholes": {
+   "mount_grades": [
+    "good"
+   ],
+   "camera_only": {
+    "reported": 158,
+    "false_hazards": 14,
+    "recall_pothole_hit": 0.925,
+    "recall_pothole_avoided": 0.863,
+    "recall_speed_breaker": 0.0,
+    "recall_rough": 0.0,
+    "precision": 0.911,
+    "false_per_km": 0.7,
+    "example_failures": [
+     {
+      "false_hazard": "pothole",
+      "chainage": 1281.9,
+      "confidence": 0.5325,
+      "status": "camera_only"
+     },
+     {
+      "false_hazard": "pothole",
+      "chainage": 1086.1,
+      "confidence": 0.5153,
+      "status": "camera_only"
+     },
+     {
+      "false_hazard": "pothole",
+      "chainage": 1217.3,
+      "confidence": 0.6445,
+      "status": "camera_only"
+     },
+     {
+      "missed": "pothole_avoided",
+      "chainage": 1202.9
+     },
+     {
+      "missed": "pothole_avoided",
+      "chainage": 492.0
+     },
+     {
+      "missed": "pothole_avoided",
+      "chainage": 906.3
+     }
+    ]
+   },
+   "imu_only": {
+    "reported": 146,
+    "false_hazards": 23,
+    "recall_pothole_hit": 0.938,
+    "recall_pothole_avoided": 0.0,
+    "recall_speed_breaker": 0.967,
+    "recall_rough": 0.8,
+    "precision": 0.842,
+    "false_per_km": 1.15,
+    "example_failures": [
+     {
+      "missed": "pothole_avoided",
+      "chainage": 1202.9
+     },
+     {
+      "missed": "pothole_avoided",
+      "chainage": 492.0
+     },
+     {
+      "missed": "pothole_avoided",
+      "chainage": 430.2
+     },
+     {
+      "missed": "pothole_avoided",
+      "chainage": 616.2
+     },
+     {
+      "missed": "pothole_avoided",
+      "chainage": 995.2
+     },
+     {
+      "missed": "pothole_avoided",
+      "chainage": 906.3
+     }
+    ]
+   },
+   "multimodal": {
+    "reported": 236,
+    "false_hazards": 34,
+    "recall_pothole_hit": 1.0,
+    "recall_pothole_avoided": 0.863,
+    "recall_speed_breaker": 0.967,
+    "recall_rough": 0.8,
+    "precision": 0.856,
+    "false_per_km": 1.7,
+    "example_failures": [
+     {
+      "false_hazard": "pothole",
+      "chainage": 1086.1,
+      "confidence": 0.5153,
+      "status": "camera_only"
+     },
+     {
+      "false_hazard": "pothole",
+      "chainage": 1217.3,
+      "confidence": 0.6445,
+      "status": "camera_only"
+     },
+     {
+      "missed": "pothole_avoided",
+      "chainage": 1202.9
+     },
+     {
+      "missed": "pothole_avoided",
+      "chainage": 492.0
+     },
+     {
+      "missed": "pothole_avoided",
+      "chainage": 906.3
+     },
+     {
+      "false_hazard": "pothole_candidate_imu",
+      "chainage": 182.0,
+      "confidence": 0.6818,
+      "status": "imu_only"
+     }
+    ]
+   },
+   "ablation_absence_invalidates": {
+    "reported": 157,
+    "false_hazards": 24,
+    "recall_pothole_hit": 0.95,
+    "recall_pothole_avoided": 0.062,
+    "recall_speed_breaker": 0.967,
+    "recall_rough": 0.8,
+    "precision": 0.847,
+    "false_per_km": 1.2,
+    "example_failures": [
+     {
+      "missed": "pothole_avoided",
+      "chainage": 1202.9
+     },
+     {
+      "missed": "pothole_avoided",
+      "chainage": 492.0
+     },
+     {
+      "missed": "pothole_avoided",
+      "chainage": 430.2
+     },
+     {
+      "missed": "pothole_avoided",
+      "chainage": 616.2
+     },
+     {
+      "missed": "pothole_avoided",
+      "chainage": 995.2
+     },
+     {
+      "missed": "pothole_avoided",
+      "chainage": 906.3
+     }
+    ]
+   },
+   "ablation_no_traversal_model": {
+    "reported": 194,
+    "false_hazards": 25,
+    "recall_pothole_hit": 0.988,
+    "recall_pothole_avoided": 0.475,
+    "recall_speed_breaker": 0.967,
+    "recall_rough": 0.8,
+    "precision": 0.871,
+    "false_per_km": 1.25,
+    "example_failures": [
+     {
+      "missed": "pothole_avoided",
+      "chainage": 1202.9
+     },
+     {
+      "missed": "pothole_avoided",
+      "chainage": 492.0
+     },
+     {
+      "missed": "pothole_avoided",
+      "chainage": 995.2
+     },
+     {
+      "missed": "pothole_avoided",
+      "chainage": 906.3
+     },
+     {
+      "false_hazard": "pothole_candidate_imu",
+      "chainage": 182.0,
+      "confidence": 0.6818,
+      "status": "imu_only"
+     },
+     {
+      "false_hazard": "rough_surface",
+      "chainage": 285.0,
+      "confidence": 0.6316,
+      "status": "imu_only"
+     }
+    ]
+   },
+   "ablation_no_adaptive_weights": {
+    "reported": 240,
+    "false_hazards": 38,
+    "recall_pothole_hit": 1.0,
+    "recall_pothole_avoided": 0.863,
+    "recall_speed_breaker": 0.967,
+    "recall_rough": 0.8,
+    "precision": 0.842,
+    "false_per_km": 1.9,
+    "example_failures": [
+     {
+      "false_hazard": "pothole",
+      "chainage": 1086.1,
+      "confidence": 0.5717,
+      "status": "camera_only"
+     },
+     {
+      "false_hazard": "pothole",
+      "chainage": 1217.3,
+      "confidence": 0.7222,
+      "status": "camera_only"
+     },
+     {
+      "missed": "pothole_avoided",
+      "chainage": 1202.9
+     },
+     {
+      "missed": "pothole_avoided",
+      "chainage": 492.0
+     },
+     {
+      "missed": "pothole_avoided",
+      "chainage": 906.3
+     },
+     {
+      "false_hazard": "pothole_candidate_imu",
+      "chainage": 182.0,
+      "confidence": 0.6818,
+      "status": "imu_only"
+     }
+    ]
+   }
+  },
+  "camera_false_positives_3_per_km": {
+   "mount_grades": [
+    "good"
+   ],
+   "camera_only": {
+    "reported": 132,
+    "false_hazards": 33,
+    "recall_pothole_hit": 0.925,
+    "recall_pothole_avoided": 0.8,
+    "recall_speed_breaker": 0.0,
+    "recall_rough": 0.0,
+    "precision": 0.75,
+    "false_per_km": 2.2,
+    "example_failures": [
+     {
+      "false_hazard": "pothole",
+      "chainage": 925.1,
+      "confidence": 0.6214,
+      "status": "camera_only"
+     },
+     {
+      "false_hazard": "pothole",
+      "chainage": 378.3,
+      "confidence": 0.678,
+      "status": "camera_only"
+     },
+     {
+      "false_hazard": "pothole",
+      "chainage": 1010.3,
+      "confidence": 0.5279,
+      "status": "camera_only"
+     },
+     {
+      "false_hazard": "pothole",
+      "chainage": 391.0,
+      "confidence": 0.6063,
+      "status": "camera_only"
+     },
+     {
+      "false_hazard": "pothole",
+      "chainage": 500.5,
+      "confidence": 0.6268,
+      "status": "camera_only"
+     },
+     {
+      "missed": "pothole_avoided",
+      "chainage": 472.8
+     }
+    ]
+   },
+   "imu_only": {
+    "reported": 139,
+    "false_hazards": 11,
+    "recall_pothole_hit": 0.988,
+    "recall_pothole_avoided": 0.0,
+    "recall_speed_breaker": 0.933,
+    "recall_rough": 0.9,
+    "precision": 0.921,
+    "false_per_km": 0.733,
+    "example_failures": [
+     {
+      "missed": "pothole_avoided",
+      "chainage": 472.8
+     },
+     {
+      "missed": "pothole_avoided",
+      "chainage": 960.1
+     },
+     {
+      "missed": "pothole_avoided",
+      "chainage": 417.0
+     },
+     {
+      "missed": "pothole_avoided",
+      "chainage": 791.0
+     },
+     {
+      "missed": "pothole_avoided",
+      "chainage": 1386.8
+     },
+     {
+      "missed": "pothole_avoided",
+      "chainage": 1252.9
+     }
+    ]
+   },
+   "multimodal": {
+    "reported": 197,
+    "false_hazards": 38,
+    "recall_pothole_hit": 1.0,
+    "recall_pothole_avoided": 0.8,
+    "recall_speed_breaker": 0.933,
+    "recall_rough": 0.9,
+    "precision": 0.807,
+    "false_per_km": 2.533,
+    "example_failures": [
+     {
+      "false_hazard": "pothole",
+      "chainage": 925.1,
+      "confidence": 0.6214,
+      "status": "camera_only"
+     },
+     {
+      "false_hazard": "pothole",
+      "chainage": 378.3,
+      "confidence": 0.678,
+      "status": "camera_only"
+     },
+     {
+      "false_hazard": "pothole",
+      "chainage": 391.0,
+      "confidence": 0.6063,
+      "status": "camera_only"
+     },
+     {
+      "false_hazard": "pothole",
+      "chainage": 500.5,
+      "confidence": 0.5078,
+      "status": "camera_only"
+     },
+     {
+      "false_hazard": "pothole",
+      "chainage": 711.9,
+      "confidence": 0.7926,
+      "status": "multimodal_agreement"
+     },
+     {
+      "missed": "pothole_avoided",
+      "chainage": 472.8
+     }
+    ]
+   },
+   "ablation_absence_invalidates": {
+    "reported": 156,
+    "false_hazards": 20,
+    "recall_pothole_hit": 1.0,
+    "recall_pothole_avoided": 0.067,
+    "recall_speed_breaker": 0.933,
+    "recall_rough": 0.9,
+    "precision": 0.872,
+    "false_per_km": 1.333,
+    "example_failures": [
+     {
+      "false_hazard": "pothole",
+      "chainage": 711.9,
+      "confidence": 0.7926,
+      "status": "multimodal_agreement"
+     },
+     {
+      "missed": "pothole_avoided",
+      "chainage": 472.8
+     },
+     {
+      "missed": "pothole_avoided",
+      "chainage": 960.1
+     },
+     {
+      "missed": "pothole_avoided",
+      "chainage": 417.0
+     },
+     {
+      "false_hazard": "pothole",
+      "chainage": 425.5,
+      "confidence": 0.7718,
+      "status": "multimodal_agreement"
+     },
+     {
+      "missed": "pothole_avoided",
+      "chainage": 791.0
+     }
+    ]
+   },
+   "ablation_no_traversal_model": {
+    "reported": 170,
+    "false_hazards": 21,
+    "recall_pothole_hit": 1.0,
+    "recall_pothole_avoided": 0.5,
+    "recall_speed_breaker": 0.933,
+    "recall_rough": 0.9,
+    "precision": 0.876,
+    "false_per_km": 1.4,
+    "example_failures": [
+     {
+      "false_hazard": "pothole",
+      "chainage": 378.3,
+      "confidence": 0.5129,
+      "status": "camera_only"
+     },
+     {
+      "false_hazard": "pothole",
+      "chainage": 711.9,
+      "confidence": 0.7926,
+      "status": "multimodal_agreement"
+     },
+     {
+      "missed": "pothole_avoided",
+      "chainage": 472.8
+     },
+     {
+      "missed": "pothole_avoided",
+      "chainage": 960.1
+     },
+     {
+      "false_hazard": "pothole",
+      "chainage": 425.5,
+      "confidence": 0.7718,
+      "status": "multimodal_agreement"
+     },
+     {
+      "missed": "pothole_avoided",
+      "chainage": 791.0
+     }
+    ]
+   },
+   "ablation_no_adaptive_weights": {
+    "reported": 202,
+    "false_hazards": 42,
+    "recall_pothole_hit": 1.0,
+    "recall_pothole_avoided": 0.8,
+    "recall_speed_breaker": 0.933,
+    "recall_rough": 0.9,
+    "precision": 0.792,
+    "false_per_km": 2.8,
+    "example_failures": [
+     {
+      "false_hazard": "pothole",
+      "chainage": 925.1,
+      "confidence": 0.6966,
+      "status": "camera_only"
+     },
+     {
+      "false_hazard": "pothole",
+      "chainage": 378.3,
+      "confidence": 0.7582,
+      "status": "camera_only"
+     },
+     {
+      "false_hazard": "pothole",
+      "chainage": 391.0,
+      "confidence": 0.6795,
+      "status": "camera_only"
+     },
+     {
+      "false_hazard": "pothole",
+      "chainage": 500.5,
+      "confidence": 0.5921,
+      "status": "camera_only"
+     },
+     {
+      "false_hazard": "pothole",
+      "chainage": 711.9,
+      "confidence": 0.8236,
+      "status": "multimodal_agreement"
+     },
+     {
+      "missed": "pothole_avoided",
+      "chainage": 472.8
+     }
+    ]
+   }
+  }
+ }
+}

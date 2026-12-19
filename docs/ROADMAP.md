@@ -13,8 +13,8 @@
 | M08 | Carriageway width measurement and road geometry (IPM, segmentation, cross-sections, profile, narrow sections, field-validation workflow) | done (synthetic only) |
 | M09 | Multi-frame object tracking and duplicate removal | done (synthetic only) |
 | M10 | GNSS + IMU pose fusion, offset-corrected object geolocation, spatial duplicate removal | done (synthetic only) |
-| M11 | Road-surface motion and vibration intelligence (smartphone IMU; not IRI) | at gate (synthetic only) |
-| M12 | Multimodal road hazard evidence fusion | next |
+| M11 | Road-surface motion and vibration intelligence (smartphone IMU; not IRI) | done (synthetic only) |
+| M12 | Multimodal road hazard evidence fusion | at gate (synthetic only) |
 | M13 | Hazard assessment and preventive intervention recommendations | queued |
 | M14 | Backend, spatial database and processing workflow | queued |
 | later | Hazard review priorities, FastAPI + PostGIS, React/MapLibre dashboard, KML/KMZ/GeoJSON exports | not yet specified |

@@ -558,6 +558,37 @@
       "default": null,
       "title": "Chainage M"
     },
+    "confidence_components": {
+      "anyOf": [
+        {
+          "additionalProperties": {
+            "type": "number"
+          },
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "log-odds contributions per evidence source (prior + weighted log LRs)",
+      "title": "Confidence Components"
+    },
+    "conflicts": {
+      "anyOf": [
+        {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Conflicts"
+    },
     "contract": {
       "const": "margatlas.HazardRecord",
       "default": "margatlas.HazardRecord",
@@ -570,6 +601,21 @@
       "title": "Contract Version",
       "type": "string"
     },
+    "detection_confidence": {
+      "anyOf": [
+        {
+          "maximum": 1,
+          "minimum": 0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "belief that the hazard exists (evidence fusion); NOT position accuracy",
+      "title": "Detection Confidence"
+    },
     "evidence": {
       "description": "at least one evidence reference",
       "items": {
@@ -578,6 +624,55 @@
       "minItems": 1,
       "title": "Evidence",
       "type": "array"
+    },
+    "evidence_status": {
+      "anyOf": [
+        {
+          "enum": [
+            "multimodal_agreement",
+            "camera_only",
+            "imu_only",
+            "geometry_only",
+            "conflicting"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Evidence Status"
+    },
+    "expected_traversal_probability": {
+      "anyOf": [
+        {
+          "maximum": 1,
+          "minimum": 0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "probability that a wheel passed over the object (lateral offset)",
+      "title": "Expected Traversal Probability"
+    },
+    "fusion_explanation": {
+      "anyOf": [
+        {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Fusion Explanation"
     },
     "hazard_id": {
       "description": "hazard record id: 'hzd_' + 26 Crockford base32 chars",
@@ -591,6 +686,59 @@
       "title": "Hazard Type",
       "type": "string"
     },
+    "modalities_available": {
+      "anyOf": [
+        {
+          "items": {
+            "enum": [
+              "camera",
+              "imu",
+              "geometry"
+            ],
+            "type": "string"
+          },
+          "type": "array"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Modalities Available"
+    },
+    "modalities_used": {
+      "anyOf": [
+        {
+          "items": {
+            "enum": [
+              "camera",
+              "imu",
+              "geometry"
+            ],
+            "type": "string"
+          },
+          "type": "array"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Modalities Used"
+    },
+    "passage_delay_s": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "vehicle passage time minus first camera view",
+      "title": "Passage Delay S"
+    },
     "position": {
       "anyOf": [
         {
@@ -600,6 +748,23 @@
           "type": "null"
         }
       ]
+    },
+    "position_status": {
+      "anyOf": [
+        {
+          "enum": [
+            "object_position",
+            "vehicle_position",
+            "unresolved"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Position Status"
     },
     "position_uncertainty": {
       "anyOf": [
@@ -649,6 +814,20 @@
     "review_status": {
       "$ref": "#/$defs/ReviewStatus",
       "default": "unreviewed"
+    },
+    "road_width_m": {
+      "anyOf": [
+        {
+          "exclusiveMinimum": 0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "M08 carriageway width at the chainage",
+      "title": "Road Width M"
     },
     "source_record_ids": {
       "items": {

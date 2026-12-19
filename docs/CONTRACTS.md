@@ -151,6 +151,7 @@ measured evaluation report (`ModelRef.validated_metrics_ref == null`) must carry
 | DuplicateResolution (M10, v0.1.0; ID prefix `dup`) | positioning run | JSONL |
 | ObjectReference (M10, v0.1.0; ID prefix `oref`) — independent surveyed position (σ ≤ 0.5 m) | validation | JSONL |
 | MotionEvent (M11, v0.1.0; ID prefix `mev`) — candidate only, never IRI | motion run | JSONL |
+| HazardRecord (extended in M12: detection_confidence + components, evidence_status, modalities, position_status, traversal probability, passage delay, conflicts, explanation, road width) | hazards run | JSONL |
 
 ## 11. CSV stream rules
 

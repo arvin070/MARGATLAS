@@ -135,6 +135,12 @@ Data flow now: package → M03 → M04 (+ M05) → M06/M07 → M09 tracks → M1
 `learning` (CNN-GRU readiness gate), `pipeline` (package IMU + M04 speed/position → MotionEvent), `simulate`
 (SYNTHETIC half-car). Details: [MOTION.md](MOTION.md).
 
+## Implemented (M12) — `processing/src/margatlas/hazards/`
+
+`fusion` (chainage/time association, passage model, wheel-traversal probability, weighted log-LR fusion,
+conflicts, baselines), `pipeline` (M04 + M08 + M10 (+ M09) + M11 → HazardRecord), `validation` (field ablation
+against ObjectReference), `simulate` (common synthetic reference). Details: [HAZARD_FUSION.md](HAZARD_FUSION.md).
+
 ## Design decisions
 
 * One package directory per survey, CSV for high-rate streams (append-friendly on the phone, streamable
@@ -157,6 +163,8 @@ Data flow now: package → M03 → M04 (+ M05) → M06/M07 → M09 tracks → M1
   per-class evaluation on independent (from-scratch, route-disjoint) labels.
 * Width scale comes only from the calibrated camera height; relative monocular depth is never a metric source;
   unmeasurable cross-sections are kept as null widths with a rejection code.
+* Absence of vibration never invalidates visual evidence; detection confidence and position uncertainty are
+  separate fields.
 * Object positions come from the camera ray, never from the phone's own GNSS position; no range → unresolved.
 * Tracking never merges uncertain cross-track links; it defers them to M10 and logs every association decision.
 * Fused positions never claim more precision than the pose (correlated errors); unprojectable detections keep null
