@@ -34,6 +34,7 @@ from .derived import (
 )
 from .fusion import DefectObservation
 from .ingest import ClockModel, FrameAssociation, FrameQuality, SurveyQualityReport, SyncEstimate
+from .tracking import CrossTrackCandidate, ObjectTrack
 from .width import NarrowRoadSection, WidthReference
 
 CONTRACTS = {
@@ -70,6 +71,8 @@ CONTRACTS = {
         DefectObservation,
         NarrowRoadSection,
         WidthReference,
+        ObjectTrack,
+        CrossTrackCandidate,
     )
 }
 
@@ -85,6 +88,8 @@ ID_FIELDS = {
     "DefectObservation": "defect_observation_id",
     "NarrowRoadSection": "narrow_section_id",
     "WidthReference": "width_reference_id",
+    "ObjectTrack": "object_track_id",
+    "CrossTrackCandidate": "cross_track_candidate_id",
 }
 
 

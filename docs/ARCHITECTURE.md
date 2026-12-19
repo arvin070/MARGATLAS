@@ -109,6 +109,14 @@ check, survey pitch bias, perpendicular cross-sections, rejections), `profile` (
 
 Inputs: package video + M03 frame times/quality, M04 poses/chainage/road segments, M05 calibration + orientation.
 
+## Implemented (M09) — `processing/src/margatlas/tracking/`
+
+`tracker` (two-stage Hungarian association, relative ground gating, pose-based motion compensation, cannot-link,
+same-frame duplicates, visibility-aware lifecycle, stationary camera), `crosstrack` (certain-fragment merge, M10
+candidates, class consistency, confidence, best evidence), `pipeline` (survey run → ObjectTrack /
+CrossTrackCandidate + association log), `simulate` (SYNTHETIC ground truth with baselines). Details:
+[TRACKING.md](TRACKING.md). Supersedes the association of the fusion prototype; M10 verifies uncertain links.
+
 ## Design decisions
 
 * One package directory per survey, CSV for high-rate streams (append-friendly on the phone, streamable
@@ -131,6 +139,7 @@ Inputs: package video + M03 frame times/quality, M04 poses/chainage/road segment
   per-class evaluation on independent (from-scratch, route-disjoint) labels.
 * Width scale comes only from the calibrated camera height; relative monocular depth is never a metric source;
   unmeasurable cross-sections are kept as null widths with a rejection code.
+* Tracking never merges uncertain cross-track links; it defers them to M10 and logs every association decision.
 * Fused positions never claim more precision than the pose (correlated errors); unprojectable detections keep null
   positions.
 * No queues, agents, SLAM or 3D reconstruction; stages run sequentially to fit 6 GB VRAM / 15 GiB RAM.

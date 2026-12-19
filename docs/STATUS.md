@@ -263,7 +263,7 @@ per-epoch validation-sample selection → epoch 6, 214 min on the RTX 3050). Tes
 India train-sample vs test gap 0.50 vs 0.31 (was 0.77 vs 0.23). **Provisional targets (P ≥ 85 %, R ≥ 80 %) still
 not met.** Not verified on MARGATLAS field captures (detections keep `MODEL_UNVALIDATED`). Details: docs/DAMAGE.md.
 
-## M08 — Carriageway width measurement and road geometry — **at acceptance gate (2026-12-19, SYNTHETIC only)**
+## M08 — Carriageway width measurement and road geometry — **done (2026-12-19, SYNTHETIC only)**
 
 ### Delivered
 * `processing/src/margatlas/width/`: distortion-corrected IPM + ground homography, per-frame IMU pitch/roll from the
@@ -304,3 +304,24 @@ edge-based pitch terms are both needed; tapers are the main remaining bias.
 ### Not verified
 No field data, no independent reference measurements: the 0.30 m MAE target is NOT demonstrated. Real-world
 segmentation (worn edges, dust, wet roads, shadows, crowds) untested. No vehicle detector for occluders yet.
+
+## M09 — Multi-frame object tracking and duplicate removal — **at acceptance gate (2026-12-19, SYNTHETIC only)**
+
+### Delivered
+* `processing/src/margatlas/tracking/` + `margatlas track`: two-stage (ByteTrack-style) Hungarian association,
+  ground gating with relative frame-to-frame covariance, pose-based camera-motion compensation (predicted boxes),
+  coarse association-only ground points near the horizon, stationary-camera mode, cannot-link of co-occurring
+  tracks, same-frame duplicate detection, visibility-aware lifecycle (exit / loss / re-identification),
+  certain-fragment merging with an isolation rule, uncertain links → `CrossTrackCandidate` (pending M10),
+  class consistency, multi-frame confidence, best-evidence selection, stable survey-level IDs, association log.
+* Contracts `ObjectTrack` (`obs`), `CrossTrackCandidate` (`xtc`); ReviewEvent may target ObjectTrack.
+* Research note docs/research/M09_TRACKING.md (ByteTrack, BoT-SORT vs spatial tracking).
+
+### Verified (SYNTHETIC, 10 seeds × 7 scenarios, docs/benchmarks/m09_tracking_sim.json)
+Baseline: continuity 0.968, duplicate rate 0.035, incorrect merges 1.3 % of tracks (7 of 120 neighbour pothole
+pairs merged), 7 of 677 multi-frame objects never confirmed; fusion prototype 0.765 / 0.211 / 7.8 % (29 pairs);
+image-IoU tracker without motion compensation 0.312 continuity. Under GNSS σ 2 m: 0.925 / 0.075 / 1.9 %.
+13 M09 tests; full gate (scripts/check.sh) 211 passed.
+
+### Not verified
+No annotated field tracks; no appearance cue; cross-track candidates have low precision by design (M10 decides).

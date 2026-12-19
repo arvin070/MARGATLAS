@@ -145,6 +145,8 @@ measured evaluation report (`ModelRef.validated_metrics_ref == null`) must carry
 | WidthSample (extended in M08: measurement_kind, rejection_code, supporting frame, calibration ids, scale/orientation source, confidence, shoulders, sigma components) | width run | JSONL |
 | NarrowRoadSection (M08, v0.1.0; ID prefix `nrs`) | width run | JSONL |
 | WidthReference (M08, v0.1.0; ID prefix `wref`) — independent field measurement | validation | JSONL |
+| ObjectTrack (M09, v0.1.0; ID prefix `obs`, survey-level stable) | tracking run | JSONL |
+| CrossTrackCandidate (M09, v0.1.0; ID prefix `xtc`) — uncertain links pending M10 | tracking run | JSONL |
 
 ## 11. CSV stream rules
 

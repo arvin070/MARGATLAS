@@ -399,6 +399,24 @@ def _cmd_fuse(a: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_track(a: argparse.Namespace) -> int:
+    from .tracking.pipeline import track_survey
+
+    root = _ddir(a)
+    out = track_survey(
+        _resolve_pkg(a.package, a.data_dir),
+        Path(a.ingest_run),
+        Path(a.alignment_run),
+        Path(a.device_cal),
+        Path(a.mount_cal),
+        [Path(x) for x in a.detections],
+        root / "runs",
+        force=a.force,
+    )
+    print(f"TRACKED: {out}\n" + (out / "tracking_summary.json").read_text())
+    return 0
+
+
 def _cmd_width(a: argparse.Namespace) -> int:
     from .width import validation as V
 
@@ -649,6 +667,17 @@ def main(argv: list[str] | None = None) -> int:
     fu.add_argument("--data-dir")
     fu.add_argument("--force", action="store_true")
     fu.set_defaults(fn=_cmd_fuse)
+
+    tk = sub.add_parser("track", help="M09: multi-frame tracking and duplicate removal of M06/M07 detections")
+    tk.add_argument("package")
+    tk.add_argument("--ingest-run", required=True)
+    tk.add_argument("--alignment-run", required=True)
+    tk.add_argument("--device-cal", required=True)
+    tk.add_argument("--mount-cal", required=True)
+    tk.add_argument("--detections", nargs="+", required=True, help="M06 damage and/or M07 asset run directories")
+    tk.add_argument("--data-dir")
+    tk.add_argument("--force", action="store_true")
+    tk.set_defaults(fn=_cmd_track)
 
     wd = sub.add_parser("width", help="M08: carriageway width measurement, profile, narrow sections, field validation")
     wsub = wd.add_subparsers(dest="what", required=True)

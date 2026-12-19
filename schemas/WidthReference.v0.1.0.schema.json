@@ -160,7 +160,7 @@
         },
         "input_ids": {
           "items": {
-            "pattern": "^(ast|cal|det|dfo|evd|hzd|nrs|pose|rev|rseg|run|svy|trk|vseg|wid|wref)_[0-9A-HJKMNP-TV-Z]{26}$",
+            "pattern": "^(ast|cal|det|dfo|evd|hzd|nrs|obs|pose|rev|rseg|run|svy|trk|vseg|wid|wref|xtc)_[0-9A-HJKMNP-TV-Z]{26}$",
             "type": "string"
           },
           "title": "Input Ids",

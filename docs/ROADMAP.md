@@ -10,8 +10,8 @@
 | M06 | Road damage intelligence: dataset/licence verification, route-split training, YOLO/U-Net/SegFormer investigation, VisualDetection records, measured metrics | done (CPU baseline; targets not met) |
 | M07 | Roadside asset and pedestrian infrastructure intelligence: AssetObservation records, per-class evaluation on independent labels | pipeline done; no labelled data → no class validated |
 | (pre-M09) | Fusion prototype: offset-aware geolocation, tracking, evidence fusion — built before the M08–M10 briefs | prototype (simulation only); to be reworked in M09/M10 |
-| M08 | Carriageway width measurement and road geometry (IPM, segmentation, cross-sections, profile, narrow sections, field-validation workflow) | at gate (synthetic only) |
-| M09 | Multi-frame object tracking and duplicate removal | next |
+| M08 | Carriageway width measurement and road geometry (IPM, segmentation, cross-sections, profile, narrow sections, field-validation workflow) | done (synthetic only) |
+| M09 | Multi-frame object tracking and duplicate removal | at gate (synthetic only) |
 | M10 | Spatial verification of uncertain associations | specified later |
 | later | Hazard review priorities, FastAPI + PostGIS, React/MapLibre dashboard, KML/KMZ/GeoJSON exports | not yet specified |
 
