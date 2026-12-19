@@ -128,6 +128,13 @@ baselines, duplicate decisions), `pipeline` (M04 + M05 + M09 → ObjectLocation 
 Data flow now: package → M03 → M04 (+ M05) → M06/M07 → M09 tracks → M10 object locations (WGS84 + UTM, covariance)
 — the input for hazard priorities, the backend and exports.
 
+## Implemented (M11) — `processing/src/margatlas/motion/`
+
+`signal` (timestamp cleaning, resampling, gravity / orientation, device→vehicle axes, IMU–GNSS lag, filtering),
+`features` (windows, FFT bands, speed model, peaks, mount quality), `rules` (explainable candidates), `analyse`,
+`learning` (CNN-GRU readiness gate), `pipeline` (package IMU + M04 speed/position → MotionEvent), `simulate`
+(SYNTHETIC half-car). Details: [MOTION.md](MOTION.md).
+
 ## Design decisions
 
 * One package directory per survey, CSV for high-rate streams (append-friendly on the phone, streamable

@@ -1,0 +1,756 @@
+{
+  "$defs": {
+    "DataStatus": {
+      "enum": [
+        "recorded",
+        "inferred",
+        "synthetic",
+        "human_verified"
+      ],
+      "title": "DataStatus",
+      "type": "string"
+    },
+    "EvidenceKind": {
+      "enum": [
+        "video_frame",
+        "video_clip",
+        "image_crop",
+        "gnss_window",
+        "imu_window",
+        "record",
+        "review_note"
+      ],
+      "title": "EvidenceKind",
+      "type": "string"
+    },
+    "EvidenceReference": {
+      "additionalProperties": false,
+      "description": "Pointer to the raw or derived material supporting a record. Raw files are never copied or\nmodified; references carry the file's SHA-256 so evidence can be re-verified later.",
+      "properties": {
+        "bbox_px": {
+          "anyOf": [
+            {
+              "maxItems": 4,
+              "minItems": 4,
+              "prefixItems": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "[x_min, y_min, x_max, y_max] in pixels of the decoded frame",
+          "title": "Bbox Px"
+        },
+        "evidence_id": {
+          "description": "evidence reference id: 'evd_' + 26 Crockford base32 chars",
+          "pattern": "^evd_[0-9A-HJKMNP-TV-Z]{26}$",
+          "title": "Evidence Id",
+          "type": "string"
+        },
+        "file_sha256": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "File Sha256"
+        },
+        "frame_index": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Frame Index"
+        },
+        "kind": {
+          "$ref": "#/$defs/EvidenceKind"
+        },
+        "note": {
+          "anyOf": [
+            {
+              "maxLength": 2000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Note"
+        },
+        "path": {
+          "anyOf": [
+            {
+              "description": "package-relative POSIX path; no '..', no leading '/'",
+              "maxLength": 255,
+              "pattern": "^[A-Za-z0-9_\\-][A-Za-z0-9_.\\-]*(/[A-Za-z0-9_\\-][A-Za-z0-9_.\\-]*)*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Path"
+        },
+        "record_id": {
+          "anyOf": [
+            {
+              "pattern": "^(ast|cal|det|dfo|dup|evd|hzd|loc|mev|nrs|obs|oref|pose|rev|rseg|run|svy|trk|vseg|wid|wref|xtc)_[0-9A-HJKMNP-TV-Z]{26}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Record Id"
+        },
+        "survey_id": {
+          "description": "survey session id: 'svy_' + 26 Crockford base32 chars",
+          "pattern": "^svy_[0-9A-HJKMNP-TV-Z]{26}$",
+          "title": "Survey Id",
+          "type": "string"
+        },
+        "t_mono_end_ns": {
+          "anyOf": [
+            {
+              "description": "Monotonic ns on the survey device clock",
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "T Mono End Ns"
+        },
+        "t_mono_start_ns": {
+          "anyOf": [
+            {
+              "description": "Monotonic ns on the survey device clock",
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "T Mono Start Ns"
+        }
+      },
+      "required": [
+        "evidence_id",
+        "kind",
+        "survey_id"
+      ],
+      "title": "EvidenceReference",
+      "type": "object"
+    },
+    "ModelRef": {
+      "additionalProperties": false,
+      "description": "An ML model used by a producer. License must be verified from the official source.",
+      "properties": {
+        "license": {
+          "description": "SPDX id or license name as verified at the official source",
+          "title": "License",
+          "type": "string"
+        },
+        "license_url": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "License Url"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "training_data": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Training Data"
+        },
+        "validated_metrics_ref": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "path/ID of a measured evaluation report; null = not validated",
+          "title": "Validated Metrics Ref"
+        },
+        "version": {
+          "title": "Version",
+          "type": "string"
+        },
+        "weights_sha256": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Weights Sha256"
+        }
+      },
+      "required": [
+        "name",
+        "version",
+        "license"
+      ],
+      "title": "ModelRef",
+      "type": "object"
+    },
+    "PointGeometry": {
+      "additionalProperties": false,
+      "properties": {
+        "coordinates": {
+          "description": "GeoJSON position [lon, lat] in WGS84 (EPSG:4326)",
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "description": "longitude, degrees (position 0)",
+              "maximum": 180,
+              "minimum": -180,
+              "type": "number"
+            },
+            {
+              "description": "latitude, degrees (position 1)",
+              "maximum": 90,
+              "minimum": -90,
+              "type": "number"
+            }
+          ],
+          "title": "Coordinates",
+          "type": "array"
+        },
+        "type": {
+          "const": "Point",
+          "default": "Point",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "coordinates"
+      ],
+      "title": "PointGeometry",
+      "type": "object"
+    },
+    "Provenance": {
+      "additionalProperties": false,
+      "properties": {
+        "algorithm": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Algorithm"
+        },
+        "algorithm_version": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Algorithm Version"
+        },
+        "created_utc": {
+          "format": "date-time",
+          "title": "Created Utc",
+          "type": "string"
+        },
+        "data_status": {
+          "$ref": "#/$defs/DataStatus"
+        },
+        "input_ids": {
+          "items": {
+            "pattern": "^(ast|cal|det|dfo|dup|evd|hzd|loc|mev|nrs|obs|oref|pose|rev|rseg|run|svy|trk|vseg|wid|wref|xtc)_[0-9A-HJKMNP-TV-Z]{26}$",
+            "type": "string"
+          },
+          "title": "Input Ids",
+          "type": "array"
+        },
+        "model": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ModelRef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "producer_module": {
+          "description": "e.g. 'mobile.capture', 'processing.width'",
+          "title": "Producer Module",
+          "type": "string"
+        },
+        "producer_version": {
+          "title": "Producer Version",
+          "type": "string"
+        },
+        "review_event_ids": {
+          "items": {
+            "description": "review event id: 'rev_' + 26 Crockford base32 chars",
+            "pattern": "^rev_[0-9A-HJKMNP-TV-Z]{26}$",
+            "type": "string"
+          },
+          "title": "Review Event Ids",
+          "type": "array"
+        },
+        "run_id": {
+          "anyOf": [
+            {
+              "description": "processing run id: 'run_' + 26 Crockford base32 chars",
+              "pattern": "^run_[0-9A-HJKMNP-TV-Z]{26}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Run Id"
+        }
+      },
+      "required": [
+        "data_status",
+        "producer_module",
+        "producer_version",
+        "created_utc"
+      ],
+      "title": "Provenance",
+      "type": "object"
+    },
+    "QualityFlag": {
+      "enum": [
+        "GNSS_LOW_ACCURACY",
+        "GNSS_GAP",
+        "GNSS_UNAVAILABLE",
+        "FRAME_TIME_ESTIMATED",
+        "FRAME_CLOCK_UNVERIFIED",
+        "FRAMES_DROPPED",
+        "IMU_RATE_LOW",
+        "IMU_UNAVAILABLE",
+        "MOUNT_UNCALIBRATED",
+        "SCALE_UNVERIFIED",
+        "INTRINSICS_NOMINAL",
+        "INTRINSICS_UNKNOWN",
+        "MOTION_BLUR",
+        "LOW_LIGHT",
+        "OCCLUDED",
+        "SINGLE_VIEW",
+        "EXTRAPOLATED",
+        "MODEL_UNVALIDATED",
+        "SYNTHETIC_INPUT",
+        "PRIVACY_UNREDACTED",
+        "SAFETY_PROTOCOL_DEVIATION"
+      ],
+      "title": "QualityFlag",
+      "type": "string"
+    },
+    "ReviewStatus": {
+      "enum": [
+        "unreviewed",
+        "confirmed",
+        "rejected",
+        "corrected",
+        "needs_more_evidence"
+      ],
+      "title": "ReviewStatus",
+      "type": "string"
+    },
+    "Uncertainty": {
+      "additionalProperties": false,
+      "description": "Uncertainty of one scalar. ``unit`` must equal the unit of the quantity it qualifies.",
+      "properties": {
+        "confidence_level": {
+          "description": "e.g. 0.68 for 1-sigma, 0.95",
+          "exclusiveMaximum": 1,
+          "exclusiveMinimum": 0,
+          "title": "Confidence Level",
+          "type": "number"
+        },
+        "kind": {
+          "enum": [
+            "std_dev",
+            "half_width_ci",
+            "accuracy_radius"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "method": {
+          "description": "how it was obtained, e.g. 'android_h_acc', 'bootstrap'",
+          "minLength": 1,
+          "title": "Method",
+          "type": "string"
+        },
+        "unit": {
+          "$ref": "#/$defs/Unit"
+        },
+        "value": {
+          "minimum": 0,
+          "title": "Value",
+          "type": "number"
+        }
+      },
+      "required": [
+        "value",
+        "unit",
+        "kind",
+        "confidence_level",
+        "method"
+      ],
+      "title": "Uncertainty",
+      "type": "object"
+    },
+    "Unit": {
+      "enum": [
+        "m",
+        "s",
+        "ns",
+        "m/s",
+        "m/s^2",
+        "rad/s",
+        "deg",
+        "px",
+        "1"
+      ],
+      "title": "Unit",
+      "type": "string"
+    }
+  },
+  "$id": "https://margatlas.local/schemas/MotionEvent.v0.1.0.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "candidate_type": {
+      "enum": [
+        "pothole_like_impact",
+        "speed_breaker_like",
+        "rough_surface_segment",
+        "isolated_shock_unclassified"
+      ],
+      "title": "Candidate Type",
+      "type": "string"
+    },
+    "chainage_m": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Chainage M"
+    },
+    "chainage_uncertainty_m": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Chainage Uncertainty M"
+    },
+    "contract": {
+      "const": "margatlas.MotionEvent",
+      "default": "margatlas.MotionEvent",
+      "title": "Contract",
+      "type": "string"
+    },
+    "contract_version": {
+      "const": "0.1.0",
+      "default": "0.1.0",
+      "title": "Contract Version",
+      "type": "string"
+    },
+    "duration_s": {
+      "exclusiveMinimum": 0,
+      "title": "Duration S",
+      "type": "number"
+    },
+    "evidence": {
+      "description": "at least one evidence reference",
+      "items": {
+        "$ref": "#/$defs/EvidenceReference"
+      },
+      "minItems": 1,
+      "title": "Evidence",
+      "type": "array"
+    },
+    "features": {
+      "additionalProperties": {
+        "anyOf": [
+          {
+            "type": "number"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "description": "explainable signal features (SI units, see docs/MOTION.md)",
+      "title": "Features",
+      "type": "object"
+    },
+    "local_crs_epsg": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Local Crs Epsg"
+    },
+    "motion_event_id": {
+      "description": "motion evidence event (M11) id: 'mev_' + 26 Crockford base32 chars",
+      "pattern": "^mev_[0-9A-HJKMNP-TV-Z]{26}$",
+      "title": "Motion Event Id",
+      "type": "string"
+    },
+    "mount_quality": {
+      "enum": [
+        "good",
+        "acceptable",
+        "poor",
+        "unknown"
+      ],
+      "title": "Mount Quality",
+      "type": "string"
+    },
+    "provenance": {
+      "$ref": "#/$defs/Provenance"
+    },
+    "quality_flags": {
+      "items": {
+        "$ref": "#/$defs/QualityFlag"
+      },
+      "title": "Quality Flags",
+      "type": "array"
+    },
+    "quality_indicators": {
+      "additionalProperties": {
+        "anyOf": [
+          {
+            "type": "number"
+          },
+          {
+            "type": "string"
+          },
+          {
+            "type": "boolean"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "title": "Quality Indicators",
+      "type": "object"
+    },
+    "review_status": {
+      "$ref": "#/$defs/ReviewStatus",
+      "default": "unreviewed"
+    },
+    "rule_explanation": {
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1,
+      "title": "Rule Explanation",
+      "type": "array"
+    },
+    "rule_scores": {
+      "additionalProperties": {
+        "type": "number"
+      },
+      "description": "per-candidate-type rule score in [0, 1]",
+      "title": "Rule Scores",
+      "type": "object"
+    },
+    "speed_mps": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Speed Mps"
+    },
+    "speed_uncertainty_mps": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Speed Uncertainty Mps"
+    },
+    "status": {
+      "const": "candidate_unverified",
+      "default": "candidate_unverified",
+      "title": "Status",
+      "type": "string"
+    },
+    "survey_id": {
+      "description": "survey session id: 'svy_' + 26 Crockford base32 chars",
+      "pattern": "^svy_[0-9A-HJKMNP-TV-Z]{26}$",
+      "title": "Survey Id",
+      "type": "string"
+    },
+    "t_end_mono_ns": {
+      "description": "Monotonic ns on the survey device clock",
+      "minimum": 0,
+      "title": "T End Mono Ns",
+      "type": "integer"
+    },
+    "t_peak_mono_ns": {
+      "description": "Monotonic ns on the survey device clock",
+      "minimum": 0,
+      "title": "T Peak Mono Ns",
+      "type": "integer"
+    },
+    "t_start_mono_ns": {
+      "description": "Monotonic ns on the survey device clock",
+      "minimum": 0,
+      "title": "T Start Mono Ns",
+      "type": "integer"
+    },
+    "timing_uncertainty_s": {
+      "description": "IMU-to-GNSS clock alignment + peak localisation",
+      "minimum": 0,
+      "title": "Timing Uncertainty S",
+      "type": "number"
+    },
+    "vehicle_position": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/PointGeometry"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "vehicle (phone) position at the peak, WGS84"
+    },
+    "vehicle_position_uncertainty": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Uncertainty"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "vibration_index_note": {
+      "const": "smartphone_vibration_not_iri",
+      "default": "smartphone_vibration_not_iri",
+      "title": "Vibration Index Note",
+      "type": "string"
+    }
+  },
+  "required": [
+    "motion_event_id",
+    "survey_id",
+    "candidate_type",
+    "t_start_mono_ns",
+    "t_peak_mono_ns",
+    "t_end_mono_ns",
+    "duration_s",
+    "timing_uncertainty_s",
+    "vehicle_position",
+    "features",
+    "rule_scores",
+    "rule_explanation",
+    "mount_quality",
+    "quality_indicators",
+    "provenance",
+    "evidence"
+  ],
+  "title": "MotionEvent",
+  "type": "object"
+}

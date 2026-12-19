@@ -326,7 +326,7 @@ image-IoU tracker without motion compensation 0.312 continuity. Under GNSS σ 2 
 ### Not verified
 No annotated field tracks; no appearance cue; cross-track candidates have low precision by design (M10 decides).
 
-## M10 — GNSS + IMU pose fusion and offset-corrected object geolocation — **at acceptance gate (2026-12-19, SYNTHETIC only)**
+## M10 — GNSS + IMU pose fusion and offset-corrected object geolocation — **done (2026-12-19, SYNTHETIC only)**
 
 ### Delivered
 * `processing/src/margatlas/positioning/` + `margatlas locate run|reference-template|import-references|validate`:
@@ -348,3 +348,21 @@ separate; 1 of 2,961 distinct-neighbour assessments merged. 11 M10 tests; full g
 ### Not verified
 No independent field reference positions; real urban GNSS multipath, slopes and cambers untested. Smartphone
 accuracy is metre-level; nothing here supports centimetre claims.
+
+## M11 — Road surface motion and vibration intelligence — **at acceptance gate (2026-12-20, SYNTHETIC only)**
+
+### Delivered
+`processing/src/margatlas/motion/` + `margatlas motion`: timestamp cleaning and irregular-sampling handling,
+gravity compensation that follows mount re-orientation, device→vehicle axes (mount or GNSS-correlated), IMU–GNSS
+lag estimate, band-pass filtering, windowed RMS / crest / kurtosis / FFT bands, speed-normalised vibration index,
+peak detection, mount quality grade, explainable candidate rules (pothole-like, speed-breaker-like, rough
+segment, unclassified shock), stationary vibration gated out, CNN-GRU readiness gate (not trained: no labels),
+`MotionEvent` contract (candidate only, "smartphone_vibration_not_iri").
+
+### Verified (SYNTHETIC half-car, held-out seeds 100–109 × 8 scenarios, docs/benchmarks/m11_motion_sim.json)
+Baseline: pothole-like recall 0.90 (correct type 0.90), precision 0.84; speed-breaker 0.87 / 0.93; rough segment
+0.90 / 0.84; 0 false candidates per km; robust to no gyroscope, 0.5 s clock offset, 25° mount re-orientation and
+sampling gaps; rough-segment recall drops to 0.45–0.5 at 6 or 16 m/s. 12 M11 tests; full gate 234 passed.
+
+### Not verified
+No field data or independent labels; thresholds provisional; no two-wheeler model; not IRI.

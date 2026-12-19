@@ -128,7 +128,7 @@
       "type": "string"
     },
     "target_id": {
-      "pattern": "^(ast|cal|det|dfo|dup|evd|hzd|loc|nrs|obs|oref|pose|rev|rseg|run|svy|trk|vseg|wid|wref|xtc)_[0-9A-HJKMNP-TV-Z]{26}$",
+      "pattern": "^(ast|cal|det|dfo|dup|evd|hzd|loc|mev|nrs|obs|oref|pose|rev|rseg|run|svy|trk|vseg|wid|wref|xtc)_[0-9A-HJKMNP-TV-Z]{26}$",
       "title": "Target Id",
       "type": "string"
     }

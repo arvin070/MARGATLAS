@@ -12,7 +12,11 @@
 | (pre-M09) | Fusion prototype: offset-aware geolocation, tracking, evidence fusion — built before the M08–M10 briefs | prototype (simulation only); to be reworked in M09/M10 |
 | M08 | Carriageway width measurement and road geometry (IPM, segmentation, cross-sections, profile, narrow sections, field-validation workflow) | done (synthetic only) |
 | M09 | Multi-frame object tracking and duplicate removal | done (synthetic only) |
-| M10 | GNSS + IMU pose fusion, offset-corrected object geolocation, spatial duplicate removal | at gate (synthetic only) |
+| M10 | GNSS + IMU pose fusion, offset-corrected object geolocation, spatial duplicate removal | done (synthetic only) |
+| M11 | Road-surface motion and vibration intelligence (smartphone IMU; not IRI) | at gate (synthetic only) |
+| M12 | Multimodal road hazard evidence fusion | next |
+| M13 | Hazard assessment and preventive intervention recommendations | queued |
+| M14 | Backend, spatial database and processing workflow | queued |
 | later | Hazard review priorities, FastAPI + PostGIS, React/MapLibre dashboard, KML/KMZ/GeoJSON exports | not yet specified |
 
 Provisional research targets (not guarantees, not official standards): defect precision ≥ 85 %,

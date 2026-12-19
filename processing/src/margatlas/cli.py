@@ -446,6 +446,22 @@ def _cmd_locate(a: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_motion(a: argparse.Namespace) -> int:
+    from .motion.pipeline import motion_survey
+
+    root = _ddir(a)
+    out = motion_survey(
+        _resolve_pkg(a.package, a.data_dir),
+        Path(a.alignment_run),
+        root / "runs",
+        mount_cal=Path(a.mount_cal) if a.mount_cal else None,
+        labels_csv=Path(a.labels) if a.labels else None,
+        force=a.force,
+    )
+    print(f"MOTION: {out}\n" + (out / "motion_summary.json").read_text())
+    return 0
+
+
 def _cmd_width(a: argparse.Namespace) -> int:
     from .width import validation as V
 
@@ -731,6 +747,15 @@ def main(argv: list[str] | None = None) -> int:
     l4.add_argument("--out", required=True)
     l4.add_argument("--match-radius-m", type=float, default=10.0)
     lc.set_defaults(fn=_cmd_locate)
+
+    mo = sub.add_parser("motion", help="M11: road-surface motion and vibration evidence (smartphone IMU, not IRI)")
+    mo.add_argument("package")
+    mo.add_argument("--alignment-run", required=True)
+    mo.add_argument("--mount-cal", help="M05 mount calibration (device -> vehicle axes)")
+    mo.add_argument("--labels", help="independently labelled motion events (CNN-GRU readiness check only)")
+    mo.add_argument("--data-dir")
+    mo.add_argument("--force", action="store_true")
+    mo.set_defaults(fn=_cmd_motion)
 
     wd = sub.add_parser("width", help="M08: carriageway width measurement, profile, narrow sections, field validation")
     wsub = wd.add_subparsers(dest="what", required=True)

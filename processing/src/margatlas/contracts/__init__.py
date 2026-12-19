@@ -34,6 +34,7 @@ from .derived import (
 )
 from .fusion import DefectObservation
 from .ingest import ClockModel, FrameAssociation, FrameQuality, SurveyQualityReport, SyncEstimate
+from .motion import MotionEvent
 from .positioning import DuplicateResolution, ObjectLocation, ObjectReference
 from .tracking import CrossTrackCandidate, ObjectTrack
 from .width import NarrowRoadSection, WidthReference
@@ -77,6 +78,7 @@ CONTRACTS = {
         ObjectLocation,
         DuplicateResolution,
         ObjectReference,
+        MotionEvent,
     )
 }
 
@@ -97,6 +99,7 @@ ID_FIELDS = {
     "ObjectLocation": "object_location_id",
     "DuplicateResolution": "duplicate_resolution_id",
     "ObjectReference": "object_reference_id",
+    "MotionEvent": "motion_event_id",
 }
 
 

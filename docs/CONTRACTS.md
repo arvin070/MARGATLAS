@@ -150,6 +150,7 @@ measured evaluation report (`ModelRef.validated_metrics_ref == null`) must carry
 | ObjectLocation (M10, v0.1.0; ID prefix `loc`) — offset-corrected position or unresolved; phone tag as baseline | positioning run | JSONL |
 | DuplicateResolution (M10, v0.1.0; ID prefix `dup`) | positioning run | JSONL |
 | ObjectReference (M10, v0.1.0; ID prefix `oref`) — independent surveyed position (σ ≤ 0.5 m) | validation | JSONL |
+| MotionEvent (M11, v0.1.0; ID prefix `mev`) — candidate only, never IRI | motion run | JSONL |
 
 ## 11. CSV stream rules
 
