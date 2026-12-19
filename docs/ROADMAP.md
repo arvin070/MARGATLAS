@@ -9,8 +9,11 @@
 | M05 | Camera calibration and orientation: checkerboard intrinsics, distortion, mount height, camera→vehicle transform, orientation filter, ground plane, pixel→ground projection | done (synthetic renders only) |
 | M06 | Road damage intelligence: dataset/licence verification, route-split training, YOLO/U-Net/SegFormer investigation, VisualDetection records, measured metrics | done (CPU baseline; targets not met) |
 | M07 | Roadside asset and pedestrian infrastructure intelligence: AssetObservation records, per-class evaluation on independent labels | pipeline done; no labelled data → no class validated |
-| M08 | Offset-aware geolocation, tracking and evidence fusion (scope chosen from the original architecture) | done (simulation only) |
-| later | Width estimation, hazard review priorities, FastAPI + PostGIS, React/MapLibre dashboard, KML/KMZ/GeoJSON exports | not yet specified |
+| (pre-M09) | Fusion prototype: offset-aware geolocation, tracking, evidence fusion — built before the M08–M10 briefs | prototype (simulation only); to be reworked in M09/M10 |
+| M08 | Carriageway width measurement and road geometry (IPM, segmentation, cross-sections, profile, narrow sections, field-validation workflow) | at gate (synthetic only) |
+| M09 | Multi-frame object tracking and duplicate removal | next |
+| M10 | Spatial verification of uncertain associations | specified later |
+| later | Hazard review priorities, FastAPI + PostGIS, React/MapLibre dashboard, KML/KMZ/GeoJSON exports | not yet specified |
 
 Provisional research targets (not guarantees, not official standards): defect precision ≥ 85 %,
 recall ≥ 80 %; asset precision ≥ 85 %; width MAE ≤ 0.30 m; length error ≤ 2 %; median geolocation

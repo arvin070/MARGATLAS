@@ -1,4 +1,4 @@
-"""M08 pipeline: geolocate M06/M07 detections and fuse them into physical-object observations.
+"""Fusion prototype pipeline: geolocate M06/M07 detections and fuse them into physical-object observations.
 
 Inputs: survey package; its M03 ingest run (frame-time uncertainty); its M04 alignment run (poses, heading, path);
 an M05 device + mount calibration; one or more detection runs (M06 ``detections.jsonl`` and/or M07
@@ -203,7 +203,7 @@ def fuse_survey(
             if len({m.frame_key for m in c.members}) == 1:
                 flags.add(QualityFlag.SINGLE_VIEW)
             if not mc.scale_verified:
-                flags.add(QualityFlag.MOUNT_UNCALIBRATED)
+                flags.add(QualityFlag.SCALE_UNVERIFIED)
             pos = unc = reason = None
             ch = lat_off = None
             if c.located:

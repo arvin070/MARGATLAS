@@ -11,6 +11,7 @@
         "IMU_RATE_LOW",
         "IMU_UNAVAILABLE",
         "MOUNT_UNCALIBRATED",
+        "SCALE_UNVERIFIED",
         "INTRINSICS_NOMINAL",
         "INTRINSICS_UNKNOWN",
         "MOTION_BLUR",

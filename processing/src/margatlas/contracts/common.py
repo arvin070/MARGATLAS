@@ -56,6 +56,8 @@ ID_PREFIXES = {
     "run": "processing run",
     "trk": "track",
     "dfo": "defect observation (fused)",
+    "nrs": "narrow road section",
+    "wref": "width reference measurement (field)",
 }
 ID_PATTERN = r"^(" + "|".join(sorted(ID_PREFIXES)) + r")_[0-9A-HJKMNP-TV-Z]{26}$"
 
@@ -218,6 +220,7 @@ class QualityFlag(StrEnum):
     IMU_RATE_LOW = "IMU_RATE_LOW"
     IMU_UNAVAILABLE = "IMU_UNAVAILABLE"
     MOUNT_UNCALIBRATED = "MOUNT_UNCALIBRATED"
+    SCALE_UNVERIFIED = "SCALE_UNVERIFIED"  # mount has a height but no passed physical scale check
     INTRINSICS_NOMINAL = "INTRINSICS_NOMINAL"
     INTRINSICS_UNKNOWN = "INTRINSICS_UNKNOWN"
     MOTION_BLUR = "MOTION_BLUR"

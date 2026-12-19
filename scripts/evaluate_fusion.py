@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""SYNTHETIC evaluation of M08 geolocation + fusion (simulation only - not field accuracy).
+"""SYNTHETIC evaluation of the fusion prototype geolocation + fusion (simulation only - not field accuracy).
 
-cd processing && uv run python ../scripts/evaluate_m08.py --seeds 10 --out ../docs/benchmarks/m08_fusion_eval.json
+cd processing && uv run python ../scripts/evaluate_fusion.py --seeds 10 --out ../docs/benchmarks/fusion_eval.json
 """
 
 from __future__ import annotations
@@ -49,7 +49,7 @@ def main() -> int:
         }
         print(f"{name:32s} " + " ".join(f"{k}={res[name][k]}" for k in KEYS))
     doc = {
-        "what": "M08 geolocation + fusion on synthetic scenes (known truth); not field accuracy",
+        "what": "fusion prototype geolocation + fusion on synthetic scenes (known truth); not field accuracy",
         "seeds": a.seeds,
         "targets_provisional": {"median_geoloc_error_m": "<= 5", "duplicate_rate": "<= 0.05"},
         "results": res,

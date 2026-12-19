@@ -399,6 +399,57 @@ def _cmd_fuse(a: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_width(a: argparse.Namespace) -> int:
+    from .width import validation as V
+
+    if a.what == "run":
+        from dataclasses import replace
+
+        from .width.pipeline import WidthParams, measure_survey
+        from .width.profile import ProfileParams
+
+        root = _ddir(a)
+        prm = WidthParams(
+            imu_correction=not a.no_imu_correction,
+            refine_pitch=not a.no_pitch_refinement,
+            profile=replace(ProfileParams(), bin_m=a.bin_m, narrow_threshold_m=a.narrow_threshold_m),
+        )
+        out = measure_survey(
+            _resolve_pkg(a.package, a.data_dir),
+            Path(a.ingest_run),
+            Path(a.alignment_run),
+            Path(a.device_cal),
+            Path(a.mount_cal),
+            root / "runs",
+            orientation_run=Path(a.orientation_run) if a.orientation_run else None,
+            occluder_runs=[Path(x) for x in a.occluders],
+            params=prm,
+            force=a.force,
+        )
+        print(f"WIDTH: {out}\n" + (out / "width_summary.json").read_text())
+    elif a.what == "reference-template":
+        print(f"TEMPLATE: {V.write_template(Path(a.out))}")
+    elif a.what == "import-references":
+        refs = V.import_references(Path(a.csv), Path(a.out))
+        print(f"IMPORTED {len(refs)} reference cross-sections -> {a.out}")
+    elif a.what == "validate":
+        rep = V.validate(
+            [Path(x) for x in a.runs],
+            Path(a.references),
+            Path(a.out),
+            match_radius_m=a.match_radius_m,
+            exclude_sites=tuple(a.exclude_sites),
+        )
+        print(json.dumps({k: rep[k] for k in ("what", "coverage", "per_reference", "provisional_target")}, indent=1))
+    elif a.what == "simulate":
+        from .width.simulate import default_cases, run_case
+
+        res = [run_case(c, seed=s) for c in default_cases(a.frames) for s in range(a.seeds)]
+        Path(a.out).write_text(json.dumps(res, indent=1) + "\n")
+        print(f"SIMULATED {len(res)} case runs -> {a.out} (SYNTHETIC, not field accuracy)")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="margatlas")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -598,6 +649,39 @@ def main(argv: list[str] | None = None) -> int:
     fu.add_argument("--data-dir")
     fu.add_argument("--force", action="store_true")
     fu.set_defaults(fn=_cmd_fuse)
+
+    wd = sub.add_parser("width", help="M08: carriageway width measurement, profile, narrow sections, field validation")
+    wsub = wd.add_subparsers(dest="what", required=True)
+    w1 = wsub.add_parser("run", help="measure carriageway width along a survey")
+    w1.add_argument("package")
+    w1.add_argument("--ingest-run", required=True)
+    w1.add_argument("--alignment-run", required=True)
+    w1.add_argument("--device-cal", required=True)
+    w1.add_argument("--mount-cal", required=True)
+    w1.add_argument("--orientation-run", help="M05 orientation run of this package (IMU pitch/roll correction)")
+    w1.add_argument("--no-imu-correction", action="store_true", help="static mount only (flagged, larger sigma)")
+    w1.add_argument("--no-pitch-refinement", action="store_true", help="disable parallel-edge pitch refinement")
+    w1.add_argument("--occluders", nargs="*", default=[], help="detection runs whose vehicle/person boxes occlude")
+    w1.add_argument("--bin-m", type=float, default=10.0)
+    w1.add_argument("--narrow-threshold-m", type=float, default=5.5)
+    w1.add_argument("--data-dir")
+    w1.add_argument("--force", action="store_true")
+    w2 = wsub.add_parser("reference-template", help="write the field reference CSV template")
+    w2.add_argument("out")
+    w3 = wsub.add_parser("import-references", help="validate + import field reference CSV (all-or-nothing)")
+    w3.add_argument("csv")
+    w3.add_argument("--out", required=True)
+    w4 = wsub.add_parser("validate", help="compare width runs with imported field references")
+    w4.add_argument("--runs", nargs="+", required=True)
+    w4.add_argument("--references", required=True)
+    w4.add_argument("--out", required=True)
+    w4.add_argument("--match-radius-m", type=float, default=3.0)
+    w4.add_argument("--exclude-sites", nargs="*", default=[], help="sites used for tuning (must not be scored)")
+    w5 = wsub.add_parser("simulate", help="SYNTHETIC orientation evaluation (not field accuracy)")
+    w5.add_argument("--out", required=True)
+    w5.add_argument("--frames", type=int, default=30)
+    w5.add_argument("--seeds", type=int, default=1)
+    wd.set_defaults(fn=_cmd_width)
 
     a = ap.parse_args(argv)
     return a.fn(a)

@@ -81,6 +81,7 @@ def generate(
     gnss_dropout_s: tuple[float, float] | None = None,
     omit_gyro: bool = False,
     omit_anchors: bool = False,
+    video_frame_source=None,
 ) -> Path:
     """Write a synthetic package to ``out_dir`` (must not exist or be empty) and return it.
 
@@ -92,6 +93,8 @@ def generate(
     video_effects: blur 30-50 % and darken 60-80 % of the video duration;
     gnss_clock_drift_ppm: GNSS UTC advances (1+d) x monotonic time;
     gnss_dropout_s: (start, end) seconds without GNSS fixes; omit_gyro / omit_anchors: drop those streams.
+    video_frame_source: optional callable frame_index -> BGR uint8 image (video_size) encoded instead of the
+    ffmpeg test pattern (e.g. SYNTHETIC rendered road scenes for M08 tests).
     """
     out = Path(out_dir)
     if out.exists() and any(out.iterdir()):
@@ -212,17 +215,12 @@ def generate(
             ]
         if removed:
             vf.append("select='not(" + "+".join(f"eq(n\\,{i})" for i in removed) + ")'")
-        cmd = [
-            "ffmpeg",
-            "-v",
-            "error",
-            "-f",
-            "lavfi",
-            "-i",
-            f"testsrc2=size={w}x{h}:rate={video_fps}",
-            "-frames:v",
-            str(nframes),
-        ]
+        src = (
+            ["-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{w}x{h}", "-r", str(video_fps), "-i", "-"]
+            if video_frame_source is not None
+            else ["-f", "lavfi", "-i", f"testsrc2=size={w}x{h}:rate={video_fps}"]
+        )
+        cmd = ["ffmpeg", "-v", "error", *src, "-frames:v", str(nframes)]
         if len(vf) > 1:
             cmd += ["-vf", ",".join(vf), "-fps_mode", "passthrough"]
         cmd += [
@@ -232,10 +230,16 @@ def generate(
             "yuv420p",
             "-bitexact",
             "-metadata",
-            "comment=SYNTHETIC test pattern - not field video",
+            "comment=SYNTHETIC rendered scene - not field video"
+            if video_frame_source is not None
+            else "comment=SYNTHETIC test pattern - not field video",
             "video/seg_000.mp4",
         ]
-        subprocess.run(cmd, cwd=out, check=True)
+        if video_frame_source is not None:
+            data = b"".join(video_frame_source(i).astype("uint8").tobytes() for i in range(nframes))
+            subprocess.run(cmd, cwd=out, check=True, input=data)
+        else:
+            subprocess.run(cmd, cwd=out, check=True)
         cam = []
         for i in range(nframes):
             jitter = rng.randint(-200_000, 200_000)

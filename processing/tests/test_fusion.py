@@ -1,4 +1,4 @@
-"""M08 tests: offset-aware geolocation math, association/fusion rules, contract, synthetic evaluation bounds,
+"""Fusion prototype tests: offset-aware geolocation math, association/fusion rules, contract, synthetic evaluation bounds,
 and the end-to-end pipeline on a synthetic survey (M03 + M04 + synthetic calibration + detections)."""
 
 import json
@@ -299,6 +299,6 @@ def test_pipeline_fuses_static_defect_across_frames(tmp_path):
     assert 0 < located[0].lateral_offset_m < 2.0 and located[0].chainage_m is not None
     unl = [o for o in obs if o.position is None]
     assert len(unl) == 1 and "horizon" in unl[0].position_unavailable_reason
-    assert "MOUNT_UNCALIBRATED" in [f.value for f in located[0].quality_flags]
+    assert "SCALE_UNVERIFIED" in [f.value for f in located[0].quality_flags]
     with pytest.raises(FileExistsError):
         fuse_survey(pkg, ing, ali, tmp_path / "dev.json", tmp_path / "mount.json", [det_run], runs)

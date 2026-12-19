@@ -141,7 +141,10 @@ measured evaluation report (`ModelRef.validated_metrics_ref == null`) must carry
 | AlignedGnssSample (M04, v0.1.0) | alignment run | CSV rows |
 | AlignmentSummary (M04, v0.1.0) | alignment run | JSON |
 | IntrinsicsReport, MountCalibration (M05, v0.1.0) | calibration store | JSON |
-| DefectObservation (M08, v0.1.0; ID prefix `dfo`) | fusion run | JSONL |
+| DefectObservation (fusion prototype, v0.1.0; ID prefix `dfo`) | fusion run | JSONL |
+| WidthSample (extended in M08: measurement_kind, rejection_code, supporting frame, calibration ids, scale/orientation source, confidence, shoulders, sigma components) | width run | JSONL |
+| NarrowRoadSection (M08, v0.1.0; ID prefix `nrs`) | width run | JSONL |
+| WidthReference (M08, v0.1.0; ID prefix `wref`) — independent field measurement | validation | JSONL |
 
 ## 11. CSV stream rules
 

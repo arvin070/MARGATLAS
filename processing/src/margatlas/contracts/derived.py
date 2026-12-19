@@ -118,7 +118,12 @@ def _nullable_measure(value, unc, reason, unit: Unit, name: str) -> None:
 
 
 class WidthSample(Contract):
-    """Carriageway width at one chainage, measured perpendicular to the alignment in metres."""
+    """Carriageway width at one chainage, measured perpendicular to the road axis, in metres.
+
+    ``measurement_kind``: ``cross_section`` = one perpendicular cross-section in one frame (M08);
+    ``profile_bin`` = robust aggregate of the cross-sections in one chainage bin. Monocular widths take their
+    metric scale from the calibrated mount height (``scale_source``); relative/learned monocular depth is never a
+    metric source. Fields after ``evidence`` were added in 0.1.0 as optional (absent = unknown)."""
 
     contract: Literal["margatlas.WidthSample"] = "margatlas.WidthSample"
     contract_version: V = CONTRACT_VERSION
@@ -135,6 +140,31 @@ class WidthSample(Contract):
     provenance: Provenance
     quality_flags: QualityFlags
     evidence: Evidence
+    measurement_kind: Literal["cross_section", "profile_bin"] = "cross_section"
+    rejection_code: str | None = Field(default=None, pattern=r"^[a-z_]+$", max_length=64)
+    segment_id: IdOf("vseg") | None = Field(default=None, description="supporting video segment (cross_section)")
+    frame_index: int | None = Field(default=None, ge=0, description="supporting frame (cross_section)")
+    frames_used: int | None = Field(default=None, ge=0, description="distinct frames aggregated (profile_bin)")
+    measurements_used: int | None = Field(default=None, ge=0, description="cross-sections aggregated (profile_bin)")
+    device_calibration_id: IdOf("cal") | None = None
+    mount_calibration_id: IdOf("cal") | None = None
+    scale_source: Literal["calibrated_mount_height", "physical_measurement", "none"] | None = None
+    orientation_source: Literal["mount_static", "mount_plus_imu"] | None = None
+    camera_pitch_deg: float | None = Field(default=None, ge=-90, le=90, description="pitch vs road used (frame)")
+    camera_roll_deg: float | None = Field(default=None, ge=-90, le=90, description="roll vs road used (frame)")
+    station_forward_m: float | None = Field(default=None, gt=0, description="cross-section distance ahead of camera")
+    confidence: float | None = Field(
+        default=None, ge=0, le=1, description="heuristic ranking score (segmentation x uncertainty), not a probability"
+    )
+    surface_width_m: float | None = Field(default=None, gt=0, le=60, description="paved surface incl. paved shoulders")
+    shoulder_status: Literal["paved_shoulder_detected", "no_paved_shoulder", "not_determined"] | None = None
+    shoulder_left_m: float | None = Field(default=None, ge=0, le=10)
+    shoulder_right_m: float | None = Field(default=None, ge=0, le=10)
+    edge_source_left: Literal["edge_marking", "surface_boundary"] | None = None
+    edge_source_right: Literal["edge_marking", "surface_boundary"] | None = None
+    sigma_components_m: dict[str, float] | None = Field(
+        default=None, description="1-sigma width components, e.g. edge_px, segmentation, mount_static, attitude_dynamic"
+    )
 
     @model_validator(mode="after")
     def _w(self) -> WidthSample:
@@ -145,6 +175,19 @@ class WidthSample(Contract):
             and QualityFlag.MOUNT_UNCALIBRATED in self.quality_flags
         ):
             raise ValueError("monocular width needs a calibrated mount; report null with a reason instead")
+        if self.method == "monocular_ground_plane" and self.width_m is not None and self.scale_source is not None:
+            if self.scale_source != "calibrated_mount_height":
+                raise ValueError("monocular width must take its scale from the calibrated mount height")
+        if self.width_m is not None and self.rejection_code is not None:
+            raise ValueError("rejection_code given for a valid width")
+        if self.measurement_kind == "cross_section" and (self.frames_used is not None):
+            raise ValueError("frames_used is for profile_bin records")
+        if self.measurement_kind == "profile_bin" and self.frame_index is not None:
+            raise ValueError("profile_bin records have no single supporting frame")
+        if self.surface_width_m is not None and self.width_m is not None and self.surface_width_m < self.width_m - 1e-6:
+            raise ValueError("surface width (incl. paved shoulders) cannot be smaller than carriageway width")
+        if self.shoulder_status != "paved_shoulder_detected" and (self.shoulder_left_m or self.shoulder_right_m):
+            raise ValueError("shoulder widths given without a detected paved shoulder")
         _no_synthetic_mismatch(self.provenance, self.quality_flags)
         return self
 
@@ -337,6 +380,8 @@ class ReviewEvent(Contract):
         "margatlas.VisualDetection",
         "margatlas.WidthSample",
         "margatlas.RoadSegment",
+        "margatlas.NarrowRoadSection",
+        "margatlas.DefectObservation",
     ]
     reviewer_id: str = Field(min_length=1, max_length=64, description="pseudonymous reviewer code")
     reviewer_role: Literal["engineer", "analyst"]

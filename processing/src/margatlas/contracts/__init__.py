@@ -34,6 +34,7 @@ from .derived import (
 )
 from .fusion import DefectObservation
 from .ingest import ClockModel, FrameAssociation, FrameQuality, SurveyQualityReport, SyncEstimate
+from .width import NarrowRoadSection, WidthReference
 
 CONTRACTS = {
     m.__name__: m
@@ -67,6 +68,8 @@ CONTRACTS = {
         IntrinsicsReport,
         MountCalibration,
         DefectObservation,
+        NarrowRoadSection,
+        WidthReference,
     )
 }
 
@@ -80,6 +83,8 @@ ID_FIELDS = {
     "HazardRecord": "hazard_id",
     "ReviewEvent": "review_event_id",
     "DefectObservation": "defect_observation_id",
+    "NarrowRoadSection": "narrow_section_id",
+    "WidthReference": "width_reference_id",
 }
 
 

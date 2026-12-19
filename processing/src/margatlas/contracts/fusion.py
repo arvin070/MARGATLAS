@@ -1,4 +1,4 @@
-"""M08 contract: fused, geolocated road-defect observation (v0.1.0). Assets use AssetObservation."""
+"""Fusion prototype contract: fused, geolocated road-defect observation (v0.1.0). Assets use AssetObservation."""
 
 from __future__ import annotations
 

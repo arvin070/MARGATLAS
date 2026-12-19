@@ -1,0 +1,2 @@
+site_id,cross_section_label,lat_deg,lon_deg,position_sigma_m,road_bearing_deg,reading_1_m,reading_2_m,reading_3_m,instrument,instrument_sigma_m,edge_definition,measured_utc,measured_by_role,independent_of_capture,notes
+EXAMPLE_site01,CS-01,13.0000000,80.2000000,0.5,90,6.98,7.01,,steel_tape,,carriageway_edge_line_outer,2027-01-10T04:30:00Z,surveyor-A,true,EXAMPLE ROW - delete before import; rows whose site_id starts with EXAMPLE are refused

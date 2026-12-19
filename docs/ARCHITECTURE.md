@@ -90,14 +90,24 @@ import, route/near-duplicate grouped index), `pipeline` (training/evaluation via
 independence gate, survey observation → `VisualDetection` + `AssetObservation` + coverage report).
 Details: [ASSETS.md](ASSETS.md).
 
-## Implemented (M08) — `processing/src/margatlas/fusion/`
+## Fusion prototype (built before the M08–M10 briefs) — `processing/src/margatlas/fusion/`
 
 `geoloc` (pose interpolation from M04, ground point rule, world covariance, chainage/side), `fuse` (Mahalanobis
 association, inverse-variance fusion with correlated-error floor), `pipeline` (runs → `DefectObservation` /
 `AssetObservation` with positions), `simulate` (synthetic ground-truth evaluation). Details: [FUSION.md](FUSION.md).
 
-Data flow now: package → M03 → M04 (+ M05 calibration) → M06/M07 detections → M08 fused, geolocated observations
+Data flow now: package → M03 → M04 (+ M05 calibration) → M06/M07 detections → fusion prototype (geolocated observations; to be reworked in M09/M10)
 — the inputs for hazard review priorities, the backend and exports.
+
+## Implemented (M08) — `processing/src/margatlas/width/`
+
+`ipm` (distortion-corrected BEV, ground homography, width uncertainty Jacobian), `attitude` (M05 IMU pitch/roll per
+frame), `segment` (seeded appearance segmentation + markings), `section` (boundaries, shoulders, geometry/pitch
+check, survey pitch bias, perpendicular cross-sections, rejections), `profile` (chainage bins, narrow sections),
+`pipeline` (survey run → WidthSample / NarrowRoadSection), `validation` (field reference import and metrics),
+`render` + `simulate` (SYNTHETIC scenes with known truth). Details: [WIDTH.md](WIDTH.md).
+
+Inputs: package video + M03 frame times/quality, M04 poses/chainage/road segments, M05 calibration + orientation.
 
 ## Design decisions
 
@@ -119,6 +129,8 @@ Data flow now: package → M03 → M04 (+ M05 calibration) → M06/M07 detection
   forced by the model library. Splits are group-level over verified near-duplicates (no route IDs in RDD2022).
 * Asset absence is never inferred; streetlight operation is never inferred; a category is 'validated' only after
   per-class evaluation on independent (from-scratch, route-disjoint) labels.
+* Width scale comes only from the calibrated camera height; relative monocular depth is never a metric source;
+  unmeasurable cross-sections are kept as null widths with a rejection code.
 * Fused positions never claim more precision than the pose (correlated errors); unprojectable detections keep null
   positions.
 * No queues, agents, SLAM or 3D reconstruction; stages run sequentially to fit 6 GB VRAM / 15 GiB RAM.

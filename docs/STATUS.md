@@ -243,9 +243,10 @@ Details: docs/ASSETS.md.
 A ResNet50-FPN v2 backbone was benchmarked for a future M06 improvement run: with AMP 0.56 s / batch of 4 at 720 px,
 2.6 GB GPU (without AMP 1.03 s, 4.5 GB); not trained yet (M07 prioritised by the team).
 
-## M08 — Offset-aware geolocation, tracking and evidence fusion — **at acceptance gate (2026-12-19, simulation only)**
+## Fusion prototype (committed as "M08" in e68ff0d, before the team's M08–M10 briefs) — **prototype, simulation only**
 
-Scope chosen from the original architecture (team gave no M08 brief). `margatlas fuse`: pose interpolation (M04),
+Renumbered: the team defined M08 = carriageway width, M09 = tracking / duplicate removal, M10 = spatial
+verification; this prototype will be reworked in M09/M10. Scope at the time: next stage of the original architecture. `margatlas fuse`: pose interpolation (M04),
 ground projection (M05) with rejection, world covariance, Mahalanobis association, inverse-variance fusion with
 pose-variance floor, chainage/side, `DefectObservation` (new) and positioned `AssetObservation`. Synthetic evaluation
 (7 scenarios × 10 seeds): duplicates 0.0–1.4 %, median geolocation error 1.20–1.38 m (3.56 m at GNSS σ 3 m).
@@ -261,3 +262,33 @@ per-epoch validation-sample selection → epoch 6, 214 min on the RTX 3050). Tes
 (was 0.418), P 0.58 / R 0.48 / F1 0.53; India 0.314, Czech 0.248, China_MotorBike 0.706; potholes AP 0.43.
 India train-sample vs test gap 0.50 vs 0.31 (was 0.77 vs 0.23). **Provisional targets (P ≥ 85 %, R ≥ 80 %) still
 not met.** Not verified on MARGATLAS field captures (detections keep `MODEL_UNVALIDATED`). Details: docs/DAMAGE.md.
+
+## M08 — Carriageway width measurement and road geometry — **at acceptance gate (2026-12-19, SYNTHETIC only)**
+
+### Delivered
+* `processing/src/margatlas/width/`: distortion-corrected IPM + ground homography, per-frame IMU pitch/roll from the
+  M05 orientation run, training-free road-surface segmentation + marking detection, boundary extraction, edge-line
+  based paved-shoulder differentiation, geometry/pitch check (ρ = (dw/dx)/w), survey-level static pitch bias +
+  per-frame Bayesian pitch refinement, perpendicular cross-sections (5–15 m ahead), first-order width uncertainty
+  (edge pixels, segmentation, static mount, dynamic attitude), 16 rejection codes, chainage-bin profile, narrow
+  sections (below threshold / local constriction), survey pipeline and `margatlas width run|simulate|
+  reference-template|import-references|validate`.
+* Contracts: `WidthSample` extended (optional fields: measurement kind, rejection code, supporting frame,
+  calibration ids, scale/orientation source, confidence, shoulders, sigma components; monocular widths must take
+  their scale from the calibrated mount height), new `NarrowRoadSection` (`nrs`), `WidthReference` (`wref`);
+  new quality flag `SCALE_UNVERIFIED` (also used by the fusion prototype instead of MOUNT_UNCALIBRATED).
+* Field validation workflow: docs/WIDTH_VALIDATION.md, CSV template (docs/templates/), strict all-or-nothing import,
+  validation report (MAE, RMSE, bias, coverage, site-bootstrap CI, uncertainty calibration, by pitch / roll / run,
+  provisional-target status that refuses to judge below 20 references).
+* Synthetic package generator: optional rendered-frame video source (default output unchanged, fixtures identical).
+
+### Verified (SYNTHETIC rendered roads, not field data)
+18 M08 tests; full suite 198 passed. Preliminary sweep (1 seed × 24 frames per case; final 2-seed table in
+docs/benchmarks/m08_width_sim.json): default configuration (IMU + survey pitch bias + per-frame refinement) MAE
+0.075–0.083 m, coverage 0.62–0.71 for pitch −6° to −18° and two-wheeler lean σ 4°; no accepted error > 0.5 m;
+68 %-nominal 1σ coverage 0.72–0.81. Without IMU correction, a car with 1.5° dive: MAE 0.33 m. Grade change,
+parked vehicle, low-contrast verge: 0 accepted measurements. Frames on real tapers: +0.2 m bias (known limitation).
+
+### Not verified
+No field data, no independent reference measurements: the 0.30 m MAE target is NOT demonstrated. Real-world
+segmentation (worn edges, dust, wet roads, shadows, crowds) untested. No vehicle detector for occluders yet.

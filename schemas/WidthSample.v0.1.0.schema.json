@@ -122,7 +122,7 @@
         "record_id": {
           "anyOf": [
             {
-              "pattern": "^(ast|cal|det|dfo|evd|hzd|pose|rev|rseg|run|svy|trk|vseg|wid)_[0-9A-HJKMNP-TV-Z]{26}$",
+              "pattern": "^(ast|cal|det|dfo|evd|hzd|nrs|pose|rev|rseg|run|svy|trk|vseg|wid|wref)_[0-9A-HJKMNP-TV-Z]{26}$",
               "type": "string"
             },
             {
@@ -325,7 +325,7 @@
         },
         "input_ids": {
           "items": {
-            "pattern": "^(ast|cal|det|dfo|evd|hzd|pose|rev|rseg|run|svy|trk|vseg|wid)_[0-9A-HJKMNP-TV-Z]{26}$",
+            "pattern": "^(ast|cal|det|dfo|evd|hzd|nrs|pose|rev|rseg|run|svy|trk|vseg|wid|wref)_[0-9A-HJKMNP-TV-Z]{26}$",
             "type": "string"
           },
           "title": "Input Ids",
@@ -395,6 +395,7 @@
         "IMU_RATE_LOW",
         "IMU_UNAVAILABLE",
         "MOUNT_UNCALIBRATED",
+        "SCALE_UNVERIFIED",
         "INTRINSICS_NOMINAL",
         "INTRINSICS_UNKNOWN",
         "MOTION_BLUR",
@@ -474,12 +475,57 @@
   "$id": "https://margatlas.local/schemas/WidthSample.v0.1.0.schema.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
-  "description": "Carriageway width at one chainage, measured perpendicular to the alignment in metres.",
+  "description": "Carriageway width at one chainage, measured perpendicular to the road axis, in metres.\n\n``measurement_kind``: ``cross_section`` = one perpendicular cross-section in one frame (M08);\n``profile_bin`` = robust aggregate of the cross-sections in one chainage bin. Monocular widths take their\nmetric scale from the calibrated mount height (``scale_source``); relative/learned monocular depth is never a\nmetric source. Fields after ``evidence`` were added in 0.1.0 as optional (absent = unknown).",
   "properties": {
+    "camera_pitch_deg": {
+      "anyOf": [
+        {
+          "maximum": 90,
+          "minimum": -90,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "pitch vs road used (frame)",
+      "title": "Camera Pitch Deg"
+    },
+    "camera_roll_deg": {
+      "anyOf": [
+        {
+          "maximum": 90,
+          "minimum": -90,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "roll vs road used (frame)",
+      "title": "Camera Roll Deg"
+    },
     "chainage_m": {
       "minimum": 0,
       "title": "Chainage M",
       "type": "number"
+    },
+    "confidence": {
+      "anyOf": [
+        {
+          "maximum": 1,
+          "minimum": 0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "heuristic ranking score (segmentation x uncertainty), not a probability",
+      "title": "Confidence"
     },
     "contract": {
       "const": "margatlas.WidthSample",
@@ -493,6 +539,52 @@
       "title": "Contract Version",
       "type": "string"
     },
+    "device_calibration_id": {
+      "anyOf": [
+        {
+          "description": "device calibration id: 'cal_' + 26 Crockford base32 chars",
+          "pattern": "^cal_[0-9A-HJKMNP-TV-Z]{26}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Device Calibration Id"
+    },
+    "edge_source_left": {
+      "anyOf": [
+        {
+          "enum": [
+            "edge_marking",
+            "surface_boundary"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Edge Source Left"
+    },
+    "edge_source_right": {
+      "anyOf": [
+        {
+          "enum": [
+            "edge_marking",
+            "surface_boundary"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Edge Source Right"
+    },
     "evidence": {
       "description": "at least one evidence reference",
       "items": {
@@ -502,6 +594,57 @@
       "title": "Evidence",
       "type": "array"
     },
+    "frame_index": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "supporting frame (cross_section)",
+      "title": "Frame Index"
+    },
+    "frames_used": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "distinct frames aggregated (profile_bin)",
+      "title": "Frames Used"
+    },
+    "measurement_kind": {
+      "default": "cross_section",
+      "enum": [
+        "cross_section",
+        "profile_bin"
+      ],
+      "title": "Measurement Kind",
+      "type": "string"
+    },
+    "measurements_used": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "cross-sections aggregated (profile_bin)",
+      "title": "Measurements Used"
+    },
     "method": {
       "enum": [
         "monocular_ground_plane",
@@ -510,6 +653,36 @@
       ],
       "title": "Method",
       "type": "string"
+    },
+    "mount_calibration_id": {
+      "anyOf": [
+        {
+          "description": "device calibration id: 'cal_' + 26 Crockford base32 chars",
+          "pattern": "^cal_[0-9A-HJKMNP-TV-Z]{26}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Mount Calibration Id"
+    },
+    "orientation_source": {
+      "anyOf": [
+        {
+          "enum": [
+            "mount_static",
+            "mount_plus_imu"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Orientation Source"
     },
     "position": {
       "anyOf": [
@@ -531,11 +704,147 @@
       "title": "Quality Flags",
       "type": "array"
     },
+    "rejection_code": {
+      "anyOf": [
+        {
+          "maxLength": 64,
+          "pattern": "^[a-z_]+$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Rejection Code"
+    },
     "road_segment_id": {
       "description": "road segment id: 'rseg_' + 26 Crockford base32 chars",
       "pattern": "^rseg_[0-9A-HJKMNP-TV-Z]{26}$",
       "title": "Road Segment Id",
       "type": "string"
+    },
+    "scale_source": {
+      "anyOf": [
+        {
+          "enum": [
+            "calibrated_mount_height",
+            "physical_measurement",
+            "none"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Scale Source"
+    },
+    "segment_id": {
+      "anyOf": [
+        {
+          "description": "video segment id: 'vseg_' + 26 Crockford base32 chars",
+          "pattern": "^vseg_[0-9A-HJKMNP-TV-Z]{26}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "supporting video segment (cross_section)",
+      "title": "Segment Id"
+    },
+    "shoulder_left_m": {
+      "anyOf": [
+        {
+          "maximum": 10,
+          "minimum": 0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Shoulder Left M"
+    },
+    "shoulder_right_m": {
+      "anyOf": [
+        {
+          "maximum": 10,
+          "minimum": 0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Shoulder Right M"
+    },
+    "shoulder_status": {
+      "anyOf": [
+        {
+          "enum": [
+            "paved_shoulder_detected",
+            "no_paved_shoulder",
+            "not_determined"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Shoulder Status"
+    },
+    "sigma_components_m": {
+      "anyOf": [
+        {
+          "additionalProperties": {
+            "type": "number"
+          },
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "1-sigma width components, e.g. edge_px, segmentation, mount_static, attitude_dynamic",
+      "title": "Sigma Components M"
+    },
+    "station_forward_m": {
+      "anyOf": [
+        {
+          "exclusiveMinimum": 0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "cross-section distance ahead of camera",
+      "title": "Station Forward M"
+    },
+    "surface_width_m": {
+      "anyOf": [
+        {
+          "exclusiveMinimum": 0,
+          "maximum": 60,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "paved surface incl. paved shoulders",
+      "title": "Surface Width M"
     },
     "survey_id": {
       "description": "survey session id: 'svy_' + 26 Crockford base32 chars",

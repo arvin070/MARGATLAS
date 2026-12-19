@@ -118,13 +118,15 @@
         "margatlas.AssetObservation",
         "margatlas.VisualDetection",
         "margatlas.WidthSample",
-        "margatlas.RoadSegment"
+        "margatlas.RoadSegment",
+        "margatlas.NarrowRoadSection",
+        "margatlas.DefectObservation"
       ],
       "title": "Target Contract",
       "type": "string"
     },
     "target_id": {
-      "pattern": "^(ast|cal|det|dfo|evd|hzd|pose|rev|rseg|run|svy|trk|vseg|wid)_[0-9A-HJKMNP-TV-Z]{26}$",
+      "pattern": "^(ast|cal|det|dfo|evd|hzd|nrs|pose|rev|rseg|run|svy|trk|vseg|wid|wref)_[0-9A-HJKMNP-TV-Z]{26}$",
       "title": "Target Id",
       "type": "string"
     }

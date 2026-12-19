@@ -1,10 +1,12 @@
-# M08 — Offset-aware geolocation, tracking and evidence fusion
+# Fusion prototype — offset-aware geolocation, tracking and evidence fusion
 
 Code: `processing/src/margatlas/fusion/` · contract: `DefectObservation` (`contracts/fusion.py`, new ID prefix `dfo`);
 assets reuse `AssetObservation` (now with positions).
 
-**Scope note:** the team did not specify M08; it implements the next stage of the original architecture
-("tracking, offset-aware geolocation and evidence fusion"). All accuracy figures are from simulation.
+**Scope note:** built before the team's briefs, when no M08 had been specified (committed as "M08" in e68ff0d).
+The team has since defined M08 = carriageway width (docs/WIDTH.md), M09 = multi-frame tracking and duplicate
+removal and M10 = spatial verification; this prototype covers parts of M09/M10 and will be reworked there.
+All accuracy figures are from simulation.
 
 ## Command
 
@@ -12,7 +14,7 @@ assets reuse `AssetObservation` (now with positions).
 cd processing
 uv run margatlas fuse <survey_id> --ingest-run <M03 run> --alignment-run <M04 run> \
     --device-cal <M05 device calibration> --mount-cal <M05 mount calibration> --detections <M06 run> [<M07 run> ...]
-uv run python ../scripts/evaluate_m08.py --seeds 10 --out ../docs/benchmarks/m08_fusion_eval.json
+uv run python ../scripts/evaluate_fusion.py --seeds 10 --out ../docs/benchmarks/fusion_eval.json
 ```
 
 Outputs (`runs/<survey_id>/<run_id>/`): `geolocated_detections.csv` (per detection: UTM + WGS84 position, σ, range,
@@ -35,7 +37,7 @@ or the reason it could not be located), `defect_observations.jsonl`, `asset_obse
 6. **Chainage / side** — projected onto the M04 travelled path: chainage (lower bound after GNSS gaps) and signed
    lateral offset (+ left), `side_of_road` for assets.
 7. **Status and flags** — defects `uncertain` until an engineer review confirms; assets inherit `unsupported` when
-   their category has no validated detector; flags `SINGLE_VIEW`, `MOUNT_UNCALIBRATED` (scale not verified),
+   their category has no validated detector; flags `SINGLE_VIEW`, `SCALE_UNVERIFIED` (scale not verified),
    `FRAME_TIME_ESTIMATED`, plus member flags; evidence = member detections' frame evidence.
 
 ## Measured on synthetic scenes (10 seeds each; not field accuracy)
