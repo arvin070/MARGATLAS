@@ -577,3 +577,26 @@ phone offline reliability, redaction recall, and an external security review. No
 | Android `assembleDebug` + JVM unit tests | APK built (versionName 0.2.0, debug-signed); 18 unit tests passed |
 | `docker compose config` (no daemon needed) | valid |
 | `scripts/make_demo.py` | package + 5 exports produced via upload → worker → export; no local paths in outputs |
+| `scripts/verify_release.sh` on the release ZIP of `8a34aa6` (fresh directory, no venv / node_modules / data) | full gate passed (326 passed, 1 skipped; dashboard 38 + 12) in 2 min 43 s; Android `assembleDebug` + JVM unit tests passed from the ZIP |
+| Release scan (`make_release.sh`) | 576 entries; no secrets, weights, footage or keystores; no file > 20 MiB |
+
+**Found and fixed by the reproduction check:** the unanchored `.gitignore` rule `data/` had hidden the Kotlin package
+`org/margatlas/capture/data/` (`SessionDb.kt`) since M02, so the app could not be built from a clean checkout. The
+rules are now anchored to the repository root (commit `8a34aa6`).
+
+Reproduction caveat: verified on the development laptop with warm uv / npm / Gradle caches, not on a second machine.
+
+### Remaining blockers (honest list)
+1. **No field validation.** The pilot protocol is written, not run; every accuracy figure is synthetic or from a
+   public dataset.
+2. **Damage detector below target** (RDD2022 test precision 0.58 / recall 0.48); never evaluated on MARGATLAS phone
+   footage.
+3. **No labelled roadside-asset data:** no asset class validated.
+4. **Capture app emulator-only:** real-device timing, battery, thermal behaviour and offline reliability unmeasured.
+5. **Docker Compose stack and PostGIS path never executed** (Docker daemon inactive; PostGIS not installed).
+6. **Face / plate detector inactive** (opencv 5.1 has no `CascadeClassifier`); redaction relies on box pixelation.
+7. **Team member names, roles and contributions not provided:** the README states only what the git history shows.
+8. **APK is debug-signed:** no release keystore or store publishing.
+9. **Two-minute demo prepared, not rehearsed or recorded;** the crash statistics in the script must be checked
+   against the MoRTH report.
+10. No TLS, backups or external security review. Hardware costs not priced.
