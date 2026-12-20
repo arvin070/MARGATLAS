@@ -156,6 +156,15 @@ validation), `jobs` (row-locked queue, leases, retries, recovery), `pipeline` (M
 `importer` (contract records → tables), `api` (FastAPI), `cli`; `deploy/` Docker Compose. Details:
 [BACKEND.md](BACKEND.md).
 
+## Implemented (M15) — `frontend/`
+
+React + TypeScript + MapLibre GL JS dashboard served by the API at `/app` (or the Vite dev server with an `/api`
+proxy). `api.ts` (typed client, also used by the integration tests), `provenance.ts` (origin / verification /
+unavailable labelling), `mapdata.ts` (pure map preparation and filters), `components/` (overview, surveys, map +
+chainage strip + width profile, record panel with evidence and review, priorities, processing, downloads, users and
+audit). Backend additions: overview, alignment, jobs, segment conditions, users, review history, recommendation
+approval. Details: [DASHBOARD.md](DASHBOARD.md).
+
 ## Design decisions
 
 * One package directory per survey, CSV for high-rate streams (append-friendly on the phone, streamable
@@ -189,5 +198,8 @@ validation), `jobs` (row-locked queue, leases, retries, recovery), `pipeline` (M
   positions.
 * No queues, agents, SLAM or 3D reconstruction; stages run sequentially to fit 6 GB VRAM / 15 GiB RAM.
 * Explainability is structural: hazard priority score must equal the sum of named factor contributions.
+* The dashboard shows origin (real / synthetic / unknown) and verification as separate labels, shows missing values as
+  unavailable rather than zero, uses no basemap by default (no location data leaves the machine), and builds
+  downloads from stored records with a provenance header. Decisions are made only through the server.
 
 See [CONTRACTS.md](CONTRACTS.md) and [DATA_EXCHANGE.md](DATA_EXCHANGE.md).

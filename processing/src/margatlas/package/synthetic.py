@@ -82,6 +82,7 @@ def generate(
     omit_gyro: bool = False,
     omit_anchors: bool = False,
     video_frame_source=None,
+    road_impulses: tuple[tuple[float, float], ...] = (),
 ) -> Path:
     """Write a synthetic package to ``out_dir`` (must not exist or be empty) and return it.
 
@@ -93,6 +94,9 @@ def generate(
     video_effects: blur 30-50 % and darken 60-80 % of the video duration;
     gnss_clock_drift_ppm: GNSS UTC advances (1+d) x monotonic time;
     gnss_dropout_s: (start, end) seconds without GNSS fixes; omit_gyro / omit_anchors: drop those streams.
+    road_impulses: (t_s, peak_m_s2) synthetic vertical shocks (damped 12 Hz oscillation, 0.35 s) added to the
+        gravity axis of the accelerometer - stand-ins for pothole / bump traversals; empty by default (the default
+        output is unchanged and draws no extra random numbers);
     video_frame_source: optional callable frame_index -> BGR uint8 image (video_size) encoded instead of the
     ffmpeg test pattern (e.g. SYNTHETIC rendered road scenes for M08 tests).
     """
@@ -160,11 +164,16 @@ def generate(
         a_long = accel_at(k)
         vib = 0.6 if v > 0 else 0.02
         t_ns = t0 + int(t * ns)
+        shock = sum(
+            pk * math.exp(-(t - ti) / 0.08) * math.sin(2 * math.pi * 12.0 * (t - ti))
+            for ti, pk in road_impulses
+            if 0.0 <= t - ti <= 0.35
+        )
         imu.append(
             {
                 "t_mono_ns": t_ns,
                 "sensor": "accelerometer",
-                "x": round(G + rng.gauss(0, vib), 5),
+                "x": round(G + rng.gauss(0, vib) + shock, 5),
                 "y": round(rng.gauss(0, vib), 5),
                 "z": round(-a_long + rng.gauss(0, vib), 5),
                 "accuracy": 3,

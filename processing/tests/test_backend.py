@@ -437,3 +437,109 @@ def test_human_verification_and_append_only_audit(env):
             conn.execute(text(sql))
     eng.dispose()
     json.dumps(log)
+
+
+# ---------------------------------------------------------------- M15 dashboard support endpoints
+
+
+def test_dashboard_overview_alignment_jobs_and_conditions(env):
+    c, h, sid = env["c"], env["h"], env["sid"]
+    ov = c.get("/overview", headers=h["view"]).json()
+    s = next(x for x in ov["surveys"] if x["survey_id"] == sid)
+    assert s["data_status"] == "synthetic" and s["status"] in ("processed", "failed", "validated")
+    assert s["road_length_m"] is not None and s["road_length_m"] > 50  # M03 smoothed geodesic length is imported
+    assert set(s["counts"]) == {"hazards", "defects", "assets", "width", "motion"}
+    assert (
+        ov["totals"]["surveys_by_data_status"]["synthetic"] >= 1 and ov["totals"]["road_length_m"] >= s["road_length_m"]
+    )
+    assert c.get("/overview", headers=h["sur"]).json()["surveys"][0]["survey_id"] == sid  # surveyor sees own upload
+    al = c.get(f"/surveys/{sid}/alignment", headers=h["view"]).json()
+    assert al["length_m"] == s["road_length_m"] and al["geojson"]["type"] == "FeatureCollection"
+    assert c.get("/surveys/svy_NOPE/alignment", headers=h["view"]).status_code == 404
+    jobs = c.get(f"/surveys/{sid}/jobs", headers=h["view"]).json()
+    assert jobs and all({"job_id", "status", "stages", "attempts"} <= set(j) for j in jobs)
+    assert all("trace" not in st for j in jobs for st in j["stages"])
+    conds = c.get(f"/surveys/{sid}/segment-conditions", headers=h["view"]).json()
+    segs = c.get("/segments", headers=h["view"], params={"survey_id": sid}).json()["features"]
+    assert len(conds) == len(segs) and all(x["contract"] == "margatlas.SegmentCondition" for x in conds)
+    hz = c.get("/layers/hazards", headers=h["view"], params={"survey_id": sid}).json()["features"]
+    assert hz and all(f["properties"]["survey_data_status"] == "synthetic" for f in hz)
+    assert c.get("/users", headers=h["eng"]).status_code == 403
+    users = c.get("/users", headers=h["admin"]).json()
+    assert {u["role"] for u in users} >= {"admin", "engineer", "analyst", "surveyor", "viewer"}
+    assert all("password_hash" not in u for u in users)
+
+
+def test_review_history_endpoint(env):
+    c, h = env["c"], env["h"]
+    hid = "hzd_TEST" + "0" * 22
+    hist = c.get("/reviews", headers=h["view"], params={"target_layer": "hazards", "target_id": hid}).json()
+    assert [(x["action"], x["reviewer"]) for x in hist][:2] == [("comment", "ana"), ("confirm", "eng")]
+    assert hist[1]["previous_status"] == "unreviewed" and hist[1]["new_status"] == "confirmed"
+    assert (
+        c.get("/reviews", headers=h["view"], params={"target_layer": "hazards", "target_id": "hzd_X"}).status_code
+        == 404
+    )
+    assert c.get("/reviews", headers=h["view"], params={"target_layer": "nope", "target_id": hid}).status_code == 422
+
+
+def test_recommendation_approval_is_engineer_only_and_persistent(env):
+    from margatlas.backend.models import RecommendationRow
+
+    c, h, sid = env["c"], env["h"], env["sid"]
+    rid = "irec_" + "T" * 26
+    with env["S"]() as s:
+        s.merge(
+            RecommendationRow(
+                id=rid,
+                survey_id=sid,
+                run_id="run_" + "T" * 26,
+                intervention="surface_repair_inspection",
+                approval_status="pending_engineer_review",
+                record={"recommendation_id": rid, "approval_status": "pending_engineer_review"},
+            )
+        )
+        s.commit()
+    body = {
+        "target_layer": "recommendations",
+        "target_id": rid,
+        "action": "confirm",
+        "expected_status": "pending_engineer_review",
+    }
+    assert c.post("/reviews", headers=h["ana"], json=body).status_code == 403
+    assert c.post("/reviews", headers=h["view"], json=body | {"action": "comment", "comment": "x"}).status_code == 403
+    assert (
+        c.post("/reviews", headers=h["eng"], json=body | {"action": "correct", "corrections": {"a": 1}}).status_code
+        == 422
+    )
+    assert (
+        c.post("/reviews", headers=h["ana"], json=body | {"action": "comment", "comment": "check site"}).status_code
+        == 201
+    )
+    r = c.post("/reviews", headers=h["eng"], json=body)
+    assert r.status_code == 201 and r.json()["new_status"] == "approved_by_engineer"
+    assert c.post("/reviews", headers=h["eng"], json=body | {"action": "reject"}).status_code == 409  # stale view
+    recs = c.get("/recommendations", headers=h["view"], params={"survey_id": sid}).json()
+    got = next(x for x in recs if x["recommendation_id"] == rid)
+    assert got["approval_status"] == "approved_by_engineer"
+    with env["S"]() as s:  # the pipeline record itself is not rewritten
+        assert s.get(RecommendationRow, rid).record["approval_status"] == "pending_engineer_review"
+    hist = c.get("/reviews", headers=h["view"], params={"target_layer": "recommendations", "target_id": rid}).json()
+    assert [x["new_status"] for x in hist] == ["pending_engineer_review", "approved_by_engineer"]
+    ov = c.get("/overview", headers=h["view"]).json()
+    assert (
+        next(x for x in ov["surveys"] if x["survey_id"] == sid)["recommendations_by_approval"]["approved_by_engineer"]
+        == 1
+    )
+
+
+def test_built_dashboard_is_served_when_configured(env, tmp_path, monkeypatch):
+    from margatlas.backend.api import create_app
+
+    (tmp_path / "index.html").write_text('<!doctype html><div id="root"></div>')
+    monkeypatch.setenv("MARGATLAS_FRONTEND_DIST", str(tmp_path))
+    c = TestClient(create_app(env["st"]))
+    r = c.get("/app/")
+    assert r.status_code == 200 and 'id="root"' in r.text
+    monkeypatch.setenv("MARGATLAS_FRONTEND_DIST", str(tmp_path / "missing"))
+    assert TestClient(create_app(env["st"])).get("/app/").status_code == 404

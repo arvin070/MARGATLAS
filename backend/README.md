@@ -1,5 +1,4 @@
-# backend/ — FastAPI + PostGIS (planned, not started)
+# backend/ — pointer
 
-Will store contract records (JSONL from processing runs) and append-only ReviewEvents in a local
-PostgreSQL/PostGIS database. Nothing is implemented here yet. PostGIS is not installed on the
-development laptop yet (see docs/ENVIRONMENT.md).
+The backend (FastAPI, SQLAlchemy, Alembic, PostgreSQL with optional PostGIS) is part of the Python package:
+`processing/src/margatlas/backend/`. See [docs/BACKEND.md](../docs/BACKEND.md); Docker files are in `deploy/`.

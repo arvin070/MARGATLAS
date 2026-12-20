@@ -7,7 +7,7 @@ Team Magnum Opus, Chennai Institute of Technology; also scoped against KKH-18).
 > synchronisation, survey quality) M04 (travelled path, length, chainage)
 > M05 (camera calibration, orientation, ground projection) and a
 > baseline M06 (road-damage detection, targets not met) the M07 asset pipeline (no class
-> validated yet — no labelled data) a fusion prototype (simulation-verified) M08 carriageway width, M09 multi-frame tracking M10 offset-corrected geolocation, M11 motion/vibration evidence, M12 multimodal hazard fusion, M13 hazard assessment (all synthetic-tested; no field validation) and the M14 backend (FastAPI + PostgreSQL; PostGIS path untested here) done.** No trained model, backend or dashboard exists yet. All data in this repository is **synthetic**
+> validated yet — no labelled data) a fusion prototype (simulation-verified) M08 carriageway width, M09 multi-frame tracking M10 offset-corrected geolocation, M11 motion/vibration evidence, M12 multimodal hazard fusion, M13 hazard assessment (all synthetic-tested; no field validation) the M14 backend (FastAPI + PostgreSQL; PostGIS path untested here) and the M15 dashboard (React/MapLibre; tested against the real backend with synthetic data) done.** No trained model exists yet. All data in this repository is **synthetic**
 > and labelled as such; no field survey has been run.
 > See [docs/STATUS.md](docs/STATUS.md).
 
@@ -22,8 +22,8 @@ Team Magnum Opus, Chennai Institute of Technology; also scoped against KKH-18).
 | `scripts/` | Setup, quality gate, fixture regeneration | M01 |
 | `docs/` | Architecture, contracts, data exchange, environment, status, roadmap | M01 |
 | `mobile/` | Kotlin Android capture app ([docs/MOBILE.md](docs/MOBILE.md)) | M02 |
-| `backend/` | FastAPI + PostGIS | later (not started) |
-| `frontend/` | React/TypeScript/MapLibre dashboard | later (not started) |
+| `backend/` | pointer only: the backend lives in `processing/src/margatlas/backend/` ([docs/BACKEND.md](docs/BACKEND.md)) | M14 |
+| `frontend/` | React/TypeScript/MapLibre dashboard ([docs/DASHBOARD.md](docs/DASHBOARD.md)) | M15 |
 
 ## Setup (EndeavourOS / Arch Linux)
 
@@ -68,6 +68,8 @@ uv run margatlas motion <survey_id> --alignment-run ...                  # vibra
 uv run margatlas hazards <survey_id> --alignment-run ... --positioning-run ... --motion-run ...  # (M12)
 uv run margatlas assess run <survey_id> --hazards-run ...                  # assessment + recommendations (M13)
 uv run --extra backend margatlas backend migrate|serve|worker|create-user  # API + jobs (M14)
+uv run --extra backend python ../scripts/dashboard_stack.py --dir /tmp/mstack --seed-synthetic  # local stack (M15)
+../scripts/check_dashboard.sh                                              # dashboard gate (M15)
 uv run margatlas schemas export                                      # regenerate ../schemas
 uv run python ../scripts/make_fixtures.py                            # regenerate ../fixtures
 ../scripts/check.sh                                                  # lint + format + drift + tests

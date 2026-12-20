@@ -9,4 +9,9 @@ echo "== JSON Schema drift";            uv run margatlas schemas check --out ../
 echo "== fixture reproducibility";      uv run python ../scripts/make_fixtures.py --check
 echo "== valid fixture";                uv run margatlas validate ../fixtures/synthetic/valid_minimal
 echo "== tests";                        uv run pytest
+if command -v npm >/dev/null; then
+  echo "== M15 dashboard";              ../scripts/check_dashboard.sh
+else
+  echo "== M15 dashboard: SKIPPED (npm not installed)"
+fi
 echo "ALL CHECKS PASSED"

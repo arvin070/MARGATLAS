@@ -17,7 +17,8 @@
 | M12 | Multimodal road hazard evidence fusion | done (synthetic only) |
 | M13 | Hazard assessment and preventive intervention recommendations | done (synthetic inputs) |
 | M14 | Backend, spatial database and processing workflow | at gate (tested on PostgreSQL; PostGIS / Docker not run) |
-| later | React/MapLibre dashboard, KML/KMZ/GeoJSON exports | not yet specified |
+| M15 | Government road safety GIS dashboard (React, TypeScript, MapLibre) | at gate (tested against the real backend with synthetic data only) |
+| later | KML/KMZ exports | not yet specified |
 
 Provisional research targets (not guarantees, not official standards): defect precision ≥ 85 %,
 recall ≥ 80 %; asset precision ≥ 85 %; width MAE ≤ 0.30 m; length error ≤ 2 %; median geolocation

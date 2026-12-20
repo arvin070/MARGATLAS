@@ -12,6 +12,7 @@ from typing import Literal
 import cv2
 from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request, UploadFile
 from fastapi.responses import JSONResponse, PlainTextResponse, Response
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from sqlalchemy import and_, func, select, text
 from sqlalchemy.exc import DBAPIError
@@ -33,9 +34,11 @@ from .models import (
     HazardRow,
     MotionObservation,
     ProcessingJob,
+    ProcessingRun,
     QualityMeasure,
     RecommendationRow,
     ReviewDecision,
+    RoadAlignment,
     RoadDefect,
     RoadSegmentRow,
     RoadsideAsset,
@@ -72,6 +75,15 @@ TABLE_OF = {
     "defects": "road_defects",
     "assets": "roadside_assets",
     "width": "width_measurements",
+    "recommendations": "recommendations",
+}
+# Recommendations carry an approval status instead of a review status. Only engineers / admins decide; nothing is
+# approved automatically. The pipeline record keeps "pending_engineer_review"; the decision lives in the column and
+# in the append-only review_decisions table.
+APPROVAL_STATUS = {
+    "confirm": "approved_by_engineer",
+    "reject": "rejected_by_engineer",
+    "request_evidence": "needs_more_evidence",
 }
 
 
@@ -98,7 +110,7 @@ class ProcessIn(BaseModel):
 
 
 class ReviewIn(BaseModel):
-    target_layer: Literal["hazards", "defects", "assets", "width"]
+    target_layer: Literal["hazards", "defects", "assets", "width", "recommendations"]
     target_id: str
     action: Literal["confirm", "reject", "correct", "request_evidence", "comment"]
     expected_status: str = Field(description="current review status the reviewer saw (optimistic concurrency)")
@@ -142,6 +154,11 @@ def create_app(settings: Settings) -> FastAPI:
 
     def client(request: Request) -> str | None:
         return request.client.host if request.client else None
+
+    def survey_status(s, ids) -> dict[str, str]:
+        if not ids:
+            return {}
+        return dict(s.execute(select(Survey.survey_id, Survey.data_status).where(Survey.survey_id.in_(ids))).all())
 
     def survey_visible(s, u: User, survey_id: str) -> Survey:
         sv = s.get(Survey, survey_id)
@@ -451,8 +468,16 @@ def create_app(settings: Settings) -> FastAPI:
                 conds.append(hav <= radius_m)
         return conds
 
-    def feature(layer, r):
-        props = {"id": r.id, "survey_id": r.survey_id, "run_id": r.run_id, "position_sigma_m": r.position_sigma_m}
+    def feature(layer, r, data_status=None):
+        props = {
+            "id": r.id,
+            "survey_id": r.survey_id,
+            "run_id": r.run_id,
+            "position_sigma_m": r.position_sigma_m,
+            # provenance: the survey package's data status (recorded / synthetic ...) and the record's own status
+            "survey_data_status": data_status,
+            "record_data_status": ((r.record or {}).get("provenance") or {}).get("data_status"),
+        }
         for k in (
             "hazard_type",
             "defect_class",
@@ -503,9 +528,10 @@ def create_app(settings: Settings) -> FastAPI:
         rows = s.scalars(
             select(m).where(and_(*conds) if conds else True).order_by(m.id).limit(limit).offset(offset)
         ).all()
+        ds = survey_status(s, {r.survey_id for r in rows})
         return {
             "type": "FeatureCollection",
-            "features": [feature(layer, r) for r in rows],
+            "features": [feature(layer, r, ds.get(r.survey_id)) for r in rows],
             "spatial_backend": "postgis" if postgis else "lonlat_index",
         }
 
@@ -531,10 +557,12 @@ def create_app(settings: Settings) -> FastAPI:
             .order_by(ReviewDecision.created_at)
         ).all()
         return {
-            "feature": feature(layer, r),
+            "feature": feature(layer, r, survey_status(s, {r.survey_id}).get(r.survey_id)),
             "record": r.record,
             "quality": {x.quantity: {"value": x.value, "unit": x.unit, "method": x.method} for x in q},
-            "evidence": [{"id": e.id, "kind": e.kind, "frame_index": e.frame_index} for e in ev],
+            "evidence": [
+                {"id": e.id, "kind": e.kind, "frame_index": e.frame_index, "package_path": e.package_path} for e in ev
+            ],
             "reviews": [
                 {
                     "id": d.id,
@@ -589,7 +617,11 @@ def create_app(settings: Settings) -> FastAPI:
     @app.get("/recommendations")
     def recommendations(survey_id: str, u: User = Depends(need("read")), s=Depends(db)):
         survey_visible(s, u, survey_id)
-        return [r.record for r in s.scalars(select(RecommendationRow).where(RecommendationRow.survey_id == survey_id))]
+        rows = s.scalars(
+            select(RecommendationRow).where(RecommendationRow.survey_id == survey_id).order_by(RecommendationRow.id)
+        )
+        # the stored pipeline record is unchanged; approval_status reflects engineer decisions (database column)
+        return [r.record | {"approval_status": r.approval_status} for r in rows]
 
     # ---------------------------------------------------------------- evidence
     @app.get("/evidence/{evidence_id}")
@@ -652,18 +684,21 @@ def create_app(settings: Settings) -> FastAPI:
         perm = "review_decide" if body.action in ("confirm", "reject", "correct") else "review_comment"
         if not security.allowed(u.role, perm):
             raise HTTPException(403, f"role '{u.role}' may not {body.action}")
-        m = LAYERS[body.target_layer]
+        is_rec = body.target_layer == "recommendations"
+        m = RecommendationRow if is_rec else LAYERS[body.target_layer]
+        field = "approval_status" if is_rec else "review_status"
         r = s.get(m, body.target_id, with_for_update=True)
         if r is None:
             raise HTTPException(404, "target not found")
         survey_visible(s, u, r.survey_id)
-        if r.review_status != body.expected_status:
-            raise HTTPException(
-                409, f"status changed meanwhile: now '{r.review_status}', you saw '{body.expected_status}'"
-            )
+        current = getattr(r, field)
+        if current != body.expected_status:
+            raise HTTPException(409, f"status changed meanwhile: now '{current}', you saw '{body.expected_status}'")
+        if body.action == "correct" and is_rec:
+            raise HTTPException(422, "recommendations are approved, rejected or returned for evidence, not corrected")
         if body.action == "correct" and not body.corrections:
             raise HTTPException(422, "correct requires corrections")
-        new = ACTION_STATUS.get(body.action, r.review_status)
+        new = (APPROVAL_STATUS if is_rec else ACTION_STATUS).get(body.action, current)
         d = ReviewDecision(
             id=new_id("rev"),
             target_table=TABLE_OF[body.target_layer],
@@ -671,14 +706,14 @@ def create_app(settings: Settings) -> FastAPI:
             reviewer_id=u.id,
             reviewer_role=u.role,
             action=body.action,
-            previous_status=r.review_status,
+            previous_status=current,
             new_status=new,
             comment=body.comment,
             corrections=body.corrections,
             created_at=datetime.now(UTC),
         )
         s.add(d)
-        r.review_status = new
+        setattr(r, field, new)
         audit(
             s,
             u.id,
@@ -735,6 +770,182 @@ def create_app(settings: Settings) -> FastAPI:
             }
             for a in rows
         ]
+
+    # ---------------------------------------------------------------- dashboard support (M15)
+    @app.get("/overview")
+    def overview(u: User = Depends(need("read")), s=Depends(db)):
+        """Road network overview: per visible survey, what has been stored (counts come from the database only;
+        nothing is estimated). Road length is the M03 smoothed alignment length when an alignment exists."""
+        q = select(Survey).order_by(Survey.uploaded_at.desc())
+        if not security.allowed(u.role, "read_all_surveys"):
+            q = q.where(Survey.uploaded_by == u.id)
+        surveys = s.scalars(q).all()
+        ids = [v.survey_id for v in surveys]
+        names = dict(s.execute(select(User.id, User.username)).all())
+
+        def count_by(model, col=None):
+            if not ids:
+                return {}
+            cols = [model.survey_id] + ([getattr(model, col)] if col else [])
+            out: dict = {}
+            for row in s.execute(select(*cols, func.count()).where(model.survey_id.in_(ids)).group_by(*cols)):
+                if col:
+                    out.setdefault(row[0], {})[row[1]] = row[2]
+                else:
+                    out[row[0]] = row[1]
+            return out
+
+        lengths: dict[str, float | None] = {}
+        if ids:
+            for a in s.scalars(
+                select(RoadAlignment).where(RoadAlignment.survey_id.in_(ids)).order_by(RoadAlignment.id)
+            ):
+                lengths[a.survey_id] = a.length_m  # latest alignment wins
+        layer_counts = {k: count_by(m) for k, m in LAYERS.items()}
+        hz_review = count_by(HazardRow, "review_status")
+        hz_priority = count_by(HazardRow, "review_priority_level")
+        rec_status = count_by(RecommendationRow, "approval_status")
+        last_job: dict[str, ProcessingJob] = {}
+        if ids:
+            for j in s.scalars(
+                select(ProcessingJob).where(ProcessingJob.survey_id.in_(ids)).order_by(ProcessingJob.created_at)
+            ):
+                last_job[j.survey_id] = j
+        rows = []
+        for v in surveys:
+            lj = last_job.get(v.survey_id)
+            rows.append(
+                {
+                    "survey_id": v.survey_id,
+                    "status": v.status,
+                    "data_status": v.data_status,
+                    "uploaded_at": v.uploaded_at.isoformat(),
+                    "uploaded_by": names.get(v.uploaded_by),
+                    "bbox": [v.min_lon, v.min_lat, v.max_lon, v.max_lat] if v.min_lon is not None else None,
+                    "road_length_m": lengths.get(v.survey_id),
+                    "counts": {k: layer_counts[k].get(v.survey_id, 0) for k in LAYERS},
+                    "hazards_by_review_status": hz_review.get(v.survey_id, {}),
+                    "hazards_by_priority": hz_priority.get(v.survey_id, {}),
+                    "recommendations_by_approval": rec_status.get(v.survey_id, {}),
+                    "last_job": {"job_id": lj.id, "status": lj.status, "created_at": lj.created_at.isoformat()}
+                    if lj
+                    else None,
+                }
+            )
+        measured = [r["road_length_m"] for r in rows if r["road_length_m"] is not None]
+        return {
+            "surveys": rows,
+            "totals": {
+                "surveys": len(rows),
+                "surveys_by_data_status": {
+                    k: sum(1 for r in rows if r["data_status"] == k) for k in {r["data_status"] for r in rows}
+                },
+                "road_length_m": sum(measured) if measured else None,
+                "surveys_without_alignment": sum(1 for r in rows if r["road_length_m"] is None),
+            },
+            "spatial_backend": "postgis" if postgis else "lonlat_index",
+        }
+
+    @app.get("/surveys/{survey_id}/alignment")
+    def alignment(survey_id: str, u: User = Depends(need("read")), s=Depends(db)):
+        survey_visible(s, u, survey_id)
+        a = s.scalars(
+            select(RoadAlignment).where(RoadAlignment.survey_id == survey_id).order_by(RoadAlignment.id.desc())
+        ).first()
+        if a is None:
+            raise HTTPException(404, "no road alignment stored for this survey (not processed, or M03 skipped)")
+        return {"run_id": a.run_id, "length_m": a.length_m, "epsg": a.epsg, "geojson": a.geojson, "summary": a.summary}
+
+    @app.get("/surveys/{survey_id}/jobs")
+    def survey_jobs(survey_id: str, u: User = Depends(need("read")), s=Depends(db)):
+        survey_visible(s, u, survey_id)
+        jobs = s.scalars(
+            select(ProcessingJob).where(ProcessingJob.survey_id == survey_id).order_by(ProcessingJob.created_at.desc())
+        ).all()
+        return [
+            {
+                "job_id": j.id,
+                "status": j.status,
+                "attempts": j.attempts,
+                "max_attempts": j.max_attempts,
+                "error": j.error,
+                "stages": [{k: v for k, v in st.items() if k != "trace"} for st in (j.stages or [])],
+                "created_at": j.created_at.isoformat(),
+                "started_at": j.started_at.isoformat() if j.started_at else None,
+                "finished_at": j.finished_at.isoformat() if j.finished_at else None,
+            }
+            for j in jobs
+        ]
+
+    @app.get("/surveys/{survey_id}/segment-conditions")
+    def segment_conditions(survey_id: str, u: User = Depends(need("read")), s=Depends(db)):
+        """M13 SegmentCondition records of the latest assessment run (read from the run directory)."""
+        from pathlib import Path
+
+        from ..contracts.assessment import SegmentCondition
+
+        survey_visible(s, u, survey_id)
+        for run in s.scalars(
+            select(ProcessingRun).where(ProcessingRun.survey_id == survey_id).order_by(ProcessingRun.created_at.desc())
+        ):
+            f = Path(run.run_dir) / "segment_conditions.jsonl"
+            if f.is_file():
+                return [
+                    json.loads(SegmentCondition.model_validate_json(x).model_dump_json())
+                    for x in f.read_text().splitlines()
+                    if x.strip()
+                ]
+        return []
+
+    @app.get("/users")
+    def list_users(u: User = Depends(need("manage_users")), s=Depends(db)):
+        return [
+            {
+                "id": x.id,
+                "username": x.username,
+                "role": x.role,
+                "active": x.active,
+                "created_at": x.created_at.isoformat(),
+            }
+            for x in s.scalars(select(User).order_by(User.id))
+        ]
+
+    @app.get("/reviews")
+    def review_history(
+        target_layer: Literal["hazards", "defects", "assets", "width", "recommendations"],
+        target_id: str,
+        u: User = Depends(need("read")),
+        s=Depends(db),
+    ):
+        m = RecommendationRow if target_layer == "recommendations" else LAYERS[target_layer]
+        r = s.get(m, target_id)
+        if r is None:
+            raise HTTPException(404, "target not found")
+        survey_visible(s, u, r.survey_id)
+        rows = s.scalars(
+            select(ReviewDecision)
+            .where(ReviewDecision.target_table == TABLE_OF[target_layer], ReviewDecision.target_id == target_id)
+            .order_by(ReviewDecision.created_at)
+        ).all()
+        names = dict(s.execute(select(User.id, User.username)).all())
+        return [
+            {
+                "id": d.id,
+                "action": d.action,
+                "previous_status": d.previous_status,
+                "new_status": d.new_status,
+                "reviewer": names.get(d.reviewer_id),
+                "reviewer_role": d.reviewer_role,
+                "comment": d.comment,
+                "corrections": d.corrections,
+                "at": d.created_at.isoformat(),
+            }
+            for d in rows
+        ]
+
+    dist = os.environ.get("MARGATLAS_FRONTEND_DIST")
+    if dist and os.path.isdir(dist):  # serve the built M15 dashboard from the same origin (no CORS needed)
+        app.mount("/app", StaticFiles(directory=dist, html=True), name="dashboard")
 
     @app.exception_handler(DBAPIError)
     def _db_err(_, e: DBAPIError):

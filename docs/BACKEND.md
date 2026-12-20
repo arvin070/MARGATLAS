@@ -53,7 +53,12 @@ the database; the storage root must not be web-served.
    window (CSV slice) or referenced record; only paths inside the stored package; every access audited.
 7. **Human verification** `POST /reviews` (target layer + id, action, `expected_status` for optimistic
    concurrency → 409 if the record changed meanwhile); `GET /reviews/export` gives ReviewEvent JSONL for M13.
-8. **Audit** `GET /audit` (admin): logins (and failures), uploads (accepted / rejected / duplicate), calibration
+8. **Dashboard support (M15)** `GET /overview`, `GET /surveys/{id}/alignment`, `GET /surveys/{id}/jobs`,
+   `GET /surveys/{id}/segment-conditions`, `GET /users` (admin), `GET /reviews?target_layer&target_id` (history);
+   recommendations are approved / rejected via `POST /reviews` with `target_layer = recommendations` (stored in
+   `recommendations.approval_status` + `review_decisions`, engineers / admins only, never `correct`); the built
+   dashboard is served at `/app` when `MARGATLAS_FRONTEND_DIST` is set. See [DASHBOARD.md](DASHBOARD.md).
+9. **Audit** `GET /audit` (admin): logins (and failures), uploads (accepted / rejected / duplicate), calibration
    registration, jobs (enqueue, failures, recoveries, success), reviews, evidence access, user creation.
 
 ## Roles
@@ -64,7 +69,7 @@ the database; the storage root must not be web-served.
 | upload packages | ✓ | | ✓ | ✓ | |
 | register calibrations / request processing | ✓ | ✓ | ✓ | | |
 | evidence (unredacted imagery / raw sensor windows) | ✓ | ✓ | ✓ | | |
-| confirm / reject / correct | ✓ | ✓ | | | |
+| confirm / reject / correct; approve or reject recommendations | ✓ | ✓ | | | |
 | comment / request evidence | ✓ | ✓ | ✓ | | |
 | retry failed jobs | ✓ | ✓ | | | |
 | users, audit log | ✓ | | | | |
@@ -72,15 +77,20 @@ the database; the storage root must not be web-served.
 Passwords: scrypt (n 2¹⁴, r 8, p 1) with per-user salt; API tokens: 256-bit random, stored as SHA-256, expiry and
 logout revocation.
 
-## Tests (`tests/test_backend.py`, 9: 8 passed, 1 skipped)
+## Tests (`tests/test_backend.py`, 13: 12 passed, 1 skipped)
 
 Migrations upgrade / downgrade / upgrade on PostgreSQL; authentication and role permissions; uploads (valid,
 duplicate, checksum mismatch, bad checksum format, corrupt zip, zip-slip, tampered package failing validation,
 oversize); idempotent processing, pipeline run and import, resume on re-run; processing failure → re-queue →
 permanent failure → retry, stale-lease recovery (audited); spatial bbox / radius / confidence queries and invalid
 parameters; evidence access, privacy (viewer forbidden), path traversal; reviews (role rules, optimistic
-concurrency, corrections required, ReviewEvent export), audit visibility and append-only enforcement.
+concurrency, corrections required, ReviewEvent export), audit visibility and append-only enforcement; M15
+endpoints (overview incl. alignment length, alignment, jobs, segment conditions, users, review history,
+recommendation approval, static dashboard mount).
 SKIPPED: PostGIS geometry check (extension not installed here).
+
+Fixed in M15: the importer stored every alignment length as null (wrong summary key); it now imports the M04
+smoothed geodesic length.
 
 ## Limitations
 

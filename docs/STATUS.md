@@ -425,3 +425,32 @@ Full gate (scripts/check.sh): 260 passed, 1 skipped.
 ### Not verified
 PostGIS code path and the Docker stack were not executed on this machine (no PostGIS, Docker daemon not running);
 no TLS, backups or redaction of evidence imagery.
+
+## M15 — Government road safety GIS dashboard — **at acceptance gate (2026-12-20)**
+
+### Delivered
+`frontend/` React 19 + TypeScript + MapLibre GL JS dashboard (served by the API at `/app`, or Vite dev server):
+network overview, survey upload / processing, interactive map (segments by condition band, damage / asset /
+hazard / vibration / width layers, 95 % uncertainty circles at ground scale), chainage strip, width profile,
+category / priority / severity / verification / confidence filters, record panel with evidence (decoded photographs,
+plotted sensor windows), separate detection / measurement confidence and position uncertainty, persistent engineer
+review (records and recommendation approval, optimistic concurrency), processing progress, downloads with
+provenance headers, users and audit history. Real / synthetic / unknown origin, verification and "not available" are
+labelled separately everywhere. Backend additions: overview, alignment, jobs, segment conditions, users, review
+history, recommendation approval, static mount. Fixed an M14 importer bug (alignment length always null). Local stack
+`scripts/dashboard_stack.py`; gate `scripts/check_dashboard.sh` (called from `scripts/check.sh`). See DASHBOARD.md.
+
+### Verified (executed 2026-12-20)
+| Check | Result |
+|---|---|
+| Frontend typecheck + unit tests (Vitest, jsdom) | 34 passed |
+| Production build | built (MapLibre in its own chunk) |
+| Integration: dashboard API client vs live API + PostgreSQL 18 + one synthetic survey processed by M03–M13 | 10 passed |
+| Backend tests (`tests/test_backend.py`) | 12 passed, 1 skipped (PostGIS not installed) |
+| Full gate `scripts/check.sh` | 264 passed, 1 skipped; dashboard checks passed |
+| Browser pane (live stack) | sign-in, overview, map + strip selection, IMU evidence plot, confirm persisted, recommendation approval + history, processing, mobile layout |
+
+### Not verified
+Only synthetic data has been displayed (no field survey exists); no photograph shown end to end (the synthetic survey
+has IMU-only hazards); not run under Docker / PostGIS; downloads not exercised in a browser (builders unit-tested);
+no screen-reader or engineer usability testing; no TLS.

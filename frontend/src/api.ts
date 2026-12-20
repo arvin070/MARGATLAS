@@ -1,0 +1,209 @@
+// Typed client for the M14/M15 FastAPI backend. Used by the dashboard and by the integration tests (which run it
+// against a real backend), so it has no browser-only dependencies except where noted.
+import type {
+  Alignment,
+  Assessment,
+  AuditRow,
+  FeatureCollection,
+  Job,
+  LayerName,
+  Overview,
+  Recommendation,
+  RecordDetail,
+  ReviewAction,
+  ReviewEntry,
+  ReviewLayer,
+  Role,
+  SegmentCondition,
+  SegmentFeature,
+  UserRow,
+} from "./types";
+
+export class ApiError extends Error {
+  constructor(
+    public status: number,
+    public detail: string,
+    public body?: unknown,
+  ) {
+    super(`${status}: ${detail}`);
+  }
+}
+
+function defaultBase(): string {
+  const env = (import.meta as { env?: Record<string, string | boolean | undefined> }).env;
+  if (env?.VITE_API_BASE) return String(env.VITE_API_BASE);
+  return env?.DEV ? "/api" : "";
+}
+
+export class Api {
+  constructor(
+    public token: string | null = null,
+    public base: string = defaultBase(),
+    private onUnauthorized?: () => void,
+  ) {}
+
+  private async raw(path: string, init: RequestInit = {}): Promise<Response> {
+    const headers = new Headers(init.headers);
+    if (this.token) headers.set("Authorization", `Bearer ${this.token}`);
+    let res: Response;
+    try {
+      res = await fetch(this.base + path, { ...init, headers });
+    } catch (e) {
+      throw new ApiError(0, `cannot reach the server (${(e as Error).message})`);
+    }
+    if (!res.ok) {
+      let body: unknown;
+      let detail = res.statusText || "request failed";
+      try {
+        body = await res.json();
+        const d = (body as { detail?: unknown }).detail;
+        if (typeof d === "string") detail = d;
+        else if (Array.isArray(d)) detail = d.map((x) => (x as { msg?: string }).msg ?? String(x)).join("; ");
+      } catch {
+        /* non-JSON error body */
+      }
+      if (res.status === 401 && this.token) this.onUnauthorized?.();
+      throw new ApiError(res.status, detail, body);
+    }
+    return res;
+  }
+
+  private async json<T>(path: string, init: RequestInit = {}): Promise<T> {
+    return (await this.raw(path, init)).json() as Promise<T>;
+  }
+
+  private post<T>(path: string, body: unknown, headers: Record<string, string> = {}): Promise<T> {
+    return this.json<T>(path, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...headers },
+      body: JSON.stringify(body),
+    });
+  }
+
+  // ---- auth
+  async login(username: string, password: string) {
+    return this.post<{ access_token: string; role: Role; expires_in_s: number }>("/auth/token", { username, password });
+  }
+  logout() {
+    return this.post<{ revoked: boolean }>("/auth/logout", {});
+  }
+  me() {
+    return this.json<{ id: number; username: string; role: Role }>("/me");
+  }
+  health() {
+    return this.json<{ status: string; postgis: boolean }>("/health");
+  }
+
+  // ---- surveys and processing
+  overview() {
+    return this.json<Overview>("/overview");
+  }
+  async uploadSurvey(file: Blob, sha256: string, filename = "package.zip") {
+    const fd = new FormData();
+    fd.append("file", file, filename);
+    return this.json<{ survey_id: string; status: string; data_status: string; warnings: unknown[] }>("/surveys", {
+      method: "POST",
+      headers: { "X-Content-SHA256": sha256 },
+      body: fd,
+    });
+  }
+  process(surveyId: string) {
+    return this.post<{ job_id: string; status: string; created: boolean }>(`/surveys/${enc(surveyId)}/process`, {});
+  }
+  jobs(surveyId: string) {
+    return this.json<Job[]>(`/surveys/${enc(surveyId)}/jobs`);
+  }
+  retryJob(jobId: string) {
+    return this.post<{ job_id: string; status: string }>(`/jobs/${enc(jobId)}/retry`, {});
+  }
+
+  // ---- spatial and derived records
+  layer(layer: LayerName, params: Record<string, string | number | undefined> = {}) {
+    return this.json<FeatureCollection>(`/layers/${layer}${qs({ limit: 5000, ...params })}`);
+  }
+  record(layer: LayerName, id: string) {
+    return this.json<RecordDetail>(`/layers/${layer}/${enc(id)}`);
+  }
+  segments(surveyId: string) {
+    return this.json<FeatureCollection<SegmentFeature>>(`/segments${qs({ survey_id: surveyId })}`);
+  }
+  async alignment(surveyId: string): Promise<Alignment | null> {
+    try {
+      return await this.json<Alignment>(`/surveys/${enc(surveyId)}/alignment`);
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 404) return null; // not processed / M03 skipped: unavailable
+      throw e;
+    }
+  }
+  segmentConditions(surveyId: string) {
+    return this.json<SegmentCondition[]>(`/surveys/${enc(surveyId)}/segment-conditions`);
+  }
+  assessments(surveyId: string) {
+    return this.json<Assessment[]>(`/assessments${qs({ survey_id: surveyId })}`);
+  }
+  recommendations(surveyId: string) {
+    return this.json<Recommendation[]>(`/recommendations${qs({ survey_id: surveyId })}`);
+  }
+
+  // ---- evidence (returns the raw response: JPEG frame, CSV sensor window or JSON record)
+  evidence(id: string) {
+    return this.raw(`/evidence/${enc(id)}`);
+  }
+
+  // ---- human verification
+  review(body: {
+    target_layer: ReviewLayer;
+    target_id: string;
+    action: ReviewAction;
+    expected_status: string;
+    comment?: string;
+    corrections?: Record<string, unknown>;
+  }) {
+    return this.post<{ review_id: string; previous_status: string; new_status: string }>("/reviews", body);
+  }
+  reviewHistory(layer: ReviewLayer, id: string) {
+    return this.json<ReviewEntry[]>(`/reviews${qs({ target_layer: layer, target_id: id })}`);
+  }
+  async reviewExport(surveyId: string) {
+    return (await this.raw(`/reviews/export${qs({ survey_id: surveyId })}`)).text();
+  }
+
+  // ---- administration
+  users() {
+    return this.json<UserRow[]>("/users");
+  }
+  createUser(username: string, password: string, role: Role) {
+    return this.post<{ id: number; username: string; role: Role }>("/users", { username, password, role });
+  }
+  audit(limit = 300) {
+    return this.json<AuditRow[]>(`/audit${qs({ limit })}`);
+  }
+}
+
+function enc(s: string) {
+  return encodeURIComponent(s);
+}
+
+export function qs(params: Record<string, string | number | undefined | null>): string {
+  const u = new URLSearchParams();
+  for (const [k, v] of Object.entries(params)) if (v !== undefined && v !== null && v !== "") u.set(k, String(v));
+  const s = u.toString();
+  return s ? `?${s}` : "";
+}
+
+/** Hex SHA-256 of a file (Web Crypto; needs a secure context such as localhost). */
+export async function sha256Hex(data: Blob): Promise<string> {
+  const buf = await crypto.subtle.digest("SHA-256", await data.arrayBuffer());
+  return Array.from(new Uint8Array(buf), (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+/** Which actions a role may take (mirrors the backend permission matrix; the backend still enforces it). */
+export const can = {
+  upload: (r: Role) => ["admin", "analyst", "surveyor"].includes(r),
+  process: (r: Role) => ["admin", "engineer", "analyst"].includes(r),
+  evidence: (r: Role) => ["admin", "engineer", "analyst"].includes(r),
+  decide: (r: Role) => ["admin", "engineer"].includes(r),
+  comment: (r: Role) => ["admin", "engineer", "analyst"].includes(r),
+  retry: (r: Role) => ["admin", "engineer"].includes(r),
+  admin: (r: Role) => r === "admin",
+};

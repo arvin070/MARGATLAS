@@ -104,7 +104,7 @@ def import_stages(s: Session, survey_id: str, job_id: str | None, stages: list[d
                 RoadAlignment(
                     survey_id=survey_id,
                     run_id=rid,
-                    length_m=summ.lengths_m.get("smoothed_path"),
+                    length_m=summ.lengths_m.get("smoothed_geodesic_m"),
                     epsg=summ.local_crs_epsg,
                     geojson=geo,
                     summary=json.loads(summ.model_dump_json()),
