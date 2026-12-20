@@ -1,0 +1,57 @@
+[
+ {
+  "stage": "ingest",
+  "status": "ran",
+  "reason": null
+ },
+ {
+  "stage": "align",
+  "status": "ran",
+  "reason": null
+ },
+ {
+  "stage": "orient",
+  "status": "skipped",
+  "reason": "no mount calibration registered"
+ },
+ {
+  "stage": "motion",
+  "status": "ran",
+  "reason": null
+ },
+ {
+  "stage": "width",
+  "status": "skipped",
+  "reason": "needs device + mount calibration, orientation run and video"
+ },
+ {
+  "stage": "damage_detection",
+  "status": "skipped",
+  "reason": "no damage model configured or no video"
+ },
+ {
+  "stage": "asset_detection",
+  "status": "skipped",
+  "reason": "no asset model configured or no video"
+ },
+ {
+  "stage": "tracking",
+  "status": "skipped",
+  "reason": "needs detection runs and calibrations"
+ },
+ {
+  "stage": "geolocation",
+  "status": "skipped",
+  "reason": "needs a tracking run"
+ },
+ {
+  "stage": "hazards",
+  "status": "ran",
+  "reason": null
+ },
+ {
+  "stage": "assessment",
+  "status": "ran",
+  "reason": null
+ }
+]

@@ -1,34 +1,45 @@
-# Local development stack: PostGIS, API, worker. NOT a production deployment (no TLS, local volumes).
-#   cp deploy/.env.example deploy/.env  (set passwords)
-#   docker compose -f deploy/docker-compose.yml --env-file deploy/.env up --build
-#   docker compose -f deploy/docker-compose.yml exec api margatlas backend migrate
-#   docker compose -f deploy/docker-compose.yml exec api margatlas backend create-user admin --role admin
+# Local / single-machine stack: PostGIS, API (+ dashboard at /app), worker. NOT a production deployment:
+# no TLS, local volumes, API bound to 127.0.0.1. Put a TLS reverse proxy in front before any network exposure.
+#   cp deploy/.env.example deploy/.env            # set POSTGRES_PASSWORD (long, random)
+#   docker compose -f deploy/docker-compose.yml --env-file deploy/.env up --build -d
+#   docker compose -f deploy/docker-compose.yml --env-file deploy/.env run --rm api margatlas backend migrate
+#   docker compose -f deploy/docker-compose.yml --env-file deploy/.env run --rm api margatlas backend create-user admin --role admin
+#   open http://127.0.0.1:8000/app/
 services:
   db:
     image: postgis/postgis:17-3.5
     environment:
       POSTGRES_USER: margatlas
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set in .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in deploy/.env}
       POSTGRES_DB: margatlas
     volumes: [dbdata:/var/lib/postgresql/data]
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U margatlas -d margatlas"]
       interval: 5s
       retries: 20
+    restart: unless-stopped
   api:
-    build: {context: .., dockerfile: deploy/Dockerfile}
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+      args: {WITH_VISION: "${WITH_VISION:-0}"}
+    image: margatlas:local
     environment: &env
       MARGATLAS_DATABASE_URL: postgresql+psycopg://margatlas:${POSTGRES_PASSWORD}@db:5432/margatlas
       MARGATLAS_MAX_UPLOAD_MB: ${MARGATLAS_MAX_UPLOAD_MB:-2048}
+      MARGATLAS_TOKEN_TTL_H: ${MARGATLAS_TOKEN_TTL_H:-12}
+      MARGATLAS_API_DOCS: ${MARGATLAS_API_DOCS:-0}
     volumes: [storage:/srv/margatlas]
-    ports: ["127.0.0.1:8000:8000"]   # bound to localhost only: data stays local by default
+    ports: ["127.0.0.1:8000:8000"]   # localhost only: data stays local by default
     depends_on: {db: {condition: service_healthy}}
+    restart: unless-stopped
   worker:
-    build: {context: .., dockerfile: deploy/Dockerfile}
+    image: margatlas:local
     command: ["margatlas", "backend", "worker", "--poll-s", "5"]
     environment: *env
     volumes: [storage:/srv/margatlas]
-    depends_on: {db: {condition: service_healthy}}
+    depends_on: {db: {condition: service_healthy}, api: {condition: service_started}}
+    restart: unless-stopped
 volumes:
   dbdata: {}
   storage: {}

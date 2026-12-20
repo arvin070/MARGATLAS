@@ -1,93 +1,171 @@
 # MARGATLAS
 
-Low-cost smartphone road surveying and infrastructure hazard intelligence (Road Safety Hackathon 2027,
-Team Magnum Opus, Chennai Institute of Technology; also scoped against KKH-18).
+**Low-cost smartphone road surveying and road-safety hazard intelligence.** Road Safety Hackathon 2027, Team Magnum
+Opus, Chennai Institute of Technology (also scoped against problem statement KKH-18).
 
-> **Status: M01 (contracts), M02 (Android capture app, emulator-verified) and M03 (ingestion, timestamp
-> synchronisation, survey quality) M04 (travelled path, length, chainage)
-> M05 (camera calibration, orientation, ground projection) and a
-> baseline M06 (road-damage detection, targets not met) the M07 asset pipeline (no class
-> validated yet — no labelled data) a fusion prototype (simulation-verified) M08 carriageway width, M09 multi-frame tracking M10 offset-corrected geolocation, M11 motion/vibration evidence, M12 multimodal hazard fusion, M13 hazard assessment (all synthetic-tested; no field validation) the M14 backend (FastAPI + PostgreSQL; PostGIS path untested here) the M15 dashboard (React/MapLibre; tested against the real backend with synthetic data) M16 GIS export / reports (GeoJSON, KML, KMZ, HTML, PDF; synthetic data, read back with GDAL) M17 survey history (synthetic repeated surveys; no forecasts) and M18 evaluation / privacy / security (see docs/EVALUATION.md: no field validation exists; M06 detection targets not met on the public dataset) done.** No trained model exists yet. All data in this repository is **synthetic**
-> and labelled as such; no field survey has been run.
-> See [docs/STATUS.md](docs/STATUS.md).
+> **Honest status (2026-12-20).** The software runs end to end, from phone package to processing, engineer review,
+> GIS export, history and evaluation, and every module is tested. **But no field survey has been carried out:** all
+> data in this repository is synthetic or from a public dataset, and is labelled as such. The road-damage detector
+> does **not** meet its targets on the public RDD2022 test set, and the Android app has run only on an emulator.
+> Read [docs/EVALUATION.md](docs/EVALUATION.md) and the blocker list at the end before relying on anything here.
 
-## Repository layout
+## Hackathon theme and problem
 
-| Path | Contents | Module |
+**Theme:** road safety through better road-infrastructure information.
+
+**Problem.** Potholes, broken road edges and shoulders, sudden narrowing, missing pedestrian facilities and
+waterlogging are road-safety hazards, especially for two-wheeler riders and pedestrians. Local road agencies find
+them late: inspection is manual, slow, expensive and rarely repeated, and the results are seldom located precisely
+enough to act on or compare over time. India's official road-crash statistics (MoRTH, *Road Accidents in India*)
+record lakhs of crashes and well over a lakh deaths every year. MARGATLAS does not claim to reduce them: it aims to
+make the infrastructure part of the problem visible, measurable and reviewable.
+
+## Proposed solution
+
+A phone mounted in an ordinary vehicle records video, GNSS and motion, offline. A laptop then turns each survey into:
+
+* the **road alignment, length and chainage**;
+* **carriageway width** (camera geometry, with the IMU correcting mount motion);
+* **road defects and roadside assets** (camera detection, tracked and deduplicated across frames, positioned with the
+  camera-to-object offset rather than the phone's own position);
+* **vibration evidence** from the IMU;
+* **fused hazard records**, each with evidence, detection confidence and position uncertainty kept separate.
+
+Documented rules turn these into **inspection priorities and recommendations, which only engineers approve**. A web
+dashboard supports review. **GeoJSON / KML / KMZ and PDF reports** carry provenance and a database fingerprint. Repeat
+surveys give a **history**, in which a missing detection is never called a repair.
+
+## System architecture
+
+```
+ Android capture app (Kotlin, CameraX, GNSS, IMU, offline)            docs/MOBILE.md
+        │  checksummed survey package (.zip, contracts v0.1.0)
+        ▼
+ FastAPI backend + PostgreSQL/PostGIS + job queue (single machine)     docs/BACKEND.md, docs/DEPLOYMENT.md
+        │  worker runs the processing pipeline (Python, CPU):
+        │  M03 ingest/sync → M04 alignment/chainage → M05 orientation → M11 vibration → M08 width
+        │  → M06/M07 detection → M09 tracking → M10 geolocation → M12 hazard fusion → M13 assessment
+        ▼
+ Records with evidence, uncertainty, provenance, review status (append-only reviews + audit log)
+        │
+        ├─ React/MapLibre dashboard: map, chainage strip, evidence, engineer review     docs/DASHBOARD.md
+        ├─ M16 GIS export (GeoJSON, KML, KMZ) + HTML/PDF reports                         docs/EXPORTS.md
+        ├─ M17 survey history (repeat-survey alignment, conservative matching)          docs/HISTORY.md
+        └─ M18 evaluation framework, privacy redaction, security hardening              docs/EVALUATION.md, docs/SECURITY.md
+```
+
+Details: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) (module list and design decisions), and
+[docs/CONTRACTS.md](docs/CONTRACTS.md) (data contracts and JSON Schemas).
+
+## Setup
+
+```bash
+git clone <repository> margatlas && cd margatlas      # or unzip the release ZIP
+scripts/setup_endeavouros.sh                          # reports missing tools; --install adds git/uv/ffmpeg (Arch)
+cd processing && uv sync --locked --extra vision --extra backend --extra reports && cd ..
+cd frontend && npm ci && npm run build && cd ..
+scripts/check.sh                                      # full quality gate
+scripts/demo.sh                                       # demo stack with two synthetic surveys → http://127.0.0.1:8765/app/
+```
+
+Requirements: Linux (tested on EndeavourOS), uv 0.13.15, Python 3.12, Node ≥ 20.18, PostgreSQL server binaries,
+ffmpeg; and JDK 21+ with the Android SDK for the app. The APK (debug-signed, sideload only) ships next to the release
+ZIP. Guides:
+* [DEPLOYMENT](docs/DEPLOYMENT.md): native, Docker Compose, PostGIS, frontend, environment templates;
+* [OPERATOR_GUIDE](docs/OPERATOR_GUIDE.md): app installation, calibration, survey acquisition;
+* [RUNBOOK](docs/RUNBOOK.md): processing and testing commands;
+* [MODELS](docs/MODELS.md): model and dataset acquisition and licensing;
+* [TROUBLESHOOTING](docs/TROUBLESHOOTING.md);
+* [DEMO](docs/DEMO.md): two-minute demonstration script.
+
+Example survey package and GIS exports (synthetic): [examples/](examples/).
+
+## Data requirements
+
+| Data | Needed for | Source / status |
 |---|---|---|
-| `processing/` | Python package `margatlas`: contracts, validator, synthetic generator, ingestion ([docs/INGEST.md](docs/INGEST.md)), alignment/chainage ([docs/ALIGNMENT.md](docs/ALIGNMENT.md)), calibration ([docs/CALIBRATION.md](docs/CALIBRATION.md)), damage detection ([docs/DAMAGE.md](docs/DAMAGE.md)), assets ([docs/ASSETS.md](docs/ASSETS.md)), fusion prototype ([docs/FUSION.md](docs/FUSION.md)), width ([docs/WIDTH.md](docs/WIDTH.md)), tracking ([docs/TRACKING.md](docs/TRACKING.md)), geolocation ([docs/POSITIONING.md](docs/POSITIONING.md)), motion ([docs/MOTION.md](docs/MOTION.md)), hazard fusion ([docs/HAZARD_FUSION.md](docs/HAZARD_FUSION.md)), assessment ([docs/ASSESSMENT.md](docs/ASSESSMENT.md)), backend ([docs/BACKEND.md](docs/BACKEND.md)), GIS export and reports ([docs/EXPORTS.md](docs/EXPORTS.md)), survey history ([docs/HISTORY.md](docs/HISTORY.md)), CLI | M01, M03–M14, M16, M17 |
-| `schemas/` | Portable JSON Schema (draft 2020-12) generated from the Pydantic contracts | M01 |
-| `fixtures/` | Tiny **synthetic** valid/invalid survey packages and JSONL record fixtures | M01 |
-| `tests/` | Cross-language contract tests (fixtures checked against exported JSON Schema) | M01 |
-| `scripts/` | Setup, quality gate, fixture regeneration | M01 |
-| `docs/` | Architecture, contracts, data exchange, environment, status, roadmap | M01 |
-| `mobile/` | Kotlin Android capture app ([docs/MOBILE.md](docs/MOBILE.md)) | M02 |
-| `backend/` | pointer only: the backend lives in `processing/src/margatlas/backend/` ([docs/BACKEND.md](docs/BACKEND.md)) | M14 |
-| `frontend/` | React/TypeScript/MapLibre dashboard ([docs/DASHBOARD.md](docs/DASHBOARD.md)) | M15 |
+| Survey package: video + GNSS + IMU + manifest | everything | MARGATLAS app (emulator-tested only) |
+| Device and mount calibration (checkerboard video, ground images, tape height) | width, object positions | OPERATOR_GUIDE §2; without it those stages are skipped |
+| Damage-detection model | defects | trained locally from RDD2022 (CC BY-SA 4.0); weights not distributed (MODELS.md) |
+| Labelled roadside-asset images | asset detection | **none yet**: no class validated |
+| Independent reference measurements (tape widths, RTK object positions, annotated frames) | field validation | **none yet**: [PILOT_PROTOCOL.md](docs/PILOT_PROTOCOL.md) |
+| School, bus-stop and other location layers | context queries | not integrated |
 
-## Setup (EndeavourOS / Arch Linux)
+## Costs
 
-```bash
-git clone <this repo> margatlas && cd margatlas
-scripts/setup_endeavouros.sh            # reports tools; add --install to pacman-install git/uv/ffmpeg
-```
+* **Software:** MARGATLAS and its dependencies are open source, so there is no licence fee. It runs on one existing
+  laptop: no cloud service, no subscription, no data leaving the machine.
+* **Measured compute and storage** (this laptop, CPU only, synthetic input; EVALUATION.md):
+  * sensors-only processing takes 3 s/km;
+  * with video and width, 41 s/km;
+  * with CPU damage detection, about 13.5 min/km (peak 1.3 GB RAM);
+  * derived outputs take about 20 MiB/km. Raw-video storage per km on a real phone is not yet measured.
+* **Hardware and field items:** an Android 8+ phone, a vehicle mount, a laptop, and for validation a steel tape or
+  measuring wheel, high-visibility vests and RTK GNSS access. **Prices have not been researched for this
+  document:** obtain local quotes. No cost-effectiveness against manual inspection has been measured.
 
-The script installs a uv-managed CPython 3.12 (the system Python 3.14 is not used: later ML/geo
-wheels target 3.12), runs `uv sync --locked` from `processing/uv.lock`, copies `.env.example` to
-`.env`, and runs the full quality gate.
+## Actual evaluation results (summary of [docs/EVALUATION.md](docs/EVALUATION.md))
 
-Manual equivalent:
+| Measure | Evidence | Result | Target (provisional) |
+|---|---|---|---|
+| Defect detection precision / recall | RDD2022 test, public images (1,751) | 0.58 / 0.48 (India subset 0.55 / 0.38); mAP@0.5 0.54 | ≥ 0.85 / ≥ 0.80: **not met** |
+| Width MAE (coverage) | synthetic renders | 0.096 m (70 %); 0 % coverage with a parked vehicle or low-contrast verge | ≤ 0.30 m: synthetic only |
+| Road length error | synthetic tracks | 0.09–1.2 % in 7 cases; 10.4 % with a GNSS dropout on a curve | ≤ 2 %: synthetic only |
+| Object position median / 95th percentile | synthetic | 1.69 / 3.50 m (phone geotag: 14.2 / 30.3 m); 95 % radius covers 92–97 % | ≤ 5 m: synthetic only |
+| Duplicate rate | synthetic tracking | 3.5 % baseline; 6.7–7.5 % in two stress cases | ≤ 5 %: synthetic only |
+| Hazard fusion precision / recall | synthetic | 0.88 precision; potholes driven over 1.0, avoided 0.8, at night 0.5 | — |
+| Offline processing | this laptop, network blocked | passed, 0 connection attempts | — |
+| **Field validation** | — | **none** | — |
+| Battery, phone storage, offline capture on a phone | — | **not measured** | — |
 
-```bash
-cd processing
-uv python install 3.12
-uv sync --locked
-uv run pytest
-```
+No result here concerns crash or casualty reduction; that would need a longitudinal study.
 
-## Everyday commands (run inside `processing/`)
+## Limitations
 
-```bash
-uv run margatlas validate ../fixtures/synthetic/valid_minimal       # human-readable report
-uv run margatlas validate --json <package_dir>                       # machine-readable report
-uv run margatlas records ../fixtures/records/valid_records.jsonl     # validate JSONL contract records
-uv run margatlas synth /tmp/pkg --video                              # SYNTHETIC package (needs ffmpeg)
-uv run margatlas import <package_dir|zip>                            # validate + store read-only (M03)
-uv run margatlas process <survey_id>                                 # sync, associate, frame quality (M03)
-uv run margatlas verify-run <run_dir> <survey_id>                    # reproducibility check (M03)
-uv run margatlas align <survey_id>                                   # travelled path, length, chainage (M04)
-uv run margatlas calibrate intrinsics|mount ...                      # camera + mount calibration (M05)
-uv run margatlas project / orientation ...                           # pixel->road, IMU attitude (M05)
-uv run margatlas damage prepare|train|evaluate|detect ...            # road-damage detection (M06)
-uv run margatlas assets taxonomy|export-labels|import-labels|...     # roadside assets (M07)
-uv run margatlas fuse <survey_id> --ingest-run ... --detections ...  # geolocate + fuse detections (prototype)
-uv run margatlas width run <survey_id> --ingest-run ... --orientation-run ...  # carriageway width (M08)
-uv run margatlas track <survey_id> --ingest-run ... --detections ...      # tracking + duplicates (M09)
-uv run margatlas locate run <survey_id> --tracking-run ... --orientation-run ...  # object geolocation (M10)
-uv run margatlas motion <survey_id> --alignment-run ...                  # vibration evidence (M11, not IRI)
-uv run margatlas hazards <survey_id> --alignment-run ... --positioning-run ... --motion-run ...  # (M12)
-uv run margatlas assess run <survey_id> --hazards-run ...                  # assessment + recommendations (M13)
-uv run --extra backend margatlas backend migrate|serve|worker|create-user  # API + jobs (M14)
-uv run --extra backend python ../scripts/dashboard_stack.py --dir /tmp/mstack --seed-synthetic  # local stack (M15)
-../scripts/check_dashboard.sh                                              # dashboard gate (M15)
-uv run margatlas schemas export                                      # regenerate ../schemas
-uv run python ../scripts/make_fixtures.py                            # regenerate ../fixtures
-../scripts/check.sh                                                  # lint + format + drift + tests
-../scripts/check_mobile.sh                                           # Android build/tests + package round trip
-```
+* **No field data.** Every accuracy figure is synthetic or from a public dataset; the pilot protocol is written,
+  not run.
+* **Detection:** the defect detector is below target (and weaker on Indian images). No asset class is validated,
+  there is no segmentation, and the model has never seen MARGATLAS phone footage.
+* **Mobile:** the capture app is emulator-tested only; real-device timing, battery and thermal behaviour are
+  unknown.
+* **Infrastructure:** PostGIS and the Docker Compose stack were not run on the development machine (no PostGIS, and
+  the Docker daemon is not running). There is no TLS, backup or multi-factor authentication.
+* **Privacy:** imagery redaction uses box-based pixelation. The face / plate detector layer is inactive in the
+  pinned OpenCV 5.1.
+* **Interpretation:** priorities and recommendations are screening aids built on documented rules, not
+  certified scores or approvals. History is descriptive only, with no deterioration forecasts.
 
-Exit status is 0 when valid, 1 when invalid.
+## Team contributions
+
+* **Confirmed from the repository history:** all 25 commits up to M18 were made under the git identity `arvin070`,
+  each co-authored with the AI assistant Claude (recorded in the commit trailers). Code, tests and documentation
+  were produced with AI assistance under the team's direction, module by module, against the team's
+  specifications.
+* **Not confirmed:** the names, roles and individual contributions of Team Magnum Opus members were not provided to
+  the assistant and are **not stated here**. The team must add them before submission.
 
 ## Ground rules (apply to every module)
 
-* Recorded, inferred, synthetic and human-verified data are kept apart (`data_status`) and never mixed.
-* SI units in field names; WGS84 `[lon, lat]`; UTM for metric work; monotonic `t_mono_ns` + UTC anchors.
-* Every inferred value keeps evidence, provenance, algorithm/model version, quality flags and uncertainty.
-  Unknown is `null` with a reason, never an invented number.
-* Raw survey data is never modified and never committed (`.gitignore` blocks `data/`, `surveys/`, `*.mp4`).
-* Data stays local by default. Engineers make the final engineering decisions (`ReviewEvent`).
-* Capture is mounted, hands-free, offline, started/stopped while stationary.
+* Recorded, inferred, synthetic and human-verified data are kept apart (`data_status`).
+* SI units, WGS84 `[lon, lat]`, uncertainty and provenance on every inferred value. Unknown is `null` with a reason,
+  never an invented number.
+* Data stays local; raw survey data is never committed.
+* Engineers make the final decisions.
 
-Docs: [ARCHITECTURE](docs/ARCHITECTURE.md) · [CONTRACTS](docs/CONTRACTS.md) ·
-[DATA_EXCHANGE](docs/DATA_EXCHANGE.md) · [MOBILE](docs/MOBILE.md) · [INGEST](docs/INGEST.md) · [ALIGNMENT](docs/ALIGNMENT.md) · [CALIBRATION](docs/CALIBRATION.md) · [DAMAGE](docs/DAMAGE.md) · [ASSETS](docs/ASSETS.md) · [FUSION](docs/FUSION.md) · [WIDTH](docs/WIDTH.md) · [WIDTH_VALIDATION](docs/WIDTH_VALIDATION.md) · [TRACKING](docs/TRACKING.md) · [POSITIONING](docs/POSITIONING.md) · [MOTION](docs/MOTION.md) · [HAZARD_FUSION](docs/HAZARD_FUSION.md) · [ASSESSMENT](docs/ASSESSMENT.md) · [ASSESSMENT_RULES](docs/ASSESSMENT_RULES.md) · [BACKEND](docs/BACKEND.md) · [ENVIRONMENT](docs/ENVIRONMENT.md) ·
-[ROADMAP](docs/ROADMAP.md) · [STATUS](docs/STATUS.md)
+## Remaining blockers
+
+See [docs/STATUS.md](docs/STATUS.md) for the full status. Main blockers:
+* no field pilot;
+* the detector is below target;
+* no labelled asset data;
+* the app is untested on real devices;
+* Docker / PostGIS have not been run;
+* the face / plate detector is inactive;
+* team contributions have not been provided;
+* the release keystore and store publishing are not set up.
+
+Docs index: [ARCHITECTURE](docs/ARCHITECTURE.md) · [STATUS](docs/STATUS.md) · [ROADMAP](docs/ROADMAP.md) ·
+[CONTRACTS](docs/CONTRACTS.md) · [MOBILE](docs/MOBILE.md) · [BACKEND](docs/BACKEND.md) · [DASHBOARD](docs/DASHBOARD.md) ·
+[EXPORTS](docs/EXPORTS.md) · [HISTORY](docs/HISTORY.md) · [EVALUATION](docs/EVALUATION.md) · [SECURITY](docs/SECURITY.md) ·
+[PILOT_PROTOCOL](docs/PILOT_PROTOCOL.md) · module docs (INGEST, ALIGNMENT, CALIBRATION, DAMAGE, ASSETS, WIDTH, TRACKING,
+POSITIONING, MOTION, HAZARD_FUSION, ASSESSMENT) in `docs/`.

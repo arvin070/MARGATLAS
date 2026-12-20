@@ -551,3 +551,29 @@ seeded synthetic surveys have no camera detections). Frame quality at a location
 No pilot survey has been carried out, so there is no field validation of width, length, geolocation, calibration,
 hazards or detection on phone video. Also missing: asset precision, segmentation IoU, battery, phone storage and
 phone offline reliability, redaction recall, and an external security review. No accident-reduction claim is made.
+
+## M19 — Deployment, documentation and reproducible demonstration — **at acceptance gate (2026-12-20)**
+
+### Delivered
+* README rewritten with every required section: theme, problem, solution, architecture, setup, data requirements,
+  costs, actual results, limitations, team contributions (only what the repository confirms), blockers.
+* Deployment:
+  * DEPLOYMENT.md: native, Docker Compose, PostGIS, frontend;
+  * a Dockerfile with a dashboard build stage, a non-root user and a health check; Compose with PostGIS, localhost
+    binding and the vision extra as an option;
+  * environment templates (`.env.example`, `deploy/.env.example`, `frontend/.env.example`); `.gitignore` and
+    `.dockerignore` now exclude `.env` files, weights and footage.
+* Guides: MODELS.md (acquisition and licences; nothing distributed), OPERATOR_GUIDE.md (APK install, calibration,
+  survey acquisition), RUNBOOK.md (processing and testing commands), TROUBLESHOOTING.md, DEMO.md (timed 2-minute
+  script).
+* Examples (`examples/`, synthetic): a survey package and GIS / report exports produced by the real stack
+  (`scripts/make_demo.py`).
+* Release tooling: `scripts/make_release.sh` (clean ZIP, scanned) and `scripts/verify_release.sh` (full gate from
+  the unpacked ZIP); `scripts/demo.sh`.
+
+### Verified (executed 2026-12-20)
+| Check | Result |
+|---|---|
+| Android `assembleDebug` + JVM unit tests | APK built (versionName 0.2.0, debug-signed); 18 unit tests passed |
+| `docker compose config` (no daemon needed) | valid |
+| `scripts/make_demo.py` | package + 5 exports produced via upload → worker → export; no local paths in outputs |

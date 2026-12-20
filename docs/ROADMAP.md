@@ -21,6 +21,7 @@
 | M16 | GIS export (GeoJSON, KML, KMZ) and automated HTML / PDF survey reports | at gate (synthetic data; read back with GDAL/OGR, QGIS not run) |
 | M17 | Historical road survey intelligence (repeat-survey alignment, conservative matching, change, maintenance history) | at gate (synthetic repeated surveys only; no forecasts) |
 | M18 | Scientific evaluation framework, ablations, pilot protocol, privacy redaction and security hardening | at gate (synthetic + public-dataset evidence; no field validation; face / plate detector inactive) |
+| M19 | Deployment, documentation, examples, release ZIP and two-minute demo | at gate (native setup reproduced from a clean ZIP; Docker / PostGIS not run; debug APK only) |
 
 Provisional research targets (not guarantees, not official standards): defect precision ≥ 85 %,
 recall ≥ 80 %; asset precision ≥ 85 %; width MAE ≤ 0.30 m; length error ≤ 2 %; median geolocation

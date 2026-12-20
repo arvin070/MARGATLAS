@@ -20,3 +20,13 @@ local.properties
 *.keystore
 .idea/
 deploy/.env
+# Secrets and local configuration (templates end in .example and are committed)
+.env
+*.env
+!*.env.example
+.env.local
+# Local model weights and datasets are never committed (licences, size): see docs/MODELS.md
+models/
+*.pt
+*.pth
+*.onnx

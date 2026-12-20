@@ -189,6 +189,13 @@ detector layer); API hardening (redacted evidence by default, admin-only audited
 security headers, docs off). Details: [EVALUATION.md](EVALUATION.md), [SECURITY.md](SECURITY.md),
 [PILOT_PROTOCOL.md](PILOT_PROTOCOL.md).
 
+## Implemented (M19) — deployment and reproducibility
+
+`deploy/` (Dockerfile with a dashboard build stage, Compose with PostGIS, env templates), `scripts/make_release.sh`
+(clean `git archive` ZIP, scanned for secrets, weights, footage and keystores), `scripts/verify_release.sh` (full gate
+from an unpacked ZIP), `scripts/make_demo.py` (examples from the real stack), `scripts/demo.sh`; guides:
+DEPLOYMENT, OPERATOR_GUIDE, RUNBOOK, MODELS, TROUBLESHOOTING, DEMO.
+
 ## Design decisions
 
 * One package directory per survey, CSV for high-rate streams (append-friendly on the phone, streamable
