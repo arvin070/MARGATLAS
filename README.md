@@ -1,7 +1,6 @@
 # MARGATLAS
 
-**Low-cost smartphone road surveying and road-safety hazard intelligence.** Road Safety Hackathon 2027, Team Magnum
-Opus, Chennai Institute of Technology (also scoped against problem statement KKH-18).
+**Low-cost smartphone road surveying and road-safety hazard intelligence.** Road Safety Hackathon 2027
 
 > **Honest status (2026-12-20).** The software runs end to end, from phone package to processing, engineer review,
 > GIS export, history and evaluation, and every module is tested. **But no field survey has been carried out:** all
