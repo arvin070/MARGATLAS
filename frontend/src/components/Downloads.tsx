@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ApiError } from "../api";
+import { ApiError, type ExportFormat } from "../api";
 import { useApp, useSurvey } from "../context";
 import { exportMeta, saveFile, toCsv } from "../download";
 import { Empty } from "./ui";
@@ -107,6 +107,32 @@ export function Downloads() {
     },
   ];
 
+  const server = (format: ExportFormat, title: string, detail: string): Item => ({
+    id: `srv-${format}`,
+    title,
+    detail,
+    run: async () => {
+      const f = await api.exportFile(surveyId, format);
+      saveFile(f.filename, f.blob);
+      setStatus((st) => ({
+        ...st,
+        [`srv-${format}-fp`]: {
+          ok: true,
+          text: `Record fingerprint ${f.fingerprint?.slice(0, 16) ?? "not reported"}; evidence ${f.evidenceIncluded ? "included" : "not included"}.`,
+        },
+      }));
+    },
+  });
+  const gis: Item[] = [
+    server("kmz", "Google Earth / QGIS package (KMZ)", "KML with every layer, plus the supporting photographs and sensor windows you are allowed to see."),
+    server("kml", "KML", "Alignment and segments as lines, defects, assets and hazards as points, measured hazard regions as polygons."),
+    server("geojson", "GeoJSON (all layers)", "One RFC 7946 file, WGS84 longitude/latitude, with full metadata per feature."),
+  ];
+  const reports: Item[] = [
+    server("pdf", "Survey report (PDF)", "Summary, road length, width profile, inventories, hazards, priorities, photographs, uncertainty, verification, limitations."),
+    server("html", "Survey report (HTML)", "The same report as a single self-contained web page."),
+  ];
+
   async function run(it: Item) {
     setStatus((s) => ({ ...s, [it.id]: { ok: true, text: "Preparing…" } }));
     try {
@@ -125,11 +151,16 @@ export function Downloads() {
         data status{ds === "synthetic" ? " (this survey is synthetic, and file names say so)" : ""}, the time and who
         exported it.
       </p>
+      <h2>GIS exports</h2>
+      <DownloadList items={gis} status={status} run={run} />
+      <h2>Survey reports</h2>
+      <DownloadList items={reports} status={status} run={run} />
+      <h2>Data tables</h2>
       <ul className="downloads">
         {items.map((it) => (
           <li key={it.id}>
             <div>
-              <h2>{it.title}</h2>
+              <h3>{it.title}</h3>
               <p className="small muted">{it.detail}</p>
             </div>
             <div className="dl-action">
@@ -145,7 +176,45 @@ export function Downloads() {
           </li>
         ))}
       </ul>
-      <p className="footnote">KML and KMZ exports are not part of this module.</p>
+      <p className="footnote">
+        GIS files and reports are built by the server from the stored records and state a record fingerprint: two files
+        with the same fingerprint describe the same records. Photographs are unredacted and are included only for roles
+        allowed to see evidence.
+      </p>
     </section>
+  );
+}
+
+function DownloadList({
+  items,
+  status,
+  run,
+}: {
+  items: Item[];
+  status: Record<string, { ok: boolean; text: string }>;
+  run: (it: Item) => void;
+}) {
+  return (
+    <ul className="downloads">
+      {items.map((it) => (
+        <li key={it.id}>
+          <div>
+            <h3>{it.title}</h3>
+            <p className="small muted">{it.detail}</p>
+            {status[`${it.id}-fp`] ? <p className="small muted">{status[`${it.id}-fp`].text}</p> : null}
+          </div>
+          <div className="dl-action">
+            <button type="button" className="btn" onClick={() => run(it)}>
+              Download
+            </button>
+            {status[it.id] ? (
+              <span className={status[it.id].ok ? "form-ok small" : "form-error small"} role="status">
+                {status[it.id].text}
+              </span>
+            ) : null}
+          </div>
+        </li>
+      ))}
+    </ul>
   );
 }

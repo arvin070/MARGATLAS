@@ -525,6 +525,8 @@ def _cmd_backend(a: argparse.Namespace) -> int:
         return B.create_user_cmd(a.username, a.role)
     if a.what == "serve":
         return B.serve_cmd(a.host, a.port)
+    if a.what == "export":
+        return B.export_cmd(a.survey_id, a.format, a.out, a.evidence)
     return B.worker_cmd(a.poll_s, a.once)
 
 
@@ -865,6 +867,11 @@ def main(argv: list[str] | None = None) -> int:
     b4 = bsub.add_parser("worker")
     b4.add_argument("--poll-s", type=float, default=5.0)
     b4.add_argument("--once", action="store_true")
+    b5 = bsub.add_parser("export", help="M16: GeoJSON / KML / KMZ export or HTML / PDF report from the database")
+    b5.add_argument("survey_id")
+    b5.add_argument("--format", required=True, choices=["geojson", "kml", "kmz", "html", "pdf"])
+    b5.add_argument("--out", required=True, help="output file or directory")
+    b5.add_argument("--evidence", action="store_true", help="bundle evidence / photographs (unredacted imagery)")
     be.set_defaults(fn=_cmd_backend)
 
     wd = sub.add_parser("width", help="M08: carriageway width measurement, profile, narrow sections, field validation")

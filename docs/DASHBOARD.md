@@ -39,7 +39,7 @@ Optional basemap: by default the map has **no basemap**, so survey locations are
 | Record panel | origin + verification + priority + severity badges; detection confidence, measurement confidence and position uncertainty shown separately; evidence (photographs = decoded video frames, sensor windows plotted, source records); review form and history | `/layers/{layer}/{id}`, `/evidence/{id}`, `POST /reviews`, `GET /reviews` |
 | Inspection priorities | recommendations with approve / reject / request evidence (engineers), assessed hazards sorted by M13 priority score with severity and both confidences in separate columns | `/recommendations`, `/assessments`, `POST /reviews` |
 | Processing | jobs with the ordered pipeline stages (ran / reused / skipped with reason / failed), progress, polling while queued or running, retry | `/surveys/{id}/jobs`, `/jobs/{id}/retry` |
-| Downloads | GeoJSON (hazards, damage, assets, segments with condition band), CSV (width profile, inspection priority list), JSON recommendations, ReviewEvent JSONL | existing endpoints; files are built in the browser |
+| Downloads | M16 server exports (KMZ, KML, GeoJSON) and reports (PDF, HTML) with their record fingerprint; browser-built tables: GeoJSON per layer, CSV (width profile, inspection priority list), JSON recommendations, ReviewEvent JSONL | `/surveys/{id}/export/*`; existing endpoints |
 | Users and audit | role matrix; admin: users, add user, filterable append-only audit history | `/users`, `POST /users`, `/audit` |
 
 ## Data labelling rules (implemented in `src/provenance.ts`, tested)
@@ -117,5 +117,4 @@ screen-reader testing.
 * Not run under Docker or with PostGIS. No TLS; the token is kept in `sessionStorage` (ends with the tab).
 * The assessment table shows verification as of the last assessment run; decisions made since are applied when the
   assessment is re-run with the exported ReviewEvents (as M13 specifies).
-* KML / KMZ exports are not part of this module.
 * MapLibre's bundle is about 1 MB (290 kB gzipped).

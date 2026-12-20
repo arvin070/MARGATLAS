@@ -19,6 +19,8 @@ import type {
   UserRow,
 } from "./types";
 
+export type ExportFormat = "geojson" | "kml" | "kmz" | "html" | "pdf";
+
 export class ApiError extends Error {
   constructor(
     public status: number,
@@ -148,6 +150,18 @@ export class Api {
   // ---- evidence (returns the raw response: JPEG frame, CSV sensor window or JSON record)
   evidence(id: string) {
     return this.raw(`/evidence/${enc(id)}`);
+  }
+
+  // ---- M16 GIS export and reports (built by the server from the stored records)
+  async exportFile(surveyId: string, format: ExportFormat, evidence?: boolean) {
+    const r = await this.raw(`/surveys/${enc(surveyId)}/export/${format}${qs({ evidence: evidence === undefined ? undefined : String(evidence) })}`);
+    const cd = r.headers.get("content-disposition") ?? "";
+    return {
+      blob: await r.blob(),
+      filename: /filename="([^"]+)"/.exec(cd)?.[1] ?? `margatlas_${surveyId}.${format}`,
+      fingerprint: r.headers.get("x-margatlas-fingerprint"),
+      evidenceIncluded: r.headers.get("x-margatlas-evidence-included") === "true",
+    };
   }
 
   // ---- human verification

@@ -543,3 +543,370 @@ def test_built_dashboard_is_served_when_configured(env, tmp_path, monkeypatch):
     assert r.status_code == 200 and 'id="root"' in r.text
     monkeypatch.setenv("MARGATLAS_FRONTEND_DIST", str(tmp_path / "missing"))
     assert TestClient(create_app(env["st"])).get("/app/").status_code == 404
+
+
+# ---------------------------------------------------------------- M16 GIS export and reports
+
+
+@pytest.fixture(scope="module")
+def m16(env, tmp_path_factory):
+    """A second SYNTHETIC survey with real video, uploaded through the API, plus stored records of every kind."""
+    if not shutil.which("ffmpeg"):
+        pytest.skip("ffmpeg needed to synthesise a package with video")
+    from margatlas.backend.models import (
+        AssessmentRow,
+        EvidenceFile,
+        HazardRow,
+        ProcessingRun,
+        RecommendationRow,
+        ReviewDecision,
+        RoadDefect,
+        RoadSegmentRow,
+        RoadsideAsset,
+        WidthMeasurement,
+    )
+    from margatlas.package.synthetic import generate
+
+    d = tmp_path_factory.mktemp("pkgv")
+    p = generate(d / "survey", seed=21, duration_s=20, with_video=True)
+    video = next(f.relative_to(p).as_posix() for f in p.rglob("*.mp4"))
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
+        for f in sorted(p.rglob("*")):
+            if f.is_file():
+                z.write(f, f.relative_to(p).as_posix())
+    data = buf.getvalue()
+    r = upload(env, "sur", data, hashlib.sha256(data).hexdigest())
+    assert r.status_code == 201, r.text
+    sid = r.json()["survey_id"]
+    run = "run_" + "M" * 26
+    prov = {
+        "data_status": "synthetic",
+        "producer_module": "processing.test",
+        "producer_version": "0.0.1",
+        "algorithm": "seeded_for_m16_tests",
+        "algorithm_version": "1",
+        "created_utc": "2026-01-15T04:31:00Z",
+    }
+    now = datetime.now(UTC)
+    lat, lon0 = 13.0, 80.2
+    step = 0.00092  # ~100 m of longitude at 13 N
+    with env["S"]() as s:
+        s.add(
+            ProcessingRun(
+                run_id=run,
+                survey_id=sid,
+                job_id=None,
+                module="test",
+                status="succeeded",
+                run_record={},
+                run_dir="/nonexistent",
+                created_at=now,
+            )
+        )
+        s.flush()
+        for i in range(3):
+            coords = [[lon0 + i * step, lat], [lon0 + (i + 1) * step, lat]]
+            s.add(
+                RoadSegmentRow(
+                    id=f"rseg_M16{i:022d}",
+                    survey_id=sid,
+                    run_id=run,
+                    chainage_start_m=i * 100.0,
+                    chainage_end_m=(i + 1) * 100.0,
+                    geojson={"type": "LineString", "coordinates": coords},
+                    min_lon=coords[0][0],
+                    min_lat=lat,
+                    max_lon=coords[1][0],
+                    max_lat=lat,
+                )
+            )
+        widths = [(40.0, 6.1), (50.0, 3.9), (60.0, 4.1), (70.0, None)]
+        for i, (c, w) in enumerate(widths):
+            s.add(
+                WidthMeasurement(
+                    id=f"wid_M16{i:022d}",
+                    survey_id=sid,
+                    run_id=run,
+                    kind="cross_section",
+                    chainage_m=c,
+                    width_m=w,
+                    width_sigma_m=0.12 if w else None,
+                    rejection_code=None if w else "edge_not_found",
+                    lon=lon0 + c / 100 * step,
+                    lat=lat,
+                    record={"provenance": prov},
+                )
+            )
+        s.add(
+            RoadDefect(
+                id="obj_" + "P" * 26,
+                survey_id=sid,
+                run_id=run,
+                defect_class="pothole",
+                status="resolved",
+                detection_score=0.77,
+                lon=lon0 + 1.5 * step,
+                lat=lat,
+                position_sigma_m=1.8,
+                record={"provenance": prov, "radius_95_m": 4.4, "quality_flags": ["SYNTHETIC_INPUT"]},
+            )
+        )
+        s.add(
+            RoadsideAsset(
+                id="obj_" + "S" * 26,
+                survey_id=sid,
+                run_id=run,
+                asset_class="streetlight",
+                status="resolved",
+                lon=lon0 + 2.5 * step,
+                lat=lat + 0.00005,
+                position_sigma_m=2.5,
+                record={"provenance": prov},
+            )
+        )
+        s.add(
+            HazardRow(
+                id="hzd_" + "N" * 26,
+                survey_id=sid,
+                run_id=run,
+                hazard_type="narrow_road_section",
+                chainage_m=55.0,
+                detection_confidence=0.7,
+                evidence_status="geometry_only",
+                review_priority_level="P2",
+                lon=lon0 + 0.55 * step,
+                lat=lat,
+                position_sigma_m=5.0,
+                record={
+                    "provenance": prov,
+                    "source_record_ids": ["nrs_X", "wid_M16" + "0" * 21 + "1", "wid_M16" + "0" * 21 + "2"],
+                },
+            )
+        )
+        s.add(
+            HazardRow(
+                id="hzd_" + "Q" * 26,
+                survey_id=sid,
+                run_id=run,
+                hazard_type="pothole_candidate_imu",
+                chainage_m=150.0,
+                detection_confidence=0.64,
+                evidence_status="imu_only",
+                review_priority_level="P3",
+                lon=lon0 + 1.5 * step,
+                lat=lat,
+                position_sigma_m=2.7,
+                record={"provenance": prov},
+            )
+        )
+        s.add(
+            EvidenceFile(
+                id="evd_" + "V" * 26,
+                survey_id=sid,
+                kind="video_frame",
+                package_path=video,
+                frame_index=40,
+                record_id="obj_" + "P" * 26,
+                reference={},
+            )
+        )
+        s.add(
+            EvidenceFile(
+                id="evd_" + "I" * 26,
+                survey_id=sid,
+                kind="imu_window",
+                package_path="imu.csv",
+                t_start_ns=0,
+                t_end_ns=9 * 10**18,
+                record_id="hzd_" + "Q" * 26,
+                reference={},
+            )
+        )
+        s.add(
+            EvidenceFile(
+                id="evd_" + "B" * 26,
+                survey_id=sid,
+                kind="video_frame",
+                package_path="../../etc/passwd",
+                frame_index=1,
+                record_id="obj_" + "S" * 26,
+                reference={},
+            )
+        )  # never bundled (traversal)
+        s.add(
+            AssessmentRow(
+                id="hza_" + "Q" * 26,
+                survey_id=sid,
+                run_id=run,
+                subject_id="hzd_" + "Q" * 26,
+                severity_level="high",
+                inspection_priority_level="P2",
+                record={
+                    "hazard_assessment_id": "hza_" + "Q" * 26,
+                    "subject_id": "hzd_" + "Q" * 26,
+                    "hazard_type": "pothole_candidate_imu",
+                    "chainage_m": 150.0,
+                    "severity_level": "high",
+                    "measurement_confidence": 1.0,
+                    "detection_confidence": 0.64,
+                    "inspection_priority_level": "P2",
+                    "inspection_priority_score": 60.0,
+                },
+            )
+        )
+        s.add(
+            RecommendationRow(
+                id="irec_" + "M" * 26,
+                survey_id=sid,
+                run_id=run,
+                intervention="surface_repair_inspection",
+                approval_status="pending_engineer_review",
+                record={
+                    "recommendation_id": "irec_" + "M" * 26,
+                    "intervention": "surface_repair_inspection",
+                    "rule_id": "R-SURFACE",
+                    "inspection_priority_level": "P2",
+                    "chainage_start_m": 100.0,
+                    "chainage_end_m": 200.0,
+                },
+            )
+        )
+        s.commit()
+    body = {
+        "target_layer": "hazards",
+        "target_id": "hzd_" + "Q" * 26,
+        "action": "confirm",
+        "expected_status": "unreviewed",
+        "comment": "visible in IMU trace",
+    }
+    assert env["c"].post("/reviews", headers=env["h"]["eng"], json=body).status_code == 201
+    return {"sid": sid, "video": video, "ReviewDecision": ReviewDecision}
+
+
+def _db_truth(env, sid):
+    from margatlas.backend.models import HazardRow, RoadDefect, RoadsideAsset
+
+    with env["S"]() as s:
+        return {
+            "hazards": {r.id: r.review_status for r in s.query(HazardRow).filter(HazardRow.survey_id == sid)},
+            "defects": {r.id: r.review_status for r in s.query(RoadDefect).filter(RoadDefect.survey_id == sid)},
+            "assets": {r.id: r.review_status for r in s.query(RoadsideAsset).filter(RoadsideAsset.survey_id == sid)},
+        }
+
+
+def test_m16_exports_match_database_and_respect_evidence_permissions(env, m16):
+    import pyogrio
+    import shapely
+
+    from margatlas.exports.collect import collect
+
+    c, h, sid = env["c"], env["h"], m16["sid"]
+    with env["S"]() as s:
+        fp = collect(s, sid).fingerprint()
+    truth = _db_truth(env, sid)
+    g = c.get(f"/surveys/{sid}/export/geojson", headers=h["view"])
+    assert g.status_code == 200 and g.headers["content-type"].startswith("application/geo+json")
+    assert g.headers["x-margatlas-fingerprint"] == fp and "_SYNTHETIC.geojson" in g.headers["content-disposition"]
+    fc = g.json()
+    props = {f["properties"]["id"]: f["properties"] for f in fc["features"]}
+    for layer, rows in truth.items():
+        for rid, status in rows.items():
+            assert props[rid]["review_status"] == status, (layer, rid)
+    assert props["hzd_" + "Q" * 26]["verification"] == "engineer_verified"
+    region = props["hzd_" + "N" * 26 + "#region"]
+    assert region["region_width_m"] == pytest.approx(4.0) and region["chainage_start_m"] == 50.0
+    assert props["obj_" + "P" * 26]["evidence_ids"] == ["evd_" + "V" * 26]
+    # KMZ: viewer gets no evidence files, may not request them; engineer gets the decoded photograph and CSV
+    kv = c.get(f"/surveys/{sid}/export/kmz", headers=h["view"])
+    assert kv.headers["x-margatlas-evidence-included"] == "false"
+    assert zipfile.ZipFile(io.BytesIO(kv.content)).namelist() == ["doc.kml"]
+    assert c.get(f"/surveys/{sid}/export/kmz", headers=h["view"], params={"evidence": True}).status_code == 403
+    ke = c.get(f"/surveys/{sid}/export/kmz", headers=h["eng"])
+    z = zipfile.ZipFile(io.BytesIO(ke.content))
+    names = z.namelist()
+    assert names[0] == "doc.kml" and f"files/evd_{'V' * 26}.jpg" in names and f"files/evd_{'I' * 26}.csv" in names
+    assert not any("B" * 26 in n for n in names)  # path traversal evidence is never bundled
+    from PIL import Image
+
+    assert Image.open(io.BytesIO(z.read(f"files/evd_{'V' * 26}.jpg"))).size[0] > 0
+    assert (
+        c.get(f"/surveys/{sid}/export/kmz", headers=h["eng"], params={"evidence": False}).headers[
+            "x-margatlas-evidence-included"
+        ]
+        == "false"
+    )
+    # GDAL / OGR (QGIS's reader) opens the downloaded KMZ and KML
+    tmp = env["st"].storage_root / "m16_read"
+    tmp.mkdir(exist_ok=True)
+    (tmp / "e.kmz").write_bytes(ke.content)
+    (tmp / "e.kml").write_bytes(c.get(f"/surveys/{sid}/export/kml", headers=h["view"]).content)
+    for f in ("e.kmz", "e.kml"):
+        seen = set()
+        for name, _ in pyogrio.list_layers(str(tmp / f)):
+            meta, _fids, geoms, fields = pyogrio.raw.read(str(tmp / f), layer=name)
+            ids = fields[list(meta["fields"]).index("id")]
+            seen |= set(ids)
+            assert all(shapely.from_wkb(x).is_valid for x in geoms if x is not None)
+        assert set(truth["hazards"]) | set(truth["defects"]) | set(truth["assets"]) <= seen
+    # errors and audit
+    assert c.get(f"/surveys/{sid}/export/shp", headers=h["view"]).status_code == 422
+    assert c.get("/surveys/svy_NOPE/export/kml", headers=h["view"]).status_code == 404
+    assert c.get(f"/surveys/{sid}/export/kml").status_code == 401
+    log = c.get("/audit", headers=h["admin"], params={"limit": 50}).json()
+    ex = [a for a in log if a["action"] == "export.create" and a["object_id"] == sid]
+    assert len(ex) >= 4 and all(a["details"]["fingerprint"] == fp for a in ex)
+
+
+def test_m16_reports_agree_with_database_records(env, m16):
+    import pypdf
+
+    from margatlas.exports.collect import collect
+    from margatlas.exports.report import SECTIONS
+
+    c, h, sid = env["c"], env["h"], m16["sid"]
+    truth = _db_truth(env, sid)
+    with env["S"]() as s:
+        d = collect(s, sid)
+        n_reviews = (
+            s.query(m16["ReviewDecision"]).filter(m16["ReviewDecision"].target_id.in_(list(truth["hazards"]))).count()
+        )
+    html = c.get(f"/surveys/{sid}/export/html", headers=h["eng"]).text
+    for _k, title in SECTIONS:
+        assert f"<h2>{title}</h2>" in html
+    for rows in truth.values():
+        for rid in rows:
+            assert rid in html
+    assert d.fingerprint() in html
+    assert (
+        f"{len(truth['defects'])} defects, {len(truth['assets'])} roadside assets, {len(truth['hazards'])} hazards"
+        in html
+    )
+    assert f"{n_reviews} review decisions" in html and "visible in IMU trace" in html
+    assert "data:image/jpeg;base64," in html and "1 photograph(s) included" in html  # engineer: authorised
+    assert "3.90 / 4.10 / 6.10 m" in html  # min / median / max of the stored accepted widths
+    assert "Awaiting engineer review" in html and "SYNTHETIC DATA" in html
+    hv = c.get(f"/surveys/{sid}/export/html", headers=h["view"]).text
+    assert "data:image/jpeg" not in hv and "not included: this copy was produced for a role" in hv
+    pdf = c.get(f"/surveys/{sid}/export/pdf", headers=h["eng"])
+    assert pdf.headers["content-type"] == "application/pdf" and pdf.content.startswith(b"%PDF")
+    rd = pypdf.PdfReader(io.BytesIO(pdf.content))
+    flat = "".join(p.extract_text() for p in rd.pages).replace("\n", "").replace(" ", "")
+    for _k, title in SECTIONS:
+        assert title.replace(" ", "") in flat
+    for rows in truth.values():
+        for rid in rows:
+            assert rid in flat
+    assert d.fingerprint()[:16] in flat and any(p.images for p in rd.pages)
+
+
+def test_m16_cli_export_writes_from_database(env, m16, tmp_path, monkeypatch):
+    from margatlas.backend.cli import export_cmd
+
+    monkeypatch.setenv("MARGATLAS_DATABASE_URL", env["url"])
+    monkeypatch.setenv("MARGATLAS_STORAGE_ROOT", str(env["st"].storage_root))
+    assert export_cmd(m16["sid"], "kmz", str(tmp_path), evidence=False) == 0
+    f = next(tmp_path.glob("*.kmz"))
+    assert zipfile.ZipFile(f).namelist() == ["doc.kml"]
+    with pytest.raises(SystemExit):
+        export_cmd("svy_NOPE", "kml", str(tmp_path), evidence=False)

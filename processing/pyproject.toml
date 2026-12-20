@@ -35,6 +35,11 @@ backend = [
     "sqlalchemy==2.1.10",
     "uvicorn==0.58.0",
 ]
+# M16 reports: HTML (Jinja2) and PDF (ReportLab, BSD).
+reports = [
+    "jinja2==3.1.6",
+    "reportlab==5.1.3",
+]
 
 [dependency-groups]
 dev = [
@@ -42,6 +47,9 @@ dev = [
     "jsonschema==4.26.0",
     "ruff==0.17.8",
     "httpx==0.29.0",
+    # M16 tests: read exports with GDAL/OGR (the library QGIS uses) and check PDF text
+    "pyogrio==0.13.0",
+    "pypdf==7.4.2",
 ]
 
 [project.scripts]

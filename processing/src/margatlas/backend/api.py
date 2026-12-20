@@ -3,13 +3,11 @@
 from __future__ import annotations
 
 import csv
-import io
 import json
 import os
 from datetime import UTC, datetime, timedelta
 from typing import Literal
 
-import cv2
 from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request, UploadFile
 from fastapi.responses import JSONResponse, PlainTextResponse, Response
 from fastapi.staticfiles import StaticFiles
@@ -21,6 +19,7 @@ from ..contracts.calibration import MountCalibration
 from ..contracts.capture import DeviceCalibration
 from ..contracts.common import new_id
 from ..contracts.derived import ReviewEvent
+from ..exports.evidence import EvidenceUnavailable, read_evidence
 from . import security
 from .config import Settings
 from .db import has_postgis, make_engine, sessions
@@ -647,36 +646,14 @@ def create_app(settings: Settings) -> FastAPI:
                 if r is not None:
                     return r.record
             raise HTTPException(404, "referenced record not stored")
-        if not e.package_path:
-            raise HTTPException(404, "evidence has no stored file")
-        p = (pkg / e.package_path).resolve()
-        if pkg.resolve() not in p.parents or not p.is_file():
-            raise HTTPException(404, "evidence file not in the stored package")
-        if e.kind == "video_frame" and e.frame_index is not None:
-            cap = cv2.VideoCapture(str(p))
-            cap.set(cv2.CAP_PROP_POS_FRAMES, e.frame_index)
-            ok, frame = cap.read()
-            cap.release()
-            if not ok:
-                raise HTTPException(404, "frame could not be decoded")
-            ok, buf = cv2.imencode(".jpg", frame, [cv2.IMWRITE_JPEG_QUALITY, 90])
-            return Response(
-                buf.tobytes(),
-                media_type="image/jpeg",
-                headers={"Cache-Control": "no-store", "X-Privacy": "unredacted imagery - restricted"},
-            )
-        if e.kind in ("imu_window", "gnss_window"):
-            out = io.StringIO()
-            with p.open(newline="") as fh:
-                rd = csv.DictReader(fh)
-                w = csv.DictWriter(out, fieldnames=rd.fieldnames, lineterminator="\n")
-                w.writeheader()
-                for r in rd:
-                    t = int(r["t_mono_ns"])
-                    if (e.t_start_ns is None or t >= e.t_start_ns) and (e.t_end_ns is None or t <= e.t_end_ns):
-                        w.writerow(r)
-            return PlainTextResponse(out.getvalue(), media_type="text/csv", headers={"Cache-Control": "no-store"})
-        raise HTTPException(415, f"evidence kind {e.kind} cannot be served")
+        try:
+            blob = read_evidence(pkg, e.kind, e.package_path, e.frame_index, e.t_start_ns, e.t_end_ns)
+        except EvidenceUnavailable as x:
+            raise HTTPException(x.status, x.message) from x
+        headers = {"Cache-Control": "no-store"}
+        if blob.media_type.startswith("image/"):
+            headers["X-Privacy"] = "unredacted imagery - restricted"
+        return Response(blob.data, media_type=blob.media_type, headers=headers)
 
     # ---------------------------------------------------------------- human verification
     @app.post("/reviews", status_code=201)
@@ -942,6 +919,50 @@ def create_app(settings: Settings) -> FastAPI:
             }
             for d in rows
         ]
+
+    # ---------------------------------------------------------------- M16 GIS export and reports
+    @app.get("/surveys/{survey_id}/export/{fmt}")
+    def export(
+        survey_id: str,
+        fmt: Literal["geojson", "kml", "kmz", "html", "pdf"],
+        request: Request,
+        evidence: bool | None = Query(
+            None, description="bundle evidence (KMZ) / photographs (reports); default: when permitted"
+        ),
+        u: User = Depends(need("read")),
+        s=Depends(db),
+    ):
+        """GeoJSON / KML / KMZ export or HTML / PDF report, built from the stored records. Evidence (KMZ files,
+        report photographs) is included only for roles allowed to see unredacted evidence."""
+        from ..exports.service import produce
+
+        sv = survey_visible(s, u, survey_id)
+        allowed = security.allowed(u.role, "evidence")
+        if evidence and not allowed:
+            raise HTTPException(403, f"role '{u.role}' may not export unredacted evidence")
+        inc = allowed if evidence is None else evidence
+        out = produce(s, survey_id, fmt, storage.package_dir(sv.package_sha256), inc)
+        audit(
+            s,
+            u.id,
+            "export.create",
+            "survey",
+            survey_id,
+            {"format": fmt, "fingerprint": out.fingerprint}
+            | {k: v for k, v in out.details.items() if k != "not_bundled"},
+            client(request),
+        )
+        s.commit()
+        return Response(
+            out.data,
+            media_type=out.media_type,
+            headers={
+                "Content-Disposition": f'attachment; filename="{out.filename}"',
+                "X-Margatlas-Fingerprint": out.fingerprint,
+                "X-Margatlas-Evidence-Included": "true" if inc else "false",
+                "Cache-Control": "no-store",
+            },
+        )
 
     dist = os.environ.get("MARGATLAS_FRONTEND_DIST")
     if dist and os.path.isdir(dist):  # serve the built M15 dashboard from the same origin (no CORS needed)

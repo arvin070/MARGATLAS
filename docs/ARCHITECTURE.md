@@ -165,6 +165,13 @@ chainage strip + width profile, record panel with evidence and review, prioritie
 audit). Backend additions: overview, alignment, jobs, segment conditions, users, review history, recommendation
 approval. Details: [DASHBOARD.md](DASHBOARD.md).
 
+## Implemented (M16) — `processing/src/margatlas/exports/`
+
+`collect` (one database snapshot per survey with a record fingerprint), `geometry` (lon/lat, linear referencing
+along segments, measured hazard regions, uncertainty circles), `gis` (GeoJSON / KML / KMZ), `evidence` (shared,
+path-safe evidence reader also used by the API), `report` (HTML + PDF from one report model), `service`; API
+`/surveys/{id}/export/{fmt}`, CLI `margatlas backend export`. Details: [EXPORTS.md](EXPORTS.md).
+
 ## Design decisions
 
 * One package directory per survey, CSV for high-rate streams (append-friendly on the phone, streamable
@@ -201,5 +208,7 @@ approval. Details: [DASHBOARD.md](DASHBOARD.md).
 * The dashboard shows origin (real / synthetic / unknown) and verification as separate labels, shows missing values as
   unavailable rather than zero, uses no basemap by default (no location data leaves the machine), and builds
   downloads from stored records with a provenance header. Decisions are made only through the server.
+* Exports and reports are produced from one database snapshot and stamped with a record fingerprint; polygons are
+  drawn only for measured extents; evidence is bundled only for roles allowed to see it.
 
 See [CONTRACTS.md](CONTRACTS.md) and [DATA_EXCHANGE.md](DATA_EXCHANGE.md).

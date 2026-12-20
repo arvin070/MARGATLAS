@@ -454,3 +454,28 @@ history, recommendation approval, static mount. Fixed an M14 importer bug (align
 Only synthetic data has been displayed (no field survey exists); no photograph shown end to end (the synthetic survey
 has IMU-only hazards); not run under Docker / PostGIS; downloads not exercised in a browser (builders unit-tested);
 no screen-reader or engineer usability testing; no TLS.
+
+## M16 — GIS export and automated reporting — **at acceptance gate (2026-12-20)**
+
+### Delivered
+`processing/src/margatlas/exports/` + extra `reports` (Jinja2, ReportLab): GeoJSON (RFC 7946), KML 2.2 and KMZ
+(evidence bundled for authorised roles) with WGS84 lon/lat; alignment as LineString, segments, defects / assets /
+hazards as Points, measured hazard regions as Polygons (or LineStrings when only the extent is measured), 95 %
+uncertainty circles; full metadata per feature (chainage, category, confidence, uncertainty, model version,
+timestamps, evidence references, verification). HTML and PDF reports (summary, road length, width profile,
+inventories, hazards, priorities, photographs, uncertainty, verification, limitations) from the same database
+snapshot, stamped with a record fingerprint. API `/surveys/{id}/export/{fmt}` (audited), CLI
+`margatlas backend export`, dashboard download buttons. The API evidence endpoint now uses the shared evidence reader.
+
+### Verified (executed 2026-12-20)
+| Check | Result |
+|---|---|
+| `tests/test_exports.py` (geometry, ordering, metadata, GDAL/OGR 3.12 read of GeoJSON / KML / KMZ, reports) | 19 passed |
+| `tests/test_backend.py` incl. 3 M16 database tests (exports and reports vs database rows, evidence by role, CLI) | 15 passed, 1 skipped (PostGIS) |
+| Dashboard integration incl. M16 export test against the live stack | 11 passed |
+| PDF visually inspected (synthetic fixture with a test image) | sections, chart, photograph, limitations render |
+
+### Not verified
+QGIS and Google Earth not run (GDAL/OGR, QGIS's reader, used instead); synthetic data only; no independent
+survey to compare positions against; hazard corridors are centred on the travelled path (edge positions not stored);
+photographs unredacted (restricted to evidence roles).

@@ -67,3 +67,31 @@ def worker_cmd(poll_s: float, once: bool) -> int:
             return 0
         if r is None:
             time.sleep(poll_s)
+
+
+def export_cmd(survey_id: str, fmt: str, out: str, evidence: bool) -> int:
+    """Write an M16 export / report straight from the database (operator use; the CLI user is trusted with evidence
+    only when --evidence is given)."""
+    from pathlib import Path
+
+    from ..exports.service import produce
+    from .db import make_engine, sessions
+    from .jobs import audit
+    from .models import Survey
+    from .storage import Storage
+
+    st = Settings.from_env()
+    S = sessions(make_engine(st.database_url))
+    with S() as s:
+        sv = s.get(Survey, survey_id)
+        if sv is None:
+            raise SystemExit(f"survey {survey_id} not found")
+        o = produce(s, survey_id, fmt, Storage(st.storage_root).package_dir(sv.package_sha256), evidence)
+        audit(s, None, "export.create_cli", "survey", survey_id, {"format": fmt, "fingerprint": o.fingerprint})
+        s.commit()
+    p = Path(out)
+    if p.is_dir():
+        p = p / o.filename
+    p.write_bytes(o.data)
+    print(f"wrote {p} ({len(o.data)} bytes, fingerprint {o.fingerprint})")
+    return 0

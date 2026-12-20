@@ -169,4 +169,34 @@ d("dashboard API client against the live backend", () => {
     expect((await err(api.surveyor!.uploadSurvey(junk, sha))).status).toBeGreaterThanOrEqual(400);
     expect((await err(api.viewer!.uploadSurvey(junk, sha))).status).toBe(403);
   });
+
+  it("M16: server GIS exports and reports carry the database fingerprint and respect evidence rights", async () => {
+    const g = await api.viewer!.exportFile(sid, "geojson");
+    expect(g.filename).toMatch(/_SYNTHETIC\.geojson$/);
+    const fc = JSON.parse(await g.blob.text());
+    expect(fc.type).toBe("FeatureCollection");
+    expect(fc.margatlas_export.record_fingerprint_sha256).toBe(g.fingerprint);
+    const hz = await api.viewer!.layer("hazards", { survey_id: sid });
+    const ids = new Set(fc.features.map((f: { properties: { id: string } }) => f.properties.id));
+    for (const f of hz.features) expect(ids.has(f.properties.id)).toBe(true);
+    for (const f of fc.features) {
+      if (f.geometry?.type === "Point") {
+        const [lon, lat] = f.geometry.coordinates;
+        expect(Math.abs(lon - 80.2)).toBeLessThan(0.1); // longitude first
+        expect(Math.abs(lat - 13.0)).toBeLessThan(0.1);
+      }
+    }
+    const kv = await api.viewer!.exportFile(sid, "kmz");
+    expect(kv.evidenceIncluded).toBe(false);
+    expect((await err(api.viewer!.exportFile(sid, "kmz", true))).status).toBe(403);
+    const ke = await api.engineer!.exportFile(sid, "kmz");
+    expect(ke.evidenceIncluded).toBe(true);
+    expect(ke.blob.size).toBeGreaterThan(kv.blob.size); // sensor windows bundled for the engineer
+    const pdf = await api.engineer!.exportFile(sid, "pdf");
+    expect(new TextDecoder().decode((await pdf.blob.arrayBuffer()).slice(0, 4))).toBe("%PDF");
+    expect(pdf.fingerprint).toBe(g.fingerprint);
+    const html = await (await api.analyst!.exportFile(sid, "html")).blob.text();
+    expect(html).toContain(g.fingerprint!);
+    expect(html).toContain("Technical limitations");
+  });
 });
