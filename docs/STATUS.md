@@ -593,7 +593,7 @@ Reproduction caveat: verified on the development laptop with warm uv / npm / Gra
    footage.
 3. **No labelled roadside-asset data:** no asset class validated.
 4. **Capture app emulator-only:** real-device timing, battery, thermal behaviour and offline reliability unmeasured.
-5. **Docker Compose stack and PostGIS path never executed** (Docker daemon inactive; PostGIS not installed).
+5. **Docker Compose stack never executed** (Docker daemon inactive). The PostGIS path runs in CI since 2026-12-20.
 6. **Face / plate detector inactive** (opencv 5.1 has no `CascadeClassifier`); redaction relies on box pixelation.
 7. **Team member names, roles and contributions not provided:** the README states only what the git history shows.
 8. **APK is debug-signed:** no release keystore or store publishing.
@@ -654,3 +654,7 @@ skipped, 1 failed.** The **PostGIS code path ran for the first time** (PostGIS i
 passed. The failure was `test_migrations_upgrade_downgrade_upgrade`: after a full downgrade, PostGIS's
 `spatial_ref_sys` table remains, because the migration leaves database extensions in place. The test now ignores
 extension-owned tables (`pg_depend` deptype `e`) and stays strict for MARGATLAS tables.
+
+CI run 50632308495 (`64bc34f`): **both jobs passed.** processing: 358 passed, 0 skipped (PostGIS included);
+dashboard 41 unit tests, build, 13 integration tests against a live API + PostgreSQL. mobile: APK build and JVM unit
+tests. This is the first fully green CI run, and the first execution of the PostGIS path.

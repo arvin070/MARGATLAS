@@ -132,8 +132,9 @@ No result here concerns crash or casualty reduction; that would need a longitudi
   there is no segmentation, and the model has never seen MARGATLAS phone footage.
 * **Mobile:** the capture app is emulator-tested only; real-device timing, battery and thermal behaviour are
   unknown.
-* **Infrastructure:** PostGIS and the Docker Compose stack were not run on the development machine (no PostGIS, and
-  the Docker daemon is not running). There is no TLS, backup or multi-factor authentication.
+* **Infrastructure:** the PostGIS path is tested only in GitHub Actions CI (PostGIS on the runner; not installed on
+  the development laptop). The Docker Compose stack has never been run (the Docker daemon is not running). There is
+  no TLS, backup or multi-factor authentication.
 * **Privacy:** imagery redaction uses box-based pixelation. The face / plate detector layer is inactive in the
   pinned OpenCV 5.1.
 * **CoWorker:** the rule interpreter misses most free phrasings; the local model needs Ollama. One tool per
@@ -165,7 +166,7 @@ See [docs/STATUS.md](docs/STATUS.md) for the full status. Main blockers:
 * the detector is below target;
 * no labelled asset data;
 * the app is untested on real devices;
-* Docker / PostGIS have not been run;
+* the Docker Compose stack has not been run (PostGIS is tested in CI only);
 * the face / plate detector is inactive;
 * team contributions have not been provided;
 * the release keystore and store publishing are not set up.

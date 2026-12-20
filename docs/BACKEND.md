@@ -3,9 +3,10 @@
 Code: `processing/src/margatlas/backend/` (extra `backend`: FastAPI, SQLAlchemy 2, Alembic, psycopg 3) ·
 migrations: `backend/migrations/versions/` · local stack: `deploy/` (Docker Compose with PostGIS).
 
-**Status: implemented and tested against a real PostgreSQL 18 server (temporary user-level cluster). PostGIS was
-not installed on the test machine, so the PostGIS code path (geometry columns, GIST indexes, ST_DWithin) is
-written but its test was SKIPPED; the Docker Compose stack was written but not run (no Docker daemon). Not a
+**Status: implemented and tested against a real PostgreSQL 18 server (temporary user-level cluster). PostGIS is
+not installed on the development laptop, where the PostGIS test is skipped. Since 2026-12-20 the PostGIS code path
+(geometry columns, GIST indexes, ST_DWithin / bounding-box queries) runs in GitHub Actions CI, which installs PostGIS
+on the runner; all backend tests pass there. The Docker Compose stack was written but not run (no Docker daemon). Not a
 production deployment: no TLS, no backups, single node.**
 
 ## Run locally
@@ -96,13 +97,13 @@ parameters; evidence access, privacy (viewer forbidden), path traversal; reviews
 concurrency, corrections required, ReviewEvent export), audit visibility and append-only enforcement; M15
 endpoints (overview incl. alignment length, alignment, jobs, segment conditions, users, review history,
 recommendation approval, static dashboard mount).
-SKIPPED: PostGIS geometry check (extension not installed here).
+PostGIS geometry check: skipped on the development laptop (no PostGIS); passes in GitHub Actions CI.
 
 Fixed in M15: the importer stored every alignment length as null (wrong summary key); it now imports the M04
 smoothed geodesic length.
 
 ## Limitations
 
-Not run under Docker or with PostGIS here; no TLS / reverse proxy, rate limiting, backup or retention policy yet;
+Not run under Docker (PostGIS is exercised only in CI); no TLS / reverse proxy, rate limiting, backup or retention policy yet;
 uploads are single requests (no resumable upload); evidence imagery is redacted by default (M18, see SECURITY.md) but the face / plate detector layer is not active in the pinned OpenCV;
 the pipeline runs detection only when model directories are configured.

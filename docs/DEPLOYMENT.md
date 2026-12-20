@@ -38,8 +38,9 @@ uv run --extra backend --extra reports margatlas backend worker
 PostGIS: install your distribution's `postgis` package for the same PostgreSQL major version, then run
 `CREATE EXTENSION postgis`. Run it **before** `backend migrate`: the migration adds geometry columns and GIST indexes
 only when the extension can be created. On an existing database, run `backend migrate` again after a downgrade, or
-recreate the database. `GET /health` reports `"postgis": true|false`. The PostGIS code path has not been executed in
-this project (the extension is not installed on the development laptop); its test is skipped there.
+recreate the database. `GET /health` reports `"postgis": true|false`. The PostGIS code path is exercised in GitHub
+Actions CI, which installs PostGIS on the runner. It is not installed on the development laptop, where its test is
+skipped.
 
 ## Option B: Docker Compose (written, not run here)
 
