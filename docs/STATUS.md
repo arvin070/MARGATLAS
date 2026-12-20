@@ -644,7 +644,7 @@ Workflow fix (`.github/workflows/ci.yml`, actionlint clean, inputs checked again
 * `postgresql-<ver>-postgis-3` is installed, so the PostGIS test can run for the first time;
 * Node 22 is set up;
 * `setup-android@v4` gets explicit packages;
-* all actions are updated to their Node-24 majors;
+* all actions are updated to their Node-24 majors (`setup-uv` pinned to `v10.4.2`: it has no moving `v10` tag, which made the first attempt fail at "Set up job");
 * the processing timeout is 45 min, and runs on the same ref are cancelled when superseded.
 
 Not yet verified on GitHub: the fix runs only after it is pushed.

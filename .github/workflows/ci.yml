@@ -17,7 +17,7 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v10
+      - uses: astral-sh/setup-uv@v10.4.2  # setup-uv publishes no moving major tag
         with:
           version: "0.13.15"
       - uses: actions/setup-node@v7
@@ -45,7 +45,7 @@ jobs:
         with:
           # the legacy 'tools' package (setup-android's old default) no longer exists in the SDK repository
           packages: "platform-tools platforms;android-37.0 build-tools;36.0.0"
-      - uses: astral-sh/setup-uv@v10
+      - uses: astral-sh/setup-uv@v10.4.2  # setup-uv publishes no moving major tag
         with:
           version: "0.13.15"
       - run: uv python install 3.12
