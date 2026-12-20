@@ -40,6 +40,15 @@ def _existing(e: FileExistsError) -> Path:
     return Path(str(e.args[0]).split(" exists")[0])
 
 
+def _count_detections(run: Path) -> int:
+    n = 0
+    for name in ("detections.jsonl", "visual_detections.jsonl"):
+        f = run / name
+        if f.is_file():
+            n += sum(1 for x in f.read_text().splitlines() if x.strip())
+    return n
+
+
 def run_pipeline(pkg: Path, runs_dir: Path, cfg: PipelineConfig) -> list[dict]:
     from ..alignment.pipeline import align_survey
     from ..assessment.pipeline import assess_survey
@@ -115,8 +124,13 @@ def run_pipeline(pkg: Path, runs_dir: Path, cfg: PipelineConfig) -> list[dict]:
     else:
         stage("asset_detection", None, False, "no asset model configured or no video")
     dets = [d for d in dets if d is not None]
+    n_dets = sum(_count_detections(d) for d in dets)
     pos = None
-    if dets and calib:
+    if dets and calib and n_dets == 0:
+        # a model that finds nothing is a valid result (e.g. a road without visible defects): later stages still run
+        stage("tracking", None, False, "detection ran but produced no detections")
+        stage("geolocation", None, False, "no detections to locate")
+    elif dets and calib:
         from ..positioning.pipeline import locate_survey
         from ..tracking.pipeline import track_survey
 

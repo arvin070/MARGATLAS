@@ -479,3 +479,14 @@ snapshot, stamped with a record fingerprint. API `/surveys/{id}/export/{fmt}` (a
 QGIS and Google Earth not run (GDAL/OGR, QGIS's reader, used instead); synthetic data only; no independent
 survey to compare positions against; hazard corridors are centred on the travelled path (edge positions not stored);
 photographs unredacted (restricted to evidence roles).
+
+## MVP readiness check before M17 (2026-12-20)
+
+Executed: the backend pipeline with every stage enabled (device + mount calibration, video, the M06 baseline damage
+model `rddfrcnn-6c7e7729eeac` on CPU) on a 40 s synthetic package. **Found and fixed:** when the detector returned
+no detections the tracking stage raised and the whole job failed, so a road without visible defects could not be
+processed. Tracking / geolocation are now skipped with the reason and hazards / assessment still run (regression test
+`tests/test_pipeline_mvp.py`). After the fix all stages ran or were skipped with a reason (asset detection: no asset
+model configured) in 192 s. Together with M14-M16 (upload, processing, dashboard review, exports executed against a
+real PostgreSQL database), the software MVP runs end to end **on synthetic data**. It is not field-validated: no real
+survey, M06 targets not met, no M07 class validated, real-device capture untested, PostGIS / Docker not run.
