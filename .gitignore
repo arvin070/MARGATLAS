@@ -7,9 +7,9 @@ __pycache__/
 dist/
 build/
 # Data: raw survey packages and outputs never go to git (privacy: video + location)
-data/
-surveys/
-outputs/
+/data/
+/surveys/
+/outputs/
 *.mp4
 *.mkv
 # Node / Android (later modules)
@@ -26,7 +26,7 @@ deploy/.env
 !*.env.example
 .env.local
 # Local model weights and datasets are never committed (licences, size): see docs/MODELS.md
-models/
+/models/
 *.pt
 *.pth
 *.onnx
