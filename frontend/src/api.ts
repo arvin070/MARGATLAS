@@ -4,6 +4,7 @@ import type {
   Alignment,
   Assessment,
   AuditRow,
+  CoworkerAnswer,
   FeatureCollection,
   HistoryCandidate,
   HistoryCompare,
@@ -192,6 +193,11 @@ export class Api {
   }
   addIntervention(body: Omit<Intervention, "id" | "recorded_by_name" | "reference_chainage_start_m" | "reference_chainage_end_m"> & { record_ids?: string[] }) {
     return this.post<{ id: string }>("/history/interventions", body);
+  }
+
+  // ---- M20 CoWorker (read-only, evidence-grounded)
+  coworkerAsk(question: string, surveyId: string | null) {
+    return this.post<CoworkerAnswer>("/coworker/ask", { question, survey_id: surveyId });
   }
 
   // ---- human verification

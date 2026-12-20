@@ -33,7 +33,9 @@ A phone mounted in an ordinary vehicle records video, GNSS and motion, offline. 
 
 Documented rules turn these into **inspection priorities and recommendations, which only engineers approve**. A web
 dashboard supports review. **GeoJSON / KML / KMZ and PDF reports** carry provenance and a database fingerprint. Repeat
-surveys give a **history**, in which a missing detection is never called a repair.
+surveys give a **history**, in which a missing detection is never called a repair. A **CoWorker** answers plain-language
+questions ("which segments need urgent inspection?") only from the stored records, with a citation for each value;
+it cannot approve or change anything.
 
 ## System architecture
 
@@ -51,7 +53,8 @@ surveys give a **history**, in which a missing detection is never called a repai
         ├─ React/MapLibre dashboard: map, chainage strip, evidence, engineer review     docs/DASHBOARD.md
         ├─ M16 GIS export (GeoJSON, KML, KMZ) + HTML/PDF reports                         docs/EXPORTS.md
         ├─ M17 survey history (repeat-survey alignment, conservative matching)          docs/HISTORY.md
-        └─ M18 evaluation framework, privacy redaction, security hardening              docs/EVALUATION.md, docs/SECURITY.md
+        ├─ M18 evaluation framework, privacy redaction, security hardening              docs/EVALUATION.md, docs/SECURITY.md
+        └─ M20 CoWorker: questions → allow-listed read-only tools → cited answers       docs/COWORKER.md
 ```
 
 Details: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) (module list and design decisions), and
@@ -115,6 +118,7 @@ Example survey package and GIS exports (synthetic): [examples/](examples/).
 | Duplicate rate | synthetic tracking | 3.5 % baseline; 6.7–7.5 % in two stress cases | ≤ 5 %: synthetic only |
 | Hazard fusion precision / recall | synthetic | 0.88 precision; potholes driven over 1.0, avoided 0.8, at night 0.5 | — |
 | Offline processing | this laptop, network blocked | passed, 0 connection attempts | — |
+| CoWorker question routing (held-out paraphrases, 14) | synthetic records | rule interpreter 0.29; local Qwen3 8B (CPU) 1.00; 0 fabricated citations | — |
 | **Field validation** | — | **none** | — |
 | Battery, phone storage, offline capture on a phone | — | **not measured** | — |
 
@@ -132,6 +136,8 @@ No result here concerns crash or casualty reduction; that would need a longitudi
   the Docker daemon is not running). There is no TLS, backup or multi-factor authentication.
 * **Privacy:** imagery redaction uses box-based pixelation. The face / plate detector layer is inactive in the
   pinned OpenCV 5.1.
+* **CoWorker:** the rule interpreter misses most free phrasings; the local model needs Ollama. One tool per
+  question. No school or bus-stop data from an authorised source has been loaded.
 * **Interpretation:** priorities and recommendations are screening aids built on documented rules, not
   certified scores or approvals. History is descriptive only, with no deterioration forecasts.
 
@@ -167,5 +173,5 @@ See [docs/STATUS.md](docs/STATUS.md) for the full status. Main blockers:
 Docs index: [ARCHITECTURE](docs/ARCHITECTURE.md) · [STATUS](docs/STATUS.md) · [ROADMAP](docs/ROADMAP.md) ·
 [CONTRACTS](docs/CONTRACTS.md) · [MOBILE](docs/MOBILE.md) · [BACKEND](docs/BACKEND.md) · [DASHBOARD](docs/DASHBOARD.md) ·
 [EXPORTS](docs/EXPORTS.md) · [HISTORY](docs/HISTORY.md) · [EVALUATION](docs/EVALUATION.md) · [SECURITY](docs/SECURITY.md) ·
-[PILOT_PROTOCOL](docs/PILOT_PROTOCOL.md) · module docs (INGEST, ALIGNMENT, CALIBRATION, DAMAGE, ASSETS, WIDTH, TRACKING,
+[PILOT_PROTOCOL](docs/PILOT_PROTOCOL.md) · [COWORKER](docs/COWORKER.md) · module docs (INGEST, ALIGNMENT, CALIBRATION, DAMAGE, ASSETS, WIDTH, TRACKING,
 POSITIONING, MOTION, HAZARD_FUSION, ASSESSMENT) in `docs/`.

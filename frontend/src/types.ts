@@ -358,3 +358,25 @@ export interface RoadHistory {
   maintenance_timeline: TimelineEntry[];
   note: string;
 }
+
+// ---- M20 CoWorker
+export interface CoworkerCitation {
+  id: string;
+  layer: string;
+  record_id: string;
+  survey_id: string;
+  label: string;
+}
+
+export interface CoworkerAnswer {
+  question: string;
+  refused: boolean;
+  clarification_needed?: boolean;
+  answer_markdown: string;
+  citations: CoworkerCitation[];
+  tool_call: { tool: string; params: Record<string, unknown> } | null;
+  interpretation: { tool: string | null; params: Record<string, unknown>; interpreter: string; confidence: string; explanation: string } | null;
+  data_status: string[];
+  uncertainty_notes: string[];
+  empty_reason?: string | null;
+}

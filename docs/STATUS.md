@@ -600,3 +600,32 @@ Reproduction caveat: verified on the development laptop with warm uv / npm / Gra
 9. **Two-minute demo prepared, not rehearsed or recorded;** the crash statistics in the script must be checked
    against the MoRTH report.
 10. No TLS, backups or external security review. Hardware costs not priced.
+
+## M20 — Evidence-grounded Government AI CoWorker — **at acceptance gate (2026-12-20)**
+
+### Delivered
+`processing/src/margatlas/coworker/`:
+* 8 allow-listed read-only tools: urgent inspection, narrow carriageways, hazards near schools / bus stops where
+  location data exists, damaged shoulders, new hazards since the previous survey, draft inspection report, evidence
+  behind a recommendation, list surveys;
+* a guard against injection, write and invention requests;
+* the rule interpreter, plus an optional local Ollama interpreter that may only choose a tool (schema-validated,
+  CPU-only, falls back to the rules);
+* templated answers with [Cn] citations and a grounding check that withholds any answer containing a number that is
+  not in the records; audit of every question.
+
+Also: migration `0003_context` (append-only context layer with source and licence); `POST /coworker/ask` and
+`/context/features`; the dashboard *CoWorker* page (safe Markdown, source links); the evaluation script and
+committed results.
+
+### Verified (executed 2026-12-20, synthetic data)
+| Check | Result |
+|---|---|
+| `tests/test_coworker.py` (incl. the full designed evaluation through the API) | 31 passed |
+| Evaluation, designed set (29): rules / local Qwen3 8B | all metrics 1.00 / 1.00; 0 fabricated citations; 2 model calls fell back to the rules |
+| Evaluation, held-out paraphrases (14): rules / local Qwen3 8B | intent and factual correctness 0.29 / 1.00 (about 6 s per question on CPU) |
+| Frontend unit / integration | 41 / 13 passed |
+
+### Not verified
+No engineer usability test; no field data; no school or bus-stop data from an authorised source. The question sets
+are small and developer-written. Multi-step questions are not supported.

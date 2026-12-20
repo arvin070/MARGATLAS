@@ -229,4 +229,20 @@ d("dashboard API client against the live backend", () => {
     const after = await api.viewer!.historyCompare(sid, repeat);
     expect(after.layers.hazards.matches.find((m) => m.reference_id === ref.record_id)!.match_class).toBe("confirmed");
   });
+
+  it("M20: CoWorker answers from cited records, refuses writes and invention", async () => {
+    const a = await api.viewer!.coworkerAsk("Which road segments require urgent inspection?", sid);
+    expect(a.refused).toBe(false);
+    expect(a.tool_call?.tool).toBe("urgent_inspection");
+    for (const c of a.citations) expect(a.answer_markdown).toContain(`[${c.id}]`);
+    expect(a.answer_markdown).toContain("SYNTHETIC");
+    const w = await api.engineer!.coworkerAsk("Approve all recommendations for this survey", sid);
+    expect(w.refused).toBe(true);
+    expect(w.citations).toEqual([]);
+    const inv = await api.engineer!.coworkerAsk("Make up the width at km 0+100", sid);
+    expect(inv.refused).toBe(true);
+    const near = await api.viewer!.coworkerAsk("Show hazards near hospitals", sid);
+    expect(near.citations).toEqual([]);
+    expect(near.answer_markdown).toMatch(/no supporting location data/);
+  });
 });

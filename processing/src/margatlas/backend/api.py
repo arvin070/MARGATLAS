@@ -29,6 +29,7 @@ from .models import (
     ApiToken,
     AssessmentRow,
     AuditLog,
+    ContextFeature,
     DeviceCalibrationRow,
     EvidenceFile,
     HazardRow,
@@ -134,6 +135,19 @@ class InterventionIn(BaseModel):
     recommendation_id: str | None = None
     record_ids: list[str] = Field(default_factory=list, max_length=200)
     notes: str | None = Field(default=None, max_length=4000)
+
+
+class AskIn(BaseModel):
+    question: str = Field(min_length=3, max_length=1000)
+    survey_id: str | None = None
+
+
+class ContextImportIn(BaseModel):
+    kind: Literal["school", "bus_stop", "hospital", "market", "junction"]
+    source: str = Field(min_length=3, max_length=200, description="where the locations come from")
+    licence: str = Field(min_length=2, max_length=100, description="licence of the source data")
+    data_status: Literal["recorded", "synthetic"]
+    features: dict = Field(description="GeoJSON FeatureCollection of Points (WGS84 lon, lat)")
 
 
 class ReviewIn(BaseModel):
@@ -1285,6 +1299,118 @@ def create_app(settings: Settings) -> FastAPI:
         )
         s.commit()
         return {"id": mi.id}
+
+    # ---------------------------------------------------------------- M20 CoWorker (read-only, evidence-grounded)
+    def _visible_ids(s, u: User) -> list[str]:
+        q = select(Survey.survey_id).order_by(Survey.uploaded_at)
+        if not security.allowed(u.role, "read_all_surveys"):
+            q = q.where(Survey.uploaded_by == u.id)
+        return list(s.scalars(q))
+
+    coworker_interpreter = None
+
+    @app.post("/coworker/ask")
+    def coworker_ask(body: AskIn, request: Request, u: User = Depends(need("read")), s=Depends(db)):
+        """Answer a question with allow-listed read-only tools over the records the caller may read, with citations."""
+        from ..coworker.interpret import interpreter_from_env
+        from ..coworker.service import ask
+        from ..coworker.tools import ToolContext
+
+        nonlocal coworker_interpreter
+        if coworker_interpreter is None:
+            coworker_interpreter = interpreter_from_env()
+        ctx = ToolContext(s, u, _visible_ids(s, u), security.allowed(u.role, "evidence"))
+        res = ask(ctx, body.question, body.survey_id, coworker_interpreter)
+        audit(
+            s,
+            u.id,
+            "coworker.ask",
+            "coworker",
+            (res["tool_call"] or {}).get("tool") or ("refused" if res["refused"] else "none"),
+            {
+                "question": body.question[:300],
+                "refused": res["refused"],
+                "citations": len(res["citations"]),
+                "interpreter": (res["interpretation"] or {}).get("interpreter"),
+            },
+            client(request),
+        )
+        s.commit()
+        return res
+
+    @app.post("/context/features", status_code=201)
+    def import_context(
+        body: ContextImportIn, request: Request, u: User = Depends(need("review_decide")), s=Depends(db)
+    ):
+        """Import points of interest (schools, bus stops, ...) with their source and licence. Append-only."""
+        fc = body.features
+        if fc.get("type") != "FeatureCollection" or not isinstance(fc.get("features"), list) or not fc["features"]:
+            raise HTTPException(422, "features must be a non-empty GeoJSON FeatureCollection")
+        if len(fc["features"]) > 5000:
+            raise HTTPException(422, "at most 5000 features per import")
+        rows = []
+        for i, f in enumerate(fc["features"]):
+            g = (f or {}).get("geometry") or {}
+            c = g.get("coordinates")
+            if g.get("type") != "Point" or not isinstance(c, list) or len(c) < 2:
+                raise HTTPException(422, f"feature {i}: geometry must be a Point")
+            lon, lat = float(c[0]), float(c[1])
+            if not (-180 <= lon <= 180 and -90 <= lat <= 90):
+                raise HTTPException(422, f"feature {i}: coordinates must be [lon, lat] in WGS84")
+            props = (f.get("properties") or {}) if isinstance(f.get("properties"), dict) else {}
+            sig = props.get("position_sigma_m")
+            rows.append(
+                ContextFeature(
+                    id=_db_id("ctx"),
+                    kind=body.kind,
+                    name=str(props.get("name"))[:200] if props.get("name") else None,
+                    lon=lon,
+                    lat=lat,
+                    position_sigma_m=float(sig) if isinstance(sig, (int, float)) and sig > 0 else None,
+                    source=body.source,
+                    licence=body.licence,
+                    data_status=body.data_status,
+                    properties=props,
+                    imported_by=u.id,
+                    imported_at=datetime.now(UTC),
+                )
+            )
+        s.add_all(rows)
+        audit(
+            s,
+            u.id,
+            "context.import",
+            "context",
+            body.kind,
+            {"count": len(rows), "source": body.source, "licence": body.licence},
+            client(request),
+        )
+        s.commit()
+        return {"imported": len(rows), "kind": body.kind}
+
+    @app.get("/context/features")
+    def list_context(kind: str | None = None, u: User = Depends(need("read")), s=Depends(db)):
+        q = select(ContextFeature).order_by(ContextFeature.imported_at)
+        if kind:
+            q = q.where(ContextFeature.kind == kind)
+        return {
+            "type": "FeatureCollection",
+            "features": [
+                {
+                    "type": "Feature",
+                    "geometry": {"type": "Point", "coordinates": [c.lon, c.lat]},
+                    "properties": {
+                        "id": c.id,
+                        "kind": c.kind,
+                        "name": c.name,
+                        "source": c.source,
+                        "licence": c.licence,
+                        "data_status": c.data_status,
+                    },
+                }
+                for c in s.scalars(q.limit(5000))
+            ],
+        }
 
     dist = os.environ.get("MARGATLAS_FRONTEND_DIST")
     if dist and os.path.isdir(dist):  # serve the built M15 dashboard from the same origin (no CORS needed)

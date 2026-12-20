@@ -73,6 +73,12 @@ oversize-upload and append-only tests are in `test_backend.py`.
 | `pip-audit` on the locked environment (184 packages) | no known vulnerabilities; the CPU builds of `torch` 2.16.0 and `torchvision` 0.29.1 could not be audited (not on PyPI under those tags) |
 | `npm audit` (frontend) | 0 vulnerabilities |
 
+## CoWorker (M20)
+
+The assistant is read-only. A guard refuses injection, write and invention requests before any tool runs. A model
+may only select a tool, and its output is schema-validated with a fallback to the rules. Stored text is quoted,
+never obeyed. Every question is audited (`coworker.ask`). Tests: `tests/test_coworker.py`.
+
 ## Remaining risks
 
 No TLS or reverse proxy, so deployment on a network requires one. Tokens live in browser `sessionStorage`, which

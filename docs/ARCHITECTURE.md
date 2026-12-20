@@ -196,6 +196,13 @@ security headers, docs off). Details: [EVALUATION.md](EVALUATION.md), [SECURITY.
 from an unpacked ZIP), `scripts/make_demo.py` (examples from the real stack), `scripts/demo.sh`; guides:
 DEPLOYMENT, OPERATOR_GUIDE, RUNBOOK, MODELS, TROUBLESHOOTING, DEMO.
 
+## Implemented (M20) — `processing/src/margatlas/coworker/`
+
+`tools` (8 allow-listed read-only tools filtered by the caller's visible surveys), `interpret` (guard, rule
+interpreter, optional local Ollama interpreter that only selects a tool), `answer` (template composition, citations,
+grounding check), `service`, `evaluate`; migration `0003_context` (append-only context layer with source and
+licence); API `/coworker/ask`, `/context/features`; dashboard *CoWorker*. Details: [COWORKER.md](COWORKER.md).
+
 ## Design decisions
 
 * One package directory per survey, CSV for high-rate streams (append-friendly on the phone, streamable
@@ -236,5 +243,7 @@ DEPLOYMENT, OPERATOR_GUIDE, RUNBOOK, MODELS, TROUBLESHOOTING, DEMO.
   drawn only for measured extents; evidence is bundled only for roles allowed to see it.
 * Cross-survey history runs forwards in time and is conservative: a missing detection is at most "potentially
   repaired" (site verification required); repairs are recorded only by engineers; no deterioration forecasts.
+* The CoWorker never lets a model write facts: a model may only choose an allow-listed read-only tool; answers are
+  templated from records with citations, and numbers that are not in the records block the answer.
 
 See [CONTRACTS.md](CONTRACTS.md) and [DATA_EXCHANGE.md](DATA_EXCHANGE.md).

@@ -1172,6 +1172,76 @@ legend {
   font-size: 0.85rem;
 }
 
+
+/* ---------- M20 CoWorker */
+.coworker .ask textarea {
+  width: 100%;
+  resize: vertical;
+}
+.coworker .ask .row {
+  margin: 0.5rem 0;
+}
+.examples .chip {
+  font-size: 0.8rem;
+}
+.turns {
+  list-style: none;
+  padding: 0;
+  margin: 1rem 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+}
+.turn {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m);
+  padding: 0.8rem 1rem;
+}
+.turn-q {
+  font-weight: 700;
+  margin: 0 0 0.4rem;
+}
+.turn-a.refused {
+  border-left: 4px solid var(--p2);
+  padding-left: 0.7rem;
+}
+.md p,
+.md ul {
+  margin: 0.35rem 0;
+  max-width: 90ch;
+}
+.md blockquote {
+  margin: 0.4rem 0;
+  padding: 0.3rem 0.7rem;
+  background: #f3effa;
+  border-left: 4px solid var(--violet);
+}
+.cite {
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 0 0.3rem;
+  margin: 0 0.1rem;
+  border: 1px solid var(--line-2);
+  border-radius: var(--radius-s);
+  background: #f5f8f7;
+  color: var(--green);
+  cursor: pointer;
+  vertical-align: 1px;
+}
+.sources {
+  margin-top: 0.5rem;
+  font-size: 0.85rem;
+}
+.sources ul {
+  margin: 0.3rem 0 0;
+  padding-left: 1.1rem;
+}
+.sources .link {
+  margin-left: 0.4rem;
+}
+
 /* ---------- responsive */
 @media (max-width: 1280px) {
   .map-layout {

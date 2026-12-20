@@ -316,6 +316,24 @@ class MaintenanceIntervention(Base):
     recorded_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
 
 
+class ContextFeature(Base):
+    """M20: an imported point of interest (school, bus stop, ...) with its source and licence (append-only)."""
+
+    __tablename__ = "context_features"
+    id: Mapped[str] = mapped_column(String(40), primary_key=True)  # ctx_...
+    kind: Mapped[str] = mapped_column(String(32))
+    name: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    lon: Mapped[float] = mapped_column(Float)
+    lat: Mapped[float] = mapped_column(Float)
+    position_sigma_m: Mapped[float | None] = mapped_column(Float, nullable=True)
+    source: Mapped[str] = mapped_column(String(200))
+    licence: Mapped[str] = mapped_column(String(100))
+    data_status: Mapped[str] = mapped_column(String(16))
+    properties: Mapped[dict] = mapped_column(JSON)
+    imported_by: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    imported_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
 LOCATED_TABLES = {
     "hazard_records": HazardRow,
     "road_defects": RoadDefect,

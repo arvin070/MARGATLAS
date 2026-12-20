@@ -63,7 +63,10 @@ the database; the storage root must not be web-served.
 10. **History (M17)** `GET /history/candidates|compare|road`, `POST /history/decisions` and `GET|POST /history/interventions`
    (decisions and interventions by engineers / admins; tables `history_decisions`, `maintenance_interventions`,
    migration `0002_history`, append-only); see [HISTORY.md](HISTORY.md).
-11. **Audit** `GET /audit` (admin): logins (and failures), uploads (accepted / rejected / duplicate), calibration
+11. **CoWorker (M20)** `POST /coworker/ask` (any reader; read-only tools over the caller's visible surveys; audited)
+    and `POST|GET /context/features` (points of interest with source and licence; import by engineer / admin;
+    migration `0003_context`, append-only); see [COWORKER.md](COWORKER.md).
+12. **Audit** `GET /audit` (admin): logins (and failures), uploads (accepted / rejected / duplicate), calibration
    registration, jobs (enqueue, failures, recoveries, success), reviews, evidence access, user creation.
 
 ## Roles
