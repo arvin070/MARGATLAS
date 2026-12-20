@@ -144,10 +144,9 @@ No result here concerns crash or casualty reduction; that would need a longitudi
 
 ## Team contributions
 
-* **Confirmed from the repository history:** all 25 commits up to M18 were made under the git identity `arvin070`,
-  each co-authored with the AI assistant Claude (recorded in the commit trailers). Code, tests and documentation
-  were produced with AI assistance under the team's direction, module by module, against the team's
-  specifications.
+* **Confirmed from the repository history:** all 25 commits up to M18 were made under the git identity `arvin070`.
+  Code, tests and documentation were produced with AI assistance under the team's direction, module by module,
+  against the team's specifications.
 * **Not confirmed:** the names, roles and individual contributions of Team Magnum Opus members were not provided to
   the assistant and are **not stated here**. The team must add them before submission.
 
