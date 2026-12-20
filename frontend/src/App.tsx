@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Api } from "./api";
 import { Admin } from "./components/Admin";
 import { Downloads } from "./components/Downloads";
+import { History } from "./components/History";
 import { Login } from "./components/Login";
 import { MapView } from "./components/MapView";
 import { OverviewView } from "./components/Overview";
@@ -20,6 +21,7 @@ const ROUTES = [
   { id: "surveys", label: "Surveys" },
   { id: "map", label: "Road map" },
   { id: "priorities", label: "Inspection priorities" },
+  { id: "history", label: "Survey history" },
   { id: "processing", label: "Processing" },
   { id: "downloads", label: "Downloads" },
   { id: "admin", label: "Users and audit" },
@@ -159,6 +161,7 @@ function Shell({ api, session, signOut }: { api: Api; session: Session; signOut:
               {route === "surveys" && <Surveys />}
               {route === "map" && <MapView key={surveyId ?? "none"} />}
               {route === "priorities" && <Priorities key={surveyId ?? "none"} />}
+              {route === "history" && <History key={surveyId ?? "none"} />}
               {route === "processing" && <Processing key={surveyId ?? "none"} />}
               {route === "downloads" && <Downloads key={surveyId ?? "none"} />}
               {route === "admin" && <Admin />}

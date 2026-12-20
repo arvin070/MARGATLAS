@@ -490,3 +490,27 @@ processed. Tracking / geolocation are now skipped with the reason and hazards / 
 model configured) in 192 s. Together with M14-M16 (upload, processing, dashboard review, exports executed against a
 real PostgreSQL database), the software MVP runs end to end **on synthetic data**. It is not field-validated: no real
 survey, M06 targets not met, no M07 class validated, real-device capture untested, PostGIS / Docker not run.
+
+## M17 — Historical road survey intelligence — **at acceptance gate (2026-12-20)**
+
+### Delivered
+`processing/src/margatlas/history/`: repeated-survey alignment on the earlier survey's chainage (overlap, direction,
+chainage map, registration uncertainty); conservative one-to-one matching of defects, assets and hazards by category
+family, positions, uncertainty and evidence, classed confirmed / probable / uncertain; statuses new / persistent /
+potentially repaired (never "repaired" without an engineer) / first observed / ambiguous / not judged; width and
+condition change; recurring hazard locations across surveys; maintenance history (recommendation decisions,
+recorded interventions, engineer repair decisions). Migration `0002_history` (append-only tables), `/history/*` API,
+dashboard *Survey history* page, `--seed-history` in the local stack. Comparisons always run forwards in time. No
+deterioration forecasts.
+
+### Verified (executed 2026-12-20)
+| Check | Result |
+|---|---|
+| `tests/test_history.py` (designed synthetic repeated surveys) | 14 passed |
+| `tests/test_backend.py` incl. 2 M17 database tests (repeat survey processed by the worker) | 17 passed, 1 skipped (PostGIS) |
+| Frontend unit (incl. 4 history) / integration (incl. M17) against a fresh two-survey stack | 38 / 12 passed |
+| Browser pane (two synthetic surveys of the same road) | comparison, hazards table, recurring locations, condition strip, intervention recorded |
+
+### Not verified
+No repeated field survey exists: matching accuracy is unmeasured. Defect / asset history only on designed data (the
+seeded synthetic surveys have no camera detections). Frame quality at a location is not part of the coverage test.

@@ -100,7 +100,9 @@ def seed_users(url: str) -> dict[str, str]:
     return creds
 
 
-def seed_synthetic(base: str, creds: dict[str, str], d: Path, settings) -> str:
+def seed_synthetic(
+    base: str, creds: dict[str, str], d: Path, settings, seed: int = 11, shocks=None, name="synthetic_pkg"
+) -> str:
     """Upload and process one synthetic package through the real API and worker."""
     import httpx
 
@@ -110,8 +112,9 @@ def seed_synthetic(base: str, creds: dict[str, str], d: Path, settings) -> str:
     from margatlas.package.synthetic import generate
 
     # synthetic shocks (t_s, peak m/s^2) so M11-M13 have candidate events to report - still synthetic data
-    shocks = ((25.0, 9.0), (38.0, 7.0), (52.0, 11.0), (53.5, 8.0), (66.0, 10.0))
-    pkg = generate(d / "synthetic_pkg", seed=11, duration_s=90, road_impulses=shocks)
+    if shocks is None:
+        shocks = ((25.0, 9.0), (38.0, 7.0), (52.0, 11.0), (53.5, 8.0), (66.0, 10.0))
+    pkg = generate(d / name, seed=seed, duration_s=90, road_impulses=shocks)
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
         for f in sorted(pkg.rglob("*")):
@@ -145,6 +148,11 @@ def main() -> int:
     ap.add_argument("--dir", required=True, type=Path, help="state directory (must not exist)")
     ap.add_argument("--port", type=int, default=8765)
     ap.add_argument("--seed-synthetic", action="store_true", help="upload + process one synthetic package")
+    ap.add_argument(
+        "--seed-history",
+        action="store_true",
+        help="also upload + process a repeat synthetic survey of the same road (M17 history demo)",
+    )
     ap.add_argument("--frontend-dist", type=Path, default=REPO / "frontend" / "dist")
     a = ap.parse_args()
     if a.dir.exists() and any(a.dir.iterdir()):
@@ -180,8 +188,25 @@ def main() -> int:
                     break
             except httpx.HTTPError:
                 time.sleep(0.1)
-        sid = seed_synthetic(base, creds, a.dir, st) if a.seed_synthetic else None
-        info = {"base_url": base, "credentials": creds, "synthetic_survey_id": sid, "database_url": url}
+        sid = seed_synthetic(base, creds, a.dir, st) if a.seed_synthetic or a.seed_history else None
+        repeat = None
+        if a.seed_history:  # same road (same synthetic route), other noise: 2 shocks repeat, 1 new, 3 absent
+            repeat = seed_synthetic(
+                base,
+                creds,
+                a.dir,
+                st,
+                seed=12,
+                shocks=((25.0, 9.5), (52.0, 10.0), (80.0, 9.0)),
+                name="synthetic_repeat",
+            )
+        info = {
+            "base_url": base,
+            "credentials": creds,
+            "synthetic_survey_id": sid,
+            "repeat_survey_id": repeat,
+            "database_url": url,
+        }
         (a.dir / "stack.json").write_text(json.dumps(info, indent=2))
         print(f"READY {base} (state {a.dir / 'stack.json'})", flush=True)
         signal.signal(signal.SIGTERM, lambda *_: (_ for _ in ()).throw(KeyboardInterrupt))

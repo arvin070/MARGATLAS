@@ -199,4 +199,34 @@ d("dashboard API client against the live backend", () => {
     expect(html).toContain(g.fingerprint!);
     expect(html).toContain("Technical limitations");
   });
+
+  it("M17: repeat survey history is chronological, conservative and engineer-gated", async () => {
+    const repeat = (stack as unknown as { repeat_survey_id: string | null }).repeat_survey_id;
+    if (!repeat) return; // stack started without --seed-history
+    const cands = await api.viewer!.historyCandidates(repeat);
+    const c = cands.find((x) => x.survey_id === sid)!;
+    expect(c.alignment_status).toBe("aligned");
+    const cmp = await api.viewer!.historyCompare(repeat, sid); // later survey passed first: still compared forwards
+    expect(cmp.chronology.earlier_survey_id).toBe(sid);
+    expect(cmp.chronology.later_survey_id).toBe(repeat);
+    expect(cmp.note).toMatch(/forecast/);
+    const hz = cmp.layers.hazards;
+    expect(hz.summary.recurring).toBeGreaterThanOrEqual(2);
+    for (const m of hz.matches) expect(["confirmed", "probable", "uncertain"]).toContain(m.match_class);
+    expect(hz.matches.every((m) => m.match_class !== "confirmed")).toBe(true); // nothing engineer-verified yet
+    const road = await api.viewer!.historyRoad(sid, [repeat]);
+    expect(road.reference.survey_id).toBe(sid);
+    expect(road.recurring_hazard_locations.length).toBeGreaterThanOrEqual(1);
+    const iv = { survey_id: sid, chainage_start_m: 140, chainage_end_m: 160, intervention: "pothole_patching", performed_on: "2026-02-10", notes: "integration test (synthetic)" };
+    expect((await err(api.analyst!.addIntervention(iv))).status).toBe(403);
+    await api.engineer!.addIntervention(iv);
+    const road2 = await api.viewer!.historyRoad(sid, [repeat]);
+    expect(road2.maintenance_timeline.some((t) => t.kind === "intervention_recorded" && t.reference_chainage_start_m === 140)).toBe(true);
+    const ref = hz.records.find((x) => x.survey === "reference" && x.matched_record_id)!;
+    const body = { kind: "match_confirm" as const, layer: "hazards" as const, reference_survey_id: sid, reference_record_id: ref.record_id, survey_id: repeat, record_id: ref.matched_record_id! };
+    expect((await err(api.viewer!.historyDecision(body))).status).toBe(403);
+    await api.engineer!.historyDecision(body);
+    const after = await api.viewer!.historyCompare(sid, repeat);
+    expect(after.layers.hazards.matches.find((m) => m.reference_id === ref.record_id)!.match_class).toBe("confirmed");
+  });
 });

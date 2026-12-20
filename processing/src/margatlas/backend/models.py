@@ -10,9 +10,21 @@ Large files (packages, evidence) live in the storage root, never in the database
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import date, datetime
 
-from sqlalchemy import JSON, BigInteger, Boolean, DateTime, Float, ForeignKey, Integer, String, Text, UniqueConstraint
+from sqlalchemy import (
+    JSON,
+    BigInteger,
+    Boolean,
+    Date,
+    DateTime,
+    Float,
+    ForeignKey,
+    Integer,
+    String,
+    Text,
+    UniqueConstraint,
+)
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 
@@ -268,6 +280,40 @@ class AuditLog(Base):
     object_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
     details: Mapped[dict] = mapped_column(JSON)
     client: Mapped[str | None] = mapped_column(String(64), nullable=True)
+
+
+class HistoryDecision(Base):
+    """M17: an engineer's decision on a cross-survey match or on whether a defect was repaired (append-only)."""
+
+    __tablename__ = "history_decisions"
+    id: Mapped[str] = mapped_column(String(40), primary_key=True)  # hdc_...
+    kind: Mapped[str] = mapped_column(String(32))
+    layer: Mapped[str] = mapped_column(String(16))
+    reference_survey_id: Mapped[str] = mapped_column(ForeignKey("surveys.survey_id"))
+    reference_record_id: Mapped[str] = mapped_column(String(40))
+    survey_id: Mapped[str] = mapped_column(ForeignKey("surveys.survey_id"))
+    record_id: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    comment: Mapped[str | None] = mapped_column(Text, nullable=True)
+    decided_by: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    decided_role: Mapped[str] = mapped_column(String(16))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class MaintenanceIntervention(Base):
+    """M17: a maintenance intervention recorded by an engineer, located by chainage on one survey (append-only)."""
+
+    __tablename__ = "maintenance_interventions"
+    id: Mapped[str] = mapped_column(String(40), primary_key=True)  # mnt_...
+    survey_id: Mapped[str] = mapped_column(ForeignKey("surveys.survey_id"))
+    chainage_start_m: Mapped[float] = mapped_column(Float)
+    chainage_end_m: Mapped[float] = mapped_column(Float)
+    intervention: Mapped[str] = mapped_column(String(48))
+    performed_on: Mapped[date] = mapped_column(Date)
+    recommendation_id: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    record_ids: Mapped[list] = mapped_column(JSON)
+    notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+    recorded_by: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    recorded_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
 
 
 LOCATED_TABLES = {

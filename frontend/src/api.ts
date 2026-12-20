@@ -5,6 +5,11 @@ import type {
   Assessment,
   AuditRow,
   FeatureCollection,
+  HistoryCandidate,
+  HistoryCompare,
+  HistoryLayer,
+  Intervention,
+  RoadHistory,
   Job,
   LayerName,
   Overview,
@@ -162,6 +167,31 @@ export class Api {
       fingerprint: r.headers.get("x-margatlas-fingerprint"),
       evidenceIncluded: r.headers.get("x-margatlas-evidence-included") === "true",
     };
+  }
+
+  // ---- M17 historical survey intelligence
+  historyCandidates(surveyId: string) {
+    return this.json<HistoryCandidate[]>(`/history/candidates${qs({ survey_id: surveyId })}`);
+  }
+  historyCompare(reference: string, compared: string) {
+    return this.json<HistoryCompare>(`/history/compare${qs({ reference, compared })}`);
+  }
+  historyRoad(reference: string, surveys: string[]) {
+    return this.json<RoadHistory>(`/history/road${qs({ reference, surveys: surveys.join(",") })}`);
+  }
+  historyDecision(body: {
+    kind: "match_confirm" | "match_reject" | "repair_confirmed" | "repair_not_confirmed";
+    layer: HistoryLayer;
+    reference_survey_id: string;
+    reference_record_id: string;
+    survey_id: string;
+    record_id?: string;
+    comment?: string;
+  }) {
+    return this.post<{ id: string; kind: string }>("/history/decisions", body);
+  }
+  addIntervention(body: Omit<Intervention, "id" | "recorded_by_name" | "reference_chainage_start_m" | "reference_chainage_end_m"> & { record_ids?: string[] }) {
+    return this.post<{ id: string }>("/history/interventions", body);
   }
 
   // ---- human verification

@@ -60,7 +60,10 @@ the database; the storage root must not be web-served.
    dashboard is served at `/app` when `MARGATLAS_FRONTEND_DIST` is set. See [DASHBOARD.md](DASHBOARD.md).
 9. **GIS export and reports (M16)** `GET /surveys/{id}/export/{geojson|kml|kmz|html|pdf}` (`evidence` query; KMZ
    files and report photographs only for evidence roles); see [EXPORTS.md](EXPORTS.md).
-10. **Audit** `GET /audit` (admin): logins (and failures), uploads (accepted / rejected / duplicate), calibration
+10. **History (M17)** `GET /history/candidates|compare|road`, `POST /history/decisions` and `GET|POST /history/interventions`
+   (decisions and interventions by engineers / admins; tables `history_decisions`, `maintenance_interventions`,
+   migration `0002_history`, append-only); see [HISTORY.md](HISTORY.md).
+11. **Audit** `GET /audit` (admin): logins (and failures), uploads (accepted / rejected / duplicate), calibration
    registration, jobs (enqueue, failures, recoveries, success), reviews, evidence access, user creation.
 
 ## Roles
@@ -79,7 +82,7 @@ the database; the storage root must not be web-served.
 Passwords: scrypt (n 2¹⁴, r 8, p 1) with per-user salt; API tokens: 256-bit random, stored as SHA-256, expiry and
 logout revocation.
 
-## Tests (`tests/test_backend.py`, 16: 15 passed, 1 skipped)
+## Tests (`tests/test_backend.py`, 18: 17 passed, 1 skipped)
 
 Migrations upgrade / downgrade / upgrade on PostgreSQL; authentication and role permissions; uploads (valid,
 duplicate, checksum mismatch, bad checksum format, corrupt zip, zip-slip, tampered package failing validation,

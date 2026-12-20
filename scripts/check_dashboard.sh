@@ -23,7 +23,7 @@ cleanup() {
 }
 trap cleanup EXIT
 echo "== start stack (port $PORT)"
-(cd "$ROOT/processing" && exec uv run --extra backend python ../scripts/dashboard_stack.py --dir "$STATE/s" --port "$PORT" --seed-synthetic >"$STATE/stack.log" 2>&1) &
+(cd "$ROOT/processing" && exec uv run --extra backend --extra reports python ../scripts/dashboard_stack.py --dir "$STATE/s" --port "$PORT" --seed-history >"$STATE/stack.log" 2>&1) &
 STACK_PID=$!
 for _ in $(seq 1 240); do
   grep -q READY "$STATE/stack.log" 2>/dev/null && break

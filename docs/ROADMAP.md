@@ -19,6 +19,7 @@
 | M14 | Backend, spatial database and processing workflow | at gate (tested on PostgreSQL; PostGIS / Docker not run) |
 | M15 | Government road safety GIS dashboard (React, TypeScript, MapLibre) | at gate (tested against the real backend with synthetic data only) |
 | M16 | GIS export (GeoJSON, KML, KMZ) and automated HTML / PDF survey reports | at gate (synthetic data; read back with GDAL/OGR, QGIS not run) |
+| M17 | Historical road survey intelligence (repeat-survey alignment, conservative matching, change, maintenance history) | at gate (synthetic repeated surveys only; no forecasts) |
 
 Provisional research targets (not guarantees, not official standards): defect precision ≥ 85 %,
 recall ≥ 80 %; asset precision ≥ 85 %; width MAE ≤ 0.30 m; length error ≤ 2 %; median geolocation

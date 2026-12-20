@@ -910,3 +910,222 @@ def test_m16_cli_export_writes_from_database(env, m16, tmp_path, monkeypatch):
     assert zipfile.ZipFile(f).namelist() == ["doc.kml"]
     with pytest.raises(SystemExit):
         export_cmd("svy_NOPE", "kml", str(tmp_path), evidence=False)
+
+
+# ---------------------------------------------------------------- M17 historical survey intelligence
+
+
+@pytest.fixture(scope="module")
+def m17(env, tmp_path_factory):
+    """A repeat SYNTHETIC survey of the same road as env['sid'], processed by the real worker, plus seeded defects /
+    hazards in both surveys and a job record saying damage detection ran on the repeat survey."""
+    import uuid
+
+    from margatlas.backend.jobs import work_once
+    from margatlas.backend.models import HazardRow, ProcessingJob, ProcessingRun, RoadDefect, RoadSegmentRow
+    from margatlas.package.synthetic import generate
+
+    c, h, a = env["c"], env["h"], env["sid"]
+    p = generate(tmp_path_factory.mktemp("rep") / "survey", seed=12, duration_s=60)
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
+        for f in sorted(p.rglob("*")):
+            if f.is_file():
+                z.write(f, f.relative_to(p).as_posix())
+    data = buf.getvalue()
+    r = upload(env, "sur", data, hashlib.sha256(data).hexdigest())
+    assert r.status_code == 201, r.text
+    b = r.json()["survey_id"]
+    c.post(f"/surveys/{b}/process", headers=h["eng"], json={})
+    assert work_once(env["S"], 600) == "succeeded"
+    with env["S"]() as s:
+        segA = (
+            s.query(RoadSegmentRow)
+            .filter(RoadSegmentRow.survey_id == a)
+            .order_by(RoadSegmentRow.chainage_start_m)
+            .all()
+        )
+        u = s.query(ProcessingJob).filter(ProcessingJob.survey_id == b).first().requested_by
+        s.add(
+            ProcessingJob(
+                id=str(uuid.uuid4()),
+                survey_id=b,
+                idempotency_key="m17-test-" + b,
+                params={},
+                status="succeeded",
+                attempts=1,
+                max_attempts=1,
+                stages=[{"stage": "damage_detection", "status": "ran"}, {"stage": "hazards", "status": "ran"}],
+                requested_by=u,
+                created_at=datetime.now(UTC) + timedelta(seconds=5),
+            )
+        )
+        runs = {}
+        for sid in (a, b):
+            runs[sid] = "run_" + ("Y" if sid == a else "Z") * 26
+            s.merge(
+                ProcessingRun(
+                    run_id=runs[sid],
+                    survey_id=sid,
+                    job_id=None,
+                    module="test",
+                    status="succeeded",
+                    run_record={},
+                    run_dir="/x",
+                    created_at=datetime.now(UTC),
+                )
+            )
+        s.flush()
+        v1 = segA[1].geojson["coordinates"][0]  # points on survey A's own road
+        v2 = segA[2].geojson["coordinates"][0]
+        v3 = segA[3].geojson["coordinates"][0]
+        prov = {
+            "data_status": "synthetic",
+            "producer_module": "test",
+            "producer_version": "0",
+            "created_utc": "2026-01-15T04:31:00Z",
+        }
+        dlat = 1.0 / 111320  # ~1 m
+        rows = [
+            (a, "obj_" + "1" * 26, v1, 0.0),
+            (b, "obj_" + "2" * 26, v1, dlat),  # same pothole, both surveys
+            (a, "obj_" + "3" * 26, v2, 0.0),  # missing in the repeat survey
+            (b, "obj_" + "4" * 26, v3, 0.0),  # only in the repeat survey
+        ]
+        for sid, oid, (lon, lat), dl in rows:
+            s.add(
+                RoadDefect(
+                    id=oid,
+                    survey_id=sid,
+                    run_id=runs[sid],
+                    defect_class="pothole",
+                    status="resolved",
+                    detection_score=0.8,
+                    lon=lon,
+                    lat=lat + dl,
+                    position_sigma_m=1.5,
+                    record={"provenance": prov},
+                )
+            )
+        for sid, hid in ((a, "hzd_" + "5" * 26), (b, "hzd_" + "6" * 26)):
+            s.add(
+                HazardRow(
+                    id=hid,
+                    survey_id=sid,
+                    run_id=runs[sid],
+                    hazard_type="pothole_candidate_imu",
+                    chainage_m=None,
+                    detection_confidence=0.6,
+                    evidence_status="imu_only",
+                    review_priority_level="P3",
+                    lon=v3[0],
+                    lat=v3[1],
+                    position_sigma_m=2.5,
+                    record={"provenance": prov},
+                )
+            )
+        s.commit()
+    return {"a": a, "b": b}
+
+
+def test_m17_compare_classifies_conservatively(env, m17):
+    c, h, a, b = env["c"], env["h"], m17["a"], m17["b"]
+    cands = c.get("/history/candidates", headers=h["view"], params={"survey_id": a}).json()
+    cb = next(x for x in cands if x["survey_id"] == b)
+    assert cb["alignment_status"] == "aligned" and cb["direction"] == "same" and cb["overlap_fraction"] >= 0.8
+    res = c.get("/history/compare", headers=h["view"], params={"reference": a, "compared": b}).json()
+    assert res["alignment"]["status"] == "aligned" and "forecast" in res["note"]
+    st = {r["record_id"]: r["status"] for r in res["layers"]["defects"]["records"]}
+    assert st["obj_" + "1" * 26] == "persistent" and st["obj_" + "2" * 26] == "persistent"
+    (m,) = [x for x in res["layers"]["defects"]["matches"] if x["reference_id"] == "obj_" + "1" * 26]
+    assert m["match_class"] == "probable"  # neither record engineer-verified -> not confirmed
+    assert st["obj_" + "3" * 26] == "potentially_repaired"  # repeat survey ran detection there and saw nothing
+    assert st["obj_" + "4" * 26] == "first_observed_no_prior_coverage"  # survey A never ran damage detection
+    hz = {r["record_id"]: r["status"] for r in res["layers"]["hazards"]["records"]}
+    assert hz["hzd_" + "5" * 26] in ("recurring", "possibly_recurring")
+    assert c.get("/history/compare", headers=h["view"], params={"reference": a, "compared": a}).status_code == 422
+    assert (
+        c.get("/history/compare", headers=h["view"], params={"reference": a, "compared": "svy_NOPE"}).status_code == 404
+    )
+
+
+def test_m17_engineer_decisions_and_interventions_persist(env, m17):
+    from margatlas.backend.models import AuditLog
+
+    c, h, a, b = env["c"], env["h"], m17["a"], m17["b"]
+    body = {
+        "kind": "repair_confirmed",
+        "layer": "defects",
+        "reference_survey_id": a,
+        "reference_record_id": "obj_" + "3" * 26,
+        "survey_id": b,
+        "comment": "patched, seen on site",
+    }
+    assert c.post("/history/decisions", headers=h["ana"], json=body).status_code == 403
+    assert (
+        c.post(
+            "/history/decisions",
+            headers=h["eng"],
+            json=body | {"layer": "hazards", "reference_record_id": "hzd_" + "5" * 26},
+        ).status_code
+        == 422
+    )  # repairs only for defects
+    assert (
+        c.post(
+            "/history/decisions", headers=h["eng"], json=body | {"reference_record_id": "obj_" + "4" * 26}
+        ).status_code
+        == 404
+    )
+    assert c.post("/history/decisions", headers=h["eng"], json=body).status_code == 201
+    conf = {
+        "kind": "match_confirm",
+        "layer": "defects",
+        "reference_survey_id": a,
+        "reference_record_id": "obj_" + "1" * 26,
+        "survey_id": b,
+        "record_id": "obj_" + "2" * 26,
+    }
+    assert (
+        c.post("/history/decisions", headers=h["eng"], json=conf | {"record_id": "obj_" + "3" * 26}).status_code == 422
+    )
+    assert c.post("/history/decisions", headers=h["eng"], json=conf).status_code == 201
+    res = c.get("/history/compare", headers=h["view"], params={"reference": a, "compared": b}).json()
+    st = {r["record_id"]: r["status"] for r in res["layers"]["defects"]["records"]}
+    assert st["obj_" + "3" * 26] == "repair_confirmed_by_engineer"
+    m = next(x for x in res["layers"]["defects"]["matches"] if x["reference_id"] == "obj_" + "1" * 26)
+    assert m["match_class"] == "confirmed" and m["engineer_decision"] == "match_confirm"
+    iv = {
+        "survey_id": a,
+        "chainage_start_m": 90.0,
+        "chainage_end_m": 110.0,
+        "intervention": "pothole_patching",
+        "performed_on": "2026-02-10",
+        "notes": "contractor record",
+    }
+    assert c.post("/history/interventions", headers=h["view"], json=iv).status_code == 403
+    assert c.post("/history/interventions", headers=h["eng"], json=iv | {"chainage_end_m": 50.0}).status_code == 422
+    assert (
+        c.post("/history/interventions", headers=h["eng"], json=iv | {"performed_on": "2999-01-01"}).status_code == 422
+    )
+    assert (
+        c.post("/history/interventions", headers=h["eng"], json=iv | {"intervention": "Bad Name!"}).status_code == 422
+    )
+    assert c.post("/history/interventions", headers=h["eng"], json=iv).status_code == 201
+    assert (
+        c.get("/history/interventions", headers=h["view"], params={"survey_id": a}).json()[0]["intervention"]
+        == "pothole_patching"
+    )
+    road = c.get("/history/road", headers=h["view"], params={"reference": a, "surveys": b}).json()
+    assert any(t["kind"] == "intervention_recorded" for t in road["maintenance_timeline"])
+    assert any(t["kind"] == "repair_confirmed" for t in road["maintenance_timeline"])
+    loc = road["recurring_hazard_locations"]
+    assert loc and loc[0]["survey_count"] == 2
+    assert c.get("/history/road", headers=h["view"], params={"reference": a, "surveys": a}).status_code == 422
+    with env["S"]() as s:
+        acts = {x.action for x in s.query(AuditLog).filter(AuditLog.action.like("history.%"))}
+    assert {"history.repair_confirmed", "history.match_confirm", "history.intervention_recorded"} <= acts
+    eng = create_engine(env["url"])
+    for sql in ("UPDATE history_decisions SET kind = 'x'", "DELETE FROM maintenance_interventions"):
+        with eng.connect() as conn, pytest.raises(Exception, match="append-only"):
+            conn.execute(text(sql))
+    eng.dispose()

@@ -203,3 +203,158 @@ export interface AuditRow {
   object_id: string | null;
   details: Record<string, unknown>;
 }
+
+// ---- M17 historical survey intelligence
+export type HistoryLayer = "defects" | "assets" | "hazards";
+
+export interface HistoryCandidate {
+  survey_id: string;
+  data_status: string;
+  capture_started_utc: string | null;
+  alignment_status: "aligned" | "partial" | "not_comparable";
+  overlap_fraction: number | null;
+  direction: "same" | "opposite" | null;
+}
+
+export interface SurveyAlignmentInfo {
+  status: "aligned" | "partial" | "not_comparable";
+  overlap_fraction: number | null;
+  reference_overlap_m: [number, number] | null;
+  direction: "same" | "opposite" | null;
+  chainage_map: [number, number] | null;
+  chainage_map_rms_m: number | null;
+  lateral_offset_median_m: number | null;
+  registration_sigma_m: number | null;
+  corridor_m: number;
+  notes: string[];
+}
+
+export interface HistoryMatch {
+  layer: HistoryLayer;
+  reference_id: string;
+  record_id: string;
+  reference_category: string;
+  category: string;
+  match_class: "confirmed" | "probable" | "uncertain";
+  separation_m: number | null;
+  combined_sigma_m: number;
+  z: number;
+  reference_chainage_m: number | null;
+  chainage_difference_m: number | null;
+  reasons: string[];
+  engineer_decision: string | null;
+}
+
+export interface HistoryRecord {
+  layer: HistoryLayer;
+  survey: "reference" | "compared";
+  record_id: string;
+  category: string;
+  status: string;
+  match_class: string | null;
+  matched_record_id: string | null;
+  reference_chainage_m: number | null;
+  lon: number | null;
+  lat: number | null;
+  position_sigma_m: number | null;
+  verification: string;
+  notes: string[];
+}
+
+export interface SurveyHead {
+  survey_id: string;
+  data_status: string;
+  capture_started_utc: string | null;
+  road_length_m: number | null;
+}
+
+export interface WidthBin {
+  chainage_start_m: number;
+  chainage_end_m: number;
+  reference_median_m: number | null;
+  reference_sigma_m: number | null;
+  reference_n: number;
+  compared_median_m: number | null;
+  compared_sigma_m: number | null;
+  compared_n: number;
+  difference_m: number | null;
+  difference_sigma_m: number | null;
+  result: "wider" | "narrower" | "no_detectable_change" | "insufficient_data";
+}
+
+export interface ConditionChange {
+  road_segment_id: string;
+  chainage_start_m: number;
+  chainage_end_m: number;
+  reference_band: string | null;
+  compared_band: string | null;
+  change: "improved" | "worsened" | "unchanged" | "not_comparable";
+  reference_hazards: number;
+  compared_hazards: number;
+}
+
+export interface Intervention {
+  id: string;
+  survey_id: string;
+  chainage_start_m: number;
+  chainage_end_m: number;
+  intervention: string;
+  performed_on: string;
+  notes: string | null;
+  recorded_by_name?: string | null;
+  reference_chainage_start_m?: number | null;
+  reference_chainage_end_m?: number | null;
+}
+
+export interface HistoryCompare {
+  reference: SurveyHead;
+  compared: SurveyHead;
+  chronology: { earlier_survey_id: string; later_survey_id: string; basis: string; swapped: boolean };
+  alignment: SurveyAlignmentInfo;
+  note: string;
+  layers: Record<
+    HistoryLayer,
+    {
+      matches: HistoryMatch[];
+      records: HistoryRecord[];
+      summary: Record<string, number>;
+      detection_run: { reference: boolean; compared: boolean };
+    }
+  >;
+  width: WidthBin[];
+  condition: ConditionChange[];
+  interventions: Intervention[];
+}
+
+export interface RecurringLocation {
+  reference_chainage_m: number | null;
+  surveys: {
+    survey_id: string;
+    capture_started_utc: string | null;
+    hazards: { id: string; category: string; verification: string; detection_confidence: number | null }[];
+  }[];
+  survey_count: number;
+  categories: string[];
+  link_class: string;
+  status: "recurring" | "possibly_recurring";
+}
+
+export interface TimelineEntry {
+  date: string;
+  kind: string;
+  survey_id: string;
+  title: string;
+  reference_chainage_start_m: number | null;
+  reference_chainage_end_m: number | null;
+  by: string | null;
+  notes: string | null;
+  id: string;
+}
+
+export interface RoadHistory {
+  reference: SurveyHead;
+  surveys: (SurveyHead & { alignment: SurveyAlignmentInfo })[];
+  recurring_hazard_locations: RecurringLocation[];
+  maintenance_timeline: TimelineEntry[];
+  note: string;
+}

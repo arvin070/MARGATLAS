@@ -172,6 +172,13 @@ along segments, measured hazard regions, uncertainty circles), `gis` (GeoJSON / 
 path-safe evidence reader also used by the API), `report` (HTML + PDF from one report model), `service`; API
 `/surveys/{id}/export/{fmt}`, CLI `margatlas backend export`. Details: [EXPORTS.md](EXPORTS.md).
 
+## Implemented (M17) — `processing/src/margatlas/history/`
+
+`align` (repeat survey on the earlier survey's chainage, registration uncertainty), `match` (gated, one-to-one,
+confirmed / probable / uncertain), `compare` (record statuses, width and condition change, recurring hazards,
+maintenance timeline); migration `0002_history` (append-only engineer decisions and interventions); API `/history/*`;
+dashboard *Survey history*. Details: [HISTORY.md](HISTORY.md).
+
 ## Design decisions
 
 * One package directory per survey, CSV for high-rate streams (append-friendly on the phone, streamable
@@ -210,5 +217,7 @@ path-safe evidence reader also used by the API), `report` (HTML + PDF from one r
   downloads from stored records with a provenance header. Decisions are made only through the server.
 * Exports and reports are produced from one database snapshot and stamped with a record fingerprint; polygons are
   drawn only for measured extents; evidence is bundled only for roles allowed to see it.
+* Cross-survey history runs forwards in time and is conservative: a missing detection is at most "potentially
+  repaired" (site verification required); repairs are recorded only by engineers; no deterioration forecasts.
 
 See [CONTRACTS.md](CONTRACTS.md) and [DATA_EXCHANGE.md](DATA_EXCHANGE.md).

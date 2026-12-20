@@ -1073,6 +1073,105 @@ legend {
   font-size: 0.88rem;
 }
 
+
+/* ---------- M17 survey history */
+.history-pick {
+  justify-content: flex-start;
+  gap: 1.5rem;
+  margin-bottom: 0.8rem;
+}
+.history-align {
+  max-width: 85ch;
+  font-size: 0.9rem;
+}
+.map-history {
+  height: 380px;
+}
+.hstatus {
+  display: inline-block;
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 0.05rem 0.5rem;
+  border-radius: 10px;
+  border: 1.5px solid currentColor;
+}
+.tone-same {
+  color: var(--green);
+}
+.tone-change {
+  color: var(--p1);
+}
+.tone-attention {
+  color: var(--ink);
+  background: #fff3c4;
+  border-color: var(--yellow);
+}
+.tone-engineer {
+  color: #fff;
+  background: var(--ink);
+  border-color: var(--ink);
+}
+.tone-unknown {
+  color: var(--ink-3);
+  border-style: dashed;
+}
+.mclass {
+  font-weight: 600;
+}
+.mclass-confirmed {
+  color: var(--ink);
+}
+.mclass-probable {
+  color: var(--green);
+}
+.mclass-uncertain {
+  color: #8a6d00;
+}
+.tabs {
+  display: flex;
+  gap: 0.3rem;
+  margin: 1rem 0 0;
+  border-bottom: 2px solid var(--line);
+}
+.tab {
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  padding: 0.45rem 0.9rem;
+  border: none;
+  background: none;
+  color: var(--ink-2);
+  border-bottom: 3px solid transparent;
+  margin-bottom: -2px;
+  cursor: pointer;
+}
+.tab[aria-selected="true"] {
+  color: var(--ink);
+  border-bottom-color: var(--green);
+}
+.decide {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  align-items: flex-start;
+}
+.timeline {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 1rem;
+  border-left: 3px solid var(--line-2);
+}
+.timeline li {
+  display: flex;
+  flex-direction: column;
+  padding: 0.3rem 0 0.5rem 0.8rem;
+  font-size: 0.9rem;
+}
+.timeline q {
+  color: var(--ink-2);
+  font-size: 0.85rem;
+}
+
 /* ---------- responsive */
 @media (max-width: 1280px) {
   .map-layout {

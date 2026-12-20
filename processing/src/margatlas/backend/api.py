@@ -5,7 +5,7 @@ from __future__ import annotations
 import csv
 import json
 import os
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from typing import Literal
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request, UploadFile
@@ -31,6 +31,8 @@ from .models import (
     DeviceCalibrationRow,
     EvidenceFile,
     HazardRow,
+    HistoryDecision,
+    MaintenanceIntervention,
     MotionObservation,
     ProcessingJob,
     ProcessingRun,
@@ -106,6 +108,27 @@ class ProcessIn(BaseModel):
     damage_model_dir: str | None = None
     asset_model_dir: str | None = None
     fail_at_stage: str | None = None
+
+
+class HistoryDecisionIn(BaseModel):
+    kind: Literal["match_confirm", "match_reject", "repair_confirmed", "repair_not_confirmed"]
+    layer: Literal["defects", "assets", "hazards"]
+    reference_survey_id: str
+    reference_record_id: str
+    survey_id: str
+    record_id: str | None = None
+    comment: str | None = Field(default=None, max_length=4000)
+
+
+class InterventionIn(BaseModel):
+    survey_id: str
+    chainage_start_m: float = Field(ge=0)
+    chainage_end_m: float = Field(ge=0)
+    intervention: str = Field(min_length=3, max_length=48, pattern=r"^[a-z0-9_]+$")
+    performed_on: date
+    recommendation_id: str | None = None
+    record_ids: list[str] = Field(default_factory=list, max_length=200)
+    notes: str | None = Field(default=None, max_length=4000)
 
 
 class ReviewIn(BaseModel):
@@ -964,6 +987,230 @@ def create_app(settings: Settings) -> FastAPI:
             },
         )
 
+    # ---------------------------------------------------------------- M17 historical survey intelligence
+    def _decisions(s, ids: list[str]) -> list[dict]:
+        names = dict(s.execute(select(User.id, User.username)).all())
+        rows = s.scalars(
+            select(HistoryDecision)
+            .where(HistoryDecision.reference_survey_id.in_(ids) | HistoryDecision.survey_id.in_(ids))
+            .order_by(HistoryDecision.created_at)
+        )
+        return [
+            {
+                "id": d.id,
+                "kind": d.kind,
+                "layer": d.layer,
+                "reference_survey_id": d.reference_survey_id,
+                "reference_record_id": d.reference_record_id,
+                "survey_id": d.survey_id,
+                "record_id": d.record_id,
+                "comment": d.comment,
+                "decided_by_name": names.get(d.decided_by),
+                "decided_role": d.decided_role,
+                "created_at": d.created_at.astimezone(UTC).isoformat(),
+            }
+            for d in rows
+        ]
+
+    def _interventions(s, ids: list[str]) -> list[dict]:
+        names = dict(s.execute(select(User.id, User.username)).all())
+        return [
+            {
+                "id": m.id,
+                "survey_id": m.survey_id,
+                "chainage_start_m": m.chainage_start_m,
+                "chainage_end_m": m.chainage_end_m,
+                "intervention": m.intervention,
+                "performed_on": m.performed_on.isoformat(),
+                "recommendation_id": m.recommendation_id,
+                "record_ids": m.record_ids,
+                "notes": m.notes,
+                "recorded_by_name": names.get(m.recorded_by),
+                "recorded_at": m.recorded_at.astimezone(UTC).isoformat(),
+            }
+            for m in s.scalars(
+                select(MaintenanceIntervention)
+                .where(MaintenanceIntervention.survey_id.in_(ids))
+                .order_by(MaintenanceIntervention.performed_on)
+            )
+        ]
+
+    @app.get("/history/candidates")
+    def history_candidates(survey_id: str, u: User = Depends(need("read")), s=Depends(db)):
+        """Other visible surveys that follow the same road (bounding boxes overlap and M17 alignment overlaps)."""
+        from ..exports.collect import collect
+        from ..history.align import align
+
+        ref = survey_visible(s, u, survey_id)
+        q = select(Survey).where(Survey.survey_id != survey_id)
+        if not security.allowed(u.role, "read_all_surveys"):
+            q = q.where(Survey.uploaded_by == u.id)
+        out = []
+        if ref.min_lon is None:
+            return out
+        pad = 0.001
+        rd = collect(s, survey_id)
+        for v in s.scalars(q.order_by(Survey.uploaded_at)):
+            if v.min_lon is None or v.max_lon < ref.min_lon - pad or v.min_lon > ref.max_lon + pad:
+                continue
+            if v.max_lat < ref.min_lat - pad or v.min_lat > ref.max_lat + pad:
+                continue
+            al, _ = align(rd, collect(s, v.survey_id))
+            out.append(
+                {
+                    "survey_id": v.survey_id,
+                    "data_status": v.data_status,
+                    "capture_started_utc": (v.manifest or {}).get("capture", {}).get("started_utc"),
+                    "alignment_status": al.status,
+                    "overlap_fraction": al.overlap_fraction,
+                    "direction": al.direction,
+                }
+            )
+        return out
+
+    @app.get("/history/compare")
+    def history_compare(reference: str, compared: str, u: User = Depends(need("read")), s=Depends(db)):
+        """M17 two-survey comparison on the reference survey's chainage (descriptive; no forecasts)."""
+        from ..exports.collect import collect
+        from ..history.compare import compare
+
+        if reference == compared:
+            raise HTTPException(422, "choose two different surveys")
+        survey_visible(s, u, reference)
+        survey_visible(s, u, compared)
+        return compare(
+            collect(s, reference),
+            collect(s, compared),
+            _decisions(s, [reference, compared]),
+            _interventions(s, [reference, compared]),
+        )
+
+    @app.get("/history/road")
+    def history_road(reference: str, surveys: str, u: User = Depends(need("read")), s=Depends(db)):
+        """Recurring hazard locations and maintenance history across a reference survey and later surveys."""
+        from ..exports.collect import collect
+        from ..history.compare import road_history
+
+        ids = [x for x in dict.fromkeys(surveys.split(",")) if x and x != reference]
+        if not ids or len(ids) > 20:
+            raise HTTPException(422, "surveys must list 1 to 20 other survey ids, comma separated")
+        for sid in [reference, *ids]:
+            survey_visible(s, u, sid)
+        names = dict(s.execute(select(User.id, User.username)).all())
+        recs = []
+        for sid in [reference, *ids]:
+            for r in s.scalars(select(RecommendationRow).where(RecommendationRow.survey_id == sid)):
+                evs = s.scalars(
+                    select(ReviewDecision)
+                    .where(ReviewDecision.target_table == "recommendations", ReviewDecision.target_id == r.id)
+                    .order_by(ReviewDecision.created_at)
+                ).all()
+                recs.append(
+                    r.record
+                    | {
+                        "survey_id": sid,
+                        "approval_status": r.approval_status,
+                        "decisions": [
+                            {
+                                "at": e.created_at.astimezone(UTC).isoformat(),
+                                "new_status": e.new_status,
+                                "reviewer": names.get(e.reviewer_id),
+                                "comment": e.comment,
+                            }
+                            for e in evs
+                            if e.new_status != e.previous_status
+                        ],
+                    }
+                )
+        all_ids = [reference, *ids]
+        # the earliest survey is the reference frame (chainage) for the whole road history
+        data = sorted((collect(s, x) for x in all_ids), key=lambda d: (d.capture_started_utc or "", d.uploaded_at))
+        return road_history(data[0], data[1:], _decisions(s, all_ids), _interventions(s, all_ids), recs)
+
+    @app.post("/history/decisions", status_code=201)
+    def history_decision(
+        body: HistoryDecisionIn, request: Request, u: User = Depends(need("review_decide")), s=Depends(db)
+    ):
+        """Engineer decision on a cross-survey match or on a repair (the only way a repair is recorded)."""
+        survey_visible(s, u, body.reference_survey_id)
+        survey_visible(s, u, body.survey_id)
+        m = {"defects": RoadDefect, "assets": RoadsideAsset, "hazards": HazardRow}[body.layer]
+        a = s.get(m, body.reference_record_id)
+        if a is None or a.survey_id != body.reference_survey_id:
+            raise HTTPException(404, "reference record not found in the reference survey")
+        if body.kind.startswith("match"):
+            b = s.get(m, body.record_id) if body.record_id else None
+            if b is None or b.survey_id != body.survey_id:
+                raise HTTPException(422, "a match decision needs record_id of a record in the compared survey")
+        elif body.layer != "defects":
+            raise HTTPException(422, "repair decisions apply to defects only")
+        d = HistoryDecision(
+            id=_db_id("hdc"),
+            kind=body.kind,
+            layer=body.layer,
+            reference_survey_id=body.reference_survey_id,
+            reference_record_id=body.reference_record_id,
+            survey_id=body.survey_id,
+            record_id=body.record_id,
+            comment=body.comment,
+            decided_by=u.id,
+            decided_role=u.role,
+            created_at=datetime.now(UTC),
+        )
+        s.add(d)
+        audit(
+            s,
+            u.id,
+            f"history.{body.kind}",
+            body.layer,
+            body.reference_record_id,
+            {"record_id": body.record_id, "survey_id": body.survey_id},
+            client(request),
+        )
+        s.commit()
+        return {"id": d.id, "kind": d.kind}
+
+    @app.get("/history/interventions")
+    def list_interventions(survey_id: str, u: User = Depends(need("read")), s=Depends(db)):
+        survey_visible(s, u, survey_id)
+        return _interventions(s, [survey_id])
+
+    @app.post("/history/interventions", status_code=201)
+    def add_intervention(
+        body: InterventionIn, request: Request, u: User = Depends(need("review_decide")), s=Depends(db)
+    ):
+        """Record a maintenance intervention carried out on site (engineer / admin). Append-only."""
+        survey_visible(s, u, body.survey_id)
+        if body.chainage_end_m < body.chainage_start_m:
+            raise HTTPException(422, "chainage_end_m must not be less than chainage_start_m")
+        if body.performed_on > datetime.now(UTC).date():
+            raise HTTPException(422, "performed_on is in the future")
+        mi = MaintenanceIntervention(
+            id=_db_id("mnt"),
+            survey_id=body.survey_id,
+            chainage_start_m=body.chainage_start_m,
+            chainage_end_m=body.chainage_end_m,
+            intervention=body.intervention,
+            performed_on=body.performed_on,
+            recommendation_id=body.recommendation_id,
+            record_ids=body.record_ids,
+            notes=body.notes,
+            recorded_by=u.id,
+            recorded_at=datetime.now(UTC),
+        )
+        s.add(mi)
+        audit(
+            s,
+            u.id,
+            "history.intervention_recorded",
+            "survey",
+            body.survey_id,
+            {"intervention": body.intervention, "performed_on": body.performed_on.isoformat()},
+            client(request),
+        )
+        s.commit()
+        return {"id": mi.id}
+
     dist = os.environ.get("MARGATLAS_FRONTEND_DIST")
     if dist and os.path.isdir(dist):  # serve the built M15 dashboard from the same origin (no CORS needed)
         app.mount("/app", StaticFiles(directory=dist, html=True), name="dashboard")
@@ -973,6 +1220,15 @@ def create_app(settings: Settings) -> FastAPI:
         return JSONResponse({"detail": "database error"}, status_code=500)
 
     return app
+
+
+def _db_id(prefix: str) -> str:
+    """ULID-style id for database-only rows (not contract records, so not in the contract id registry)."""
+    import time
+
+    from ..contracts.common import _b32
+
+    return f"{prefix}_{_b32(int(time.time() * 1000).to_bytes(6, 'big') + os.urandom(10))}"
 
 
 def _bbox(pkg) -> dict:
