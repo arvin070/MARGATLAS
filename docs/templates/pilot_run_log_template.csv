@@ -1,0 +1,2 @@
+run_id,site_id,date,start_local,end_local,vehicle,mount_type,mount_height_m,phone_model,app_version,operator_role,driver_role,weather,light,traffic,speed_band_kmh,battery_start_pct,battery_end_pct,storage_used_mb,offline_whole_run,incidents,notes
+EXAMPLE_run01,EXAMPLE_site01,2027-01-10,09:30,09:52,car,windshield_suction,1.22,EXAMPLE_PHONE,0.1.0,passenger-operator,driver-only,clear,daylight,light,20-40,96,88,1450,true,none,EXAMPLE ROW - the operator is never the driver

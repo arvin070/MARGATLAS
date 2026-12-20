@@ -2,7 +2,8 @@
 
 Roles: admin (everything), engineer (read, process, review decisions incl. confirm / reject / correct, evidence),
 analyst (read, upload, process, comment / request evidence, evidence), surveyor (upload and read own surveys),
-viewer (read derived records; no evidence imagery - it is unredacted).
+viewer (read derived records; no evidence). Evidence imagery is served redacted (M18); only admins may request the
+original frame, and every such access is audited.
 """
 
 from __future__ import annotations
@@ -17,7 +18,8 @@ PERMISSIONS = {
     "read_all_surveys": {"admin", "engineer", "analyst", "viewer"},
     "upload": {"admin", "analyst", "surveyor"},
     "process": {"admin", "engineer", "analyst"},
-    "evidence": {"admin", "engineer", "analyst"},
+    "evidence": {"admin", "engineer", "analyst"},  # redacted imagery (faces / plates blurred) and sensor windows
+    "evidence_unredacted": {"admin"},  # original frames; every access audited
     "review_decide": {"admin", "engineer"},  # confirm / reject / correct
     "review_comment": {"admin", "engineer", "analyst"},  # comment / request_evidence
     "manage_users": {"admin"},

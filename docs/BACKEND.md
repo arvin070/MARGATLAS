@@ -15,7 +15,7 @@ cd processing
 export MARGATLAS_DATABASE_URL=postgresql+psycopg://user@localhost/margatlas MARGATLAS_STORAGE_ROOT=/srv/margatlas
 uv run --extra backend margatlas backend migrate
 uv run --extra backend margatlas backend create-user admin --role admin
-uv run --extra backend margatlas backend serve            # API on 127.0.0.1:8000 (OpenAPI at /docs)
+uv run --extra backend margatlas backend serve            # API on 127.0.0.1:8000 (OpenAPI at /docs only with MARGATLAS_API_DOCS=1)
 uv run --extra backend margatlas backend worker           # processing worker (one or more)
 ```
 
@@ -73,7 +73,8 @@ the database; the storage root must not be web-served.
 | read derived layers | ✓ | ✓ | ✓ | own surveys | ✓ |
 | upload packages | ✓ | | ✓ | ✓ | |
 | register calibrations / request processing | ✓ | ✓ | ✓ | | |
-| evidence (unredacted imagery / raw sensor windows) | ✓ | ✓ | ✓ | | |
+| evidence (redacted imagery / raw sensor windows) | ✓ | ✓ | ✓ | | |
+| unredacted imagery (audited) | ✓ | | | | |
 | confirm / reject / correct; approve or reject recommendations | ✓ | ✓ | | | |
 | comment / request evidence | ✓ | ✓ | ✓ | | |
 | retry failed jobs | ✓ | ✓ | | | |
@@ -100,5 +101,5 @@ smoothed geodesic length.
 ## Limitations
 
 Not run under Docker or with PostGIS here; no TLS / reverse proxy, rate limiting, backup or retention policy yet;
-uploads are single requests (no resumable upload); evidence imagery is unredacted (no face / plate blurring yet);
+uploads are single requests (no resumable upload); evidence imagery is redacted by default (M18, see SECURITY.md) but the face / plate detector layer is not active in the pinned OpenCV;
 the pipeline runs detection only when model directories are configured.

@@ -1,0 +1,455 @@
+{
+ "what": "M11 on SYNTHETIC half-car vibration (known truth); NOT field accuracy; held-out seeds 100+",
+ "base_config": {
+  "cruise_mps": 11.0,
+  "route_m": 1500.0,
+  "n_potholes": 8,
+  "n_breakers": 3,
+  "n_rough": 2,
+  "n_avoided": 3,
+  "stop_s": 15.0,
+  "wheelbase_m": 2.5,
+  "roughness_m": 0.004,
+  "gyro": true,
+  "orientation_change_deg": 0.0,
+  "imu_clock_offset_s": 0.0,
+  "jitter_ms": 1.0,
+  "gaps": 4,
+  "loose_mount": false,
+  "seed": 0
+ },
+ "scenarios": {
+  "baseline_11mps": {
+   "overrides": {},
+   "km": 15.0,
+   "pothole_like_impact": {
+    "truth": 80,
+    "recall_any_candidate": 0.9,
+    "recall_correct_type": 0.9,
+    "precision": 0.837,
+    "predicted": 86
+   },
+   "speed_breaker_like": {
+    "truth": 30,
+    "recall_any_candidate": 0.9,
+    "recall_correct_type": 0.867,
+    "precision": 0.929,
+    "predicted": 28
+   },
+   "rough_surface_segment": {
+    "truth": 20,
+    "recall_any_candidate": 0.9,
+    "recall_correct_type": 0.9,
+    "precision": 0.84,
+    "predicted": 25
+   },
+   "unmatched_candidates": 0,
+   "false_candidates_per_km": 0.0,
+   "confusion": {
+    "pothole_like_impact->pothole_like_impact": 72,
+    "speed_breaker_like->speed_breaker_like": 26,
+    "rough_surface_segment->rough_surface_segment": 21,
+    "pothole_like_impact->rough_surface_segment": 13,
+    "rough_surface_segment->speed_breaker_like": 4,
+    "speed_breaker_like->rough_surface_segment": 2,
+    "pothole_like_impact->speed_breaker_like": 1
+   },
+   "mount_grades": [
+    "good"
+   ],
+   "lag_applied_s": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "slow_6mps": {
+   "overrides": {
+    "cruise_mps": 6.0
+   },
+   "km": 15.0,
+   "pothole_like_impact": {
+    "truth": 80,
+    "recall_any_candidate": 0.9,
+    "recall_correct_type": 0.887,
+    "precision": 0.877,
+    "predicted": 81
+   },
+   "speed_breaker_like": {
+    "truth": 30,
+    "recall_any_candidate": 0.9,
+    "recall_correct_type": 0.9,
+    "precision": 0.9,
+    "predicted": 30
+   },
+   "rough_surface_segment": {
+    "truth": 20,
+    "recall_any_candidate": 0.65,
+    "recall_correct_type": 0.45,
+    "precision": 0.769,
+    "predicted": 13
+   },
+   "unmatched_candidates": 2,
+   "false_candidates_per_km": 0.133,
+   "confusion": {
+    "pothole_like_impact->pothole_like_impact": 71,
+    "speed_breaker_like->speed_breaker_like": 27,
+    "rough_surface_segment->rough_surface_segment": 10,
+    "pothole_like_impact->rough_surface_segment": 8,
+    "rough_surface_segment->speed_breaker_like": 3,
+    "isolated_shock_unclassified->rough_surface_segment": 2,
+    "speed_breaker_like->rough_surface_segment": 2,
+    "pothole_like_impact->None": 2,
+    "speed_breaker_like->pothole_like_impact": 1
+   },
+   "mount_grades": [
+    "good"
+   ],
+   "lag_applied_s": [
+    0.0,
+    -0.52,
+    0.0,
+    0.0,
+    -0.36,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "fast_16mps": {
+   "overrides": {
+    "cruise_mps": 16.0
+   },
+   "km": 15.0,
+   "pothole_like_impact": {
+    "truth": 80,
+    "recall_any_candidate": 0.9,
+    "recall_correct_type": 0.887,
+    "precision": 0.855,
+    "predicted": 83
+   },
+   "speed_breaker_like": {
+    "truth": 30,
+    "recall_any_candidate": 0.867,
+    "recall_correct_type": 0.867,
+    "precision": 0.867,
+    "predicted": 30
+   },
+   "rough_surface_segment": {
+    "truth": 20,
+    "recall_any_candidate": 0.75,
+    "recall_correct_type": 0.5,
+    "precision": 0.909,
+    "predicted": 11
+   },
+   "unmatched_candidates": 1,
+   "false_candidates_per_km": 0.067,
+   "confusion": {
+    "pothole_like_impact->pothole_like_impact": 71,
+    "speed_breaker_like->speed_breaker_like": 26,
+    "pothole_like_impact->rough_surface_segment": 12,
+    "rough_surface_segment->rough_surface_segment": 10,
+    "speed_breaker_like->rough_surface_segment": 4,
+    "isolated_shock_unclassified->rough_surface_segment": 1,
+    "rough_surface_segment->speed_breaker_like": 1,
+    "isolated_shock_unclassified->pothole_like_impact": 1,
+    "isolated_shock_unclassified->None": 1
+   },
+   "mount_grades": [
+    "good"
+   ],
+   "lag_applied_s": [
+    0.0,
+    -0.26,
+    0.0,
+    -0.42,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    -0.38
+   ]
+  },
+  "no_gyroscope": {
+   "overrides": {
+    "gyro": false
+   },
+   "km": 15.0,
+   "pothole_like_impact": {
+    "truth": 80,
+    "recall_any_candidate": 0.9,
+    "recall_correct_type": 0.9,
+    "precision": 0.837,
+    "predicted": 86
+   },
+   "speed_breaker_like": {
+    "truth": 30,
+    "recall_any_candidate": 0.9,
+    "recall_correct_type": 0.833,
+    "precision": 0.926,
+    "predicted": 27
+   },
+   "rough_surface_segment": {
+    "truth": 20,
+    "recall_any_candidate": 0.9,
+    "recall_correct_type": 0.9,
+    "precision": 0.84,
+    "predicted": 25
+   },
+   "unmatched_candidates": 0,
+   "false_candidates_per_km": 0.0,
+   "confusion": {
+    "pothole_like_impact->pothole_like_impact": 72,
+    "speed_breaker_like->speed_breaker_like": 25,
+    "rough_surface_segment->rough_surface_segment": 21,
+    "pothole_like_impact->rough_surface_segment": 13,
+    "rough_surface_segment->speed_breaker_like": 4,
+    "speed_breaker_like->rough_surface_segment": 2,
+    "pothole_like_impact->speed_breaker_like": 1,
+    "isolated_shock_unclassified->speed_breaker_like": 1
+   },
+   "mount_grades": [
+    "acceptable",
+    "poor"
+   ],
+   "lag_applied_s": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "imu_clock_offset_0.5s": {
+   "overrides": {
+    "imu_clock_offset_s": 0.5
+   },
+   "km": 15.0,
+   "pothole_like_impact": {
+    "truth": 80,
+    "recall_any_candidate": 0.9,
+    "recall_correct_type": 0.9,
+    "precision": 0.847,
+    "predicted": 85
+   },
+   "speed_breaker_like": {
+    "truth": 30,
+    "recall_any_candidate": 0.867,
+    "recall_correct_type": 0.867,
+    "precision": 0.929,
+    "predicted": 28
+   },
+   "rough_surface_segment": {
+    "truth": 20,
+    "recall_any_candidate": 0.9,
+    "recall_correct_type": 0.9,
+    "precision": 0.84,
+    "predicted": 25
+   },
+   "unmatched_candidates": 0,
+   "false_candidates_per_km": 0.0,
+   "confusion": {
+    "pothole_like_impact->pothole_like_impact": 72,
+    "speed_breaker_like->speed_breaker_like": 26,
+    "rough_surface_segment->rough_surface_segment": 21,
+    "pothole_like_impact->rough_surface_segment": 13,
+    "rough_surface_segment->speed_breaker_like": 4,
+    "speed_breaker_like->rough_surface_segment": 2
+   },
+   "mount_grades": [
+    "good"
+   ],
+   "lag_applied_s": [
+    -0.74,
+    -0.44,
+    0.0,
+    -0.42,
+    -0.5,
+    -0.72,
+    -0.44,
+    -0.42,
+    0.0,
+    0.0
+   ]
+  },
+  "mount_reoriented_25deg": {
+   "overrides": {
+    "orientation_change_deg": 25.0
+   },
+   "km": 15.0,
+   "pothole_like_impact": {
+    "truth": 80,
+    "recall_any_candidate": 0.9,
+    "recall_correct_type": 0.9,
+    "precision": 0.837,
+    "predicted": 86
+   },
+   "speed_breaker_like": {
+    "truth": 30,
+    "recall_any_candidate": 0.9,
+    "recall_correct_type": 0.867,
+    "precision": 0.929,
+    "predicted": 28
+   },
+   "rough_surface_segment": {
+    "truth": 20,
+    "recall_any_candidate": 0.9,
+    "recall_correct_type": 0.9,
+    "precision": 0.84,
+    "predicted": 25
+   },
+   "unmatched_candidates": 0,
+   "false_candidates_per_km": 0.0,
+   "confusion": {
+    "pothole_like_impact->pothole_like_impact": 72,
+    "speed_breaker_like->speed_breaker_like": 26,
+    "rough_surface_segment->rough_surface_segment": 21,
+    "pothole_like_impact->rough_surface_segment": 13,
+    "rough_surface_segment->speed_breaker_like": 4,
+    "speed_breaker_like->rough_surface_segment": 2,
+    "pothole_like_impact->speed_breaker_like": 1
+   },
+   "mount_grades": [
+    "good"
+   ],
+   "lag_applied_s": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "rougher_base_road": {
+   "overrides": {
+    "roughness_m": 0.008
+   },
+   "km": 15.0,
+   "pothole_like_impact": {
+    "truth": 80,
+    "recall_any_candidate": 0.9,
+    "recall_correct_type": 0.9,
+    "precision": 0.706,
+    "predicted": 102
+   },
+   "speed_breaker_like": {
+    "truth": 30,
+    "recall_any_candidate": 0.833,
+    "recall_correct_type": 0.8,
+    "precision": 1.0,
+    "predicted": 24
+   },
+   "rough_surface_segment": {
+    "truth": 20,
+    "recall_any_candidate": 0.95,
+    "recall_correct_type": 0.95,
+    "precision": 1.0,
+    "predicted": 22
+   },
+   "unmatched_candidates": 1,
+   "false_candidates_per_km": 0.067,
+   "confusion": {
+    "pothole_like_impact->pothole_like_impact": 72,
+    "pothole_like_impact->rough_surface_segment": 29,
+    "speed_breaker_like->speed_breaker_like": 24,
+    "rough_surface_segment->rough_surface_segment": 22,
+    "isolated_shock_unclassified->None": 1,
+    "pothole_like_impact->speed_breaker_like": 1
+   },
+   "mount_grades": [
+    "good"
+   ],
+   "lag_applied_s": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "sampling_gaps_jitter": {
+   "overrides": {
+    "gaps": 30,
+    "jitter_ms": 3.0
+   },
+   "km": 15.0,
+   "pothole_like_impact": {
+    "truth": 80,
+    "recall_any_candidate": 0.875,
+    "recall_correct_type": 0.85,
+    "precision": 0.84,
+    "predicted": 81
+   },
+   "speed_breaker_like": {
+    "truth": 30,
+    "recall_any_candidate": 0.833,
+    "recall_correct_type": 0.833,
+    "precision": 0.862,
+    "predicted": 29
+   },
+   "rough_surface_segment": {
+    "truth": 20,
+    "recall_any_candidate": 0.95,
+    "recall_correct_type": 0.9,
+    "precision": 0.905,
+    "predicted": 21
+   },
+   "unmatched_candidates": 2,
+   "false_candidates_per_km": 0.133,
+   "confusion": {
+    "pothole_like_impact->pothole_like_impact": 68,
+    "speed_breaker_like->speed_breaker_like": 25,
+    "rough_surface_segment->rough_surface_segment": 19,
+    "pothole_like_impact->rough_surface_segment": 12,
+    "speed_breaker_like->rough_surface_segment": 3,
+    "isolated_shock_unclassified->rough_surface_segment": 2,
+    "rough_surface_segment->speed_breaker_like": 2,
+    "isolated_shock_unclassified->None": 1,
+    "isolated_shock_unclassified->pothole_like_impact": 1,
+    "pothole_like_impact->None": 1,
+    "speed_breaker_like->pothole_like_impact": 1
+   },
+   "mount_grades": [
+    "acceptable",
+    "poor"
+   ],
+   "lag_applied_s": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    -0.48,
+    0.0,
+    0.0
+   ]
+  }
+ }
+}

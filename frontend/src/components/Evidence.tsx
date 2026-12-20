@@ -44,7 +44,10 @@ export function EvidenceList({ evidence }: { evidence: EvidenceRef[] }) {
       {evidence.map((e) => (
         <EvidenceItem key={e.id} ev={e} />
       ))}
-      <p className="muted small">Each evidence view is recorded in the audit log. Imagery is unredacted: do not share it outside the review team.</p>
+      <p className="muted small">
+        Each evidence view is recorded in the audit log. Photographs are redacted: everything outside the detection box is pixelated. Automatic
+        face and number-plate detection is not active in this build, so check a photograph before sharing it.
+      </p>
     </div>
   );
 }

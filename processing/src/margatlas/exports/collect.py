@@ -70,6 +70,7 @@ class EvidenceRef:
     t_start_ns: int | None
     t_end_ns: int | None
     file_sha256: str | None
+    bbox_px: list[float] | None = None
 
 
 @dataclass
@@ -175,6 +176,7 @@ def _evidence(s: Session, record_id: str, rec: dict) -> list[EvidenceRef]:
                 e.t_start_ns,
                 e.t_end_ns,
                 (e.reference or {}).get("file_sha256"),
+                (e.reference or {}).get("bbox_px"),
             )
         )
     # references only kept in the record (not imported as files) are still listed
@@ -189,6 +191,7 @@ def _evidence(s: Session, record_id: str, rec: dict) -> list[EvidenceRef]:
                     ev.get("t_mono_start_ns"),
                     ev.get("t_mono_end_ns"),
                     ev.get("file_sha256"),
+                    ev.get("bbox_px"),
                 )
             )
     return sorted(out, key=lambda x: x.id)

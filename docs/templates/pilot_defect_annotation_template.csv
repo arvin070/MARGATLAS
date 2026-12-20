@@ -1,0 +1,2 @@
+site_id,frame_or_photo_ref,annotator_id,class_label,x0_px,y0_px,x1_px,y1_px,severity_visual,on_site_verified,measured_depth_mm,measured_length_m,annotated_utc,blind_to_model_output,notes
+EXAMPLE_site01,video/seg_000.mp4#frame=1200,annotator-A,D40,812,610,955,690,moderate,true,45,0.6,2027-01-10T06:00:00Z,true,EXAMPLE ROW - two annotators per frame; disagreements adjudicated by a third

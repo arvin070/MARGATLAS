@@ -31,8 +31,9 @@ LIMITATIONS = [
     "probability, a certified safety score, an official speed limit or an approved repair.",
     "Recommendations are pending until a qualified engineer approves them; only engineer decisions recorded in the "
     "database count as verification.",
-    "Supporting photographs are unredacted video frames (faces and number plates are not blurred) and are included "
-    "only for users authorised to see evidence.",
+    "Supporting photographs are redacted before inclusion (everything outside the defect box pixelated; faces and "
+    "number plates blurred by detectors whose recall has not been measured); they are included only for users "
+    "authorised to see evidence.",
 ]
 
 

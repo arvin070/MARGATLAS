@@ -1,0 +1,224 @@
+{
+ "what": "backend pipeline on synthetic packages, this computer",
+ "runs": [
+  {
+   "config": "sensors only (no video), 180 s",
+   "seconds": 4.109787542998674,
+   "ok": true,
+   "error": null,
+   "peak_rss_kib": 203568,
+   "peak_rss_mib": 198.8,
+   "peak_rss_note": "peak RSS of the Python pipeline process (excludes ffmpeg / ffprobe helpers)",
+   "network_attempts": [],
+   "km": 1.330294,
+   "seconds_per_km": 3.0893829055822803,
+   "package_bytes": 1975752,
+   "package_mib_per_km": 1.4163966296084032,
+   "derived_bytes": 2151877,
+   "derived_mib_per_km": 1.5426588610978715,
+   "stages": [
+    {
+     "stage": "ingest",
+     "status": "ran",
+     "reason": null
+    },
+    {
+     "stage": "align",
+     "status": "ran",
+     "reason": null
+    },
+    {
+     "stage": "orient",
+     "status": "skipped",
+     "reason": "no mount calibration registered"
+    },
+    {
+     "stage": "motion",
+     "status": "ran",
+     "reason": null
+    },
+    {
+     "stage": "width",
+     "status": "skipped",
+     "reason": "needs device + mount calibration, orientation run and video"
+    },
+    {
+     "stage": "damage_detection",
+     "status": "skipped",
+     "reason": "no damage model configured or no video"
+    },
+    {
+     "stage": "asset_detection",
+     "status": "skipped",
+     "reason": "no asset model configured or no video"
+    },
+    {
+     "stage": "tracking",
+     "status": "skipped",
+     "reason": "needs detection runs and calibrations"
+    },
+    {
+     "stage": "geolocation",
+     "status": "skipped",
+     "reason": "needs a tracking run"
+    },
+    {
+     "stage": "hazards",
+     "status": "ran",
+     "reason": null
+    },
+    {
+     "stage": "assessment",
+     "status": "ran",
+     "reason": null
+    }
+   ]
+  },
+  {
+   "config": "video 640x360 + calibrations (width), 60 s",
+   "seconds": 15.182696577998286,
+   "ok": true,
+   "error": null,
+   "peak_rss_kib": 307724,
+   "peak_rss_mib": 300.5,
+   "peak_rss_note": "peak RSS of the Python pipeline process (excludes ffmpeg / ffprobe helpers)",
+   "network_attempts": [],
+   "km": 0.372512,
+   "seconds_per_km": 40.75760399127621,
+   "package_bytes": 3879150,
+   "package_mib_per_km": 9.931077990742056,
+   "derived_bytes": 7655981,
+   "derived_mib_per_km": 19.60020736672708,
+   "stages": [
+    {
+     "stage": "ingest",
+     "status": "ran",
+     "reason": null
+    },
+    {
+     "stage": "align",
+     "status": "ran",
+     "reason": null
+    },
+    {
+     "stage": "orient",
+     "status": "ran",
+     "reason": null
+    },
+    {
+     "stage": "motion",
+     "status": "ran",
+     "reason": null
+    },
+    {
+     "stage": "width",
+     "status": "ran",
+     "reason": null
+    },
+    {
+     "stage": "damage_detection",
+     "status": "skipped",
+     "reason": "no damage model configured or no video"
+    },
+    {
+     "stage": "asset_detection",
+     "status": "skipped",
+     "reason": "no asset model configured or no video"
+    },
+    {
+     "stage": "tracking",
+     "status": "skipped",
+     "reason": "needs detection runs and calibrations"
+    },
+    {
+     "stage": "geolocation",
+     "status": "skipped",
+     "reason": "needs a tracking run"
+    },
+    {
+     "stage": "hazards",
+     "status": "ran",
+     "reason": null
+    },
+    {
+     "stage": "assessment",
+     "status": "ran",
+     "reason": null
+    }
+   ]
+  },
+  {
+   "config": "video + calibrations + damage detection on CPU, 60 s",
+   "seconds": 302.0455976000012,
+   "ok": true,
+   "error": null,
+   "peak_rss_kib": 1293400,
+   "peak_rss_mib": 1263.1,
+   "peak_rss_note": "peak RSS of the Python pipeline process (excludes ffmpeg / ffprobe helpers)",
+   "network_attempts": [],
+   "km": 0.371724,
+   "seconds_per_km": 812.5533933778858,
+   "package_bytes": 3879181,
+   "package_mib_per_km": 9.952209941760858,
+   "derived_bytes": 7659493,
+   "derived_mib_per_km": 19.650767103532345,
+   "stages": [
+    {
+     "stage": "ingest",
+     "status": "ran",
+     "reason": null
+    },
+    {
+     "stage": "align",
+     "status": "ran",
+     "reason": null
+    },
+    {
+     "stage": "orient",
+     "status": "ran",
+     "reason": null
+    },
+    {
+     "stage": "motion",
+     "status": "ran",
+     "reason": null
+    },
+    {
+     "stage": "width",
+     "status": "ran",
+     "reason": null
+    },
+    {
+     "stage": "damage_detection",
+     "status": "ran",
+     "reason": null
+    },
+    {
+     "stage": "asset_detection",
+     "status": "skipped",
+     "reason": "no asset model configured or no video"
+    },
+    {
+     "stage": "tracking",
+     "status": "skipped",
+     "reason": "detection ran but produced no detections"
+    },
+    {
+     "stage": "geolocation",
+     "status": "skipped",
+     "reason": "no detections to locate"
+    },
+    {
+     "stage": "hazards",
+     "status": "ran",
+     "reason": null
+    },
+    {
+     "stage": "assessment",
+     "status": "ran",
+     "reason": null
+    }
+   ]
+  }
+ ]
+}

@@ -20,6 +20,7 @@ from ..contracts.capture import DeviceCalibration
 from ..contracts.common import new_id
 from ..contracts.derived import ReviewEvent
 from ..exports.evidence import EvidenceUnavailable, read_evidence
+from ..privacy.redact import redact_jpeg
 from . import security
 from .config import Settings
 from .db import has_postgis, make_engine, sessions
@@ -50,6 +51,10 @@ from .models import (
 from .packages import UploadError, import_zip, receive
 from .settings_holder import set_settings
 from .storage import Storage
+
+LOCKOUT_WINDOW_MIN = 15
+LOCKOUT_FAILS_PER_USER = 5
+LOCKOUT_FAILS_PER_CLIENT = 20
 
 ACTION_STATUS = {
     "confirm": "confirmed",
@@ -145,7 +150,33 @@ def create_app(settings: Settings) -> FastAPI:
     engine = make_engine(settings.database_url)
     Session = sessions(engine)
     storage = Storage(settings.storage_root)
-    app = FastAPI(title="MARGATLAS backend", version="0.1.0")
+    docs = os.environ.get("MARGATLAS_API_DOCS") == "1"  # interactive docs off unless asked for (M18 hardening)
+    app = FastAPI(
+        title="MARGATLAS backend",
+        version="0.1.0",
+        docs_url="/docs" if docs else None,
+        redoc_url=None,
+        openapi_url="/openapi.json" if docs else None,
+    )
+
+    @app.middleware("http")
+    async def security_headers(request: Request, call_next):
+        resp = await call_next(request)
+        resp.headers.setdefault("X-Content-Type-Options", "nosniff")
+        resp.headers.setdefault("X-Frame-Options", "DENY")
+        resp.headers.setdefault("Referrer-Policy", "no-referrer")
+        resp.headers.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+        resp.headers.setdefault("Cross-Origin-Opener-Policy", "same-origin")
+        if request.url.path.startswith("/app"):
+            resp.headers.setdefault(
+                "Content-Security-Policy",
+                "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; "
+                "worker-src 'self' blob:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
+            )
+        else:
+            resp.headers.setdefault("Cache-Control", "no-store")
+        return resp
+
     app.state.engine, app.state.sessions, app.state.storage = engine, Session, storage
     postgis = has_postgis(engine)
     allow_test_hooks = os.environ.get("MARGATLAS_ALLOW_TEST_HOOKS") == "1"
@@ -200,6 +231,33 @@ def create_app(settings: Settings) -> FastAPI:
     # ---------------------------------------------------------------- auth / users
     @app.post("/auth/token")
     def login(body: TokenIn, request: Request, s=Depends(db)):
+        since = datetime.now(UTC) - timedelta(minutes=LOCKOUT_WINDOW_MIN)
+        fails_user = s.scalar(
+            select(func.count()).where(
+                AuditLog.action == "auth.failed", AuditLog.object_id == body.username[:64], AuditLog.at >= since
+            )
+        )
+        fails_client = s.scalar(
+            select(func.count()).where(
+                AuditLog.action == "auth.failed", AuditLog.client == client(request), AuditLog.at >= since
+            )
+        )
+        if fails_user >= LOCKOUT_FAILS_PER_USER or fails_client >= LOCKOUT_FAILS_PER_CLIENT:
+            audit(
+                s,
+                None,
+                "auth.locked",
+                "user",
+                body.username[:64],
+                {"failures_user": fails_user, "failures_client": fails_client},
+                client(request),
+            )
+            s.commit()
+            raise HTTPException(
+                429,
+                f"too many failed sign-ins; try again after {LOCKOUT_WINDOW_MIN} minutes or ask an administrator",
+                headers={"Retry-After": str(LOCKOUT_WINDOW_MIN * 60)},
+            )
         u = s.scalar(select(User).where(User.username == body.username))
         if u is None or not u.active or not security.verify_password(body.password, u.password_hash):
             audit(s, None, "auth.failed", "user", body.username[:64], {}, client(request))
@@ -647,16 +705,26 @@ def create_app(settings: Settings) -> FastAPI:
 
     # ---------------------------------------------------------------- evidence
     @app.get("/evidence/{evidence_id}")
-    def evidence(evidence_id: str, request: Request, u: User = Depends(need("evidence")), s=Depends(db)):
+    def evidence(
+        evidence_id: str,
+        request: Request,
+        unredacted: bool = Query(False, description="original frame (admin only; audited)"),
+        u: User = Depends(need("evidence")),
+        s=Depends(db),
+    ):
         e = s.get(EvidenceFile, evidence_id)
         if e is None:
             raise HTTPException(404, "evidence not found")
         sv = survey_visible(s, u, e.survey_id)
+        if unredacted and not security.allowed(u.role, "evidence_unredacted"):
+            audit(s, u.id, "evidence.unredacted_denied", "evidence", evidence_id, {"role": u.role}, client(request))
+            s.commit()
+            raise HTTPException(403, f"role '{u.role}' may not view unredacted imagery")
         pkg = storage.package_dir(sv.package_sha256)
         audit(
             s,
             u.id,
-            "evidence.access",
+            "evidence.access_unredacted" if unredacted else "evidence.access",
             "evidence",
             evidence_id,
             {"kind": e.kind, "survey_id": e.survey_id},
@@ -674,9 +742,16 @@ def create_app(settings: Settings) -> FastAPI:
         except EvidenceUnavailable as x:
             raise HTTPException(x.status, x.message) from x
         headers = {"Cache-Control": "no-store"}
+        data = blob.data
         if blob.media_type.startswith("image/"):
-            headers["X-Privacy"] = "unredacted imagery - restricted"
-        return Response(blob.data, media_type=blob.media_type, headers=headers)
+            if unredacted:
+                headers["X-Privacy"] = "unredacted imagery - restricted, access audited"
+                headers["X-Redaction"] = "none"
+            else:
+                bbox = (e.reference or {}).get("bbox_px")
+                data, rep = redact_jpeg(data, tuple(bbox) if bbox else None)
+                headers["X-Redaction"] = rep.header()
+        return Response(data, media_type=blob.media_type, headers=headers)
 
     # ---------------------------------------------------------------- human verification
     @app.post("/reviews", status_code=201)

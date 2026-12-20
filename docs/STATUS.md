@@ -514,3 +514,40 @@ deterioration forecasts.
 ### Not verified
 No repeated field survey exists: matching accuracy is unmeasured. Defect / asset history only on designed data (the
 seeded synthetic surveys have no camera detections). Frame quality at a location is not part of the coverage test.
+
+## M18 — Scientific evaluation, field validation protocol and security hardening — **at acceptance gate (2026-12-20)**
+
+### Delivered
+* Metrics library and the reproducible `margatlas evaluate` runner: reruns every evaluator, labels the evidence
+  (synthetic / public dataset / system / field), compares provisional targets only with existing evidence, and
+  records the environment, commands and artefact hashes.
+* The five ablations; system performance (latency, memory and storage per km; offline operation with the network
+  blocked); field-validation hooks driven by a config file.
+* Pilot survey protocol with templates.
+* Evidence redaction (focus / road-band pixelation, by default; originals admin-only and audited; exports always
+  redacted).
+* Sign-in throttling, security headers, API docs off by default; security tests; static and dependency scans.
+* A single-frame tracking baseline added to the M09 simulation.
+
+### Verified (executed 2026-12-20)
+| Check | Result |
+|---|---|
+| Full evaluation run (`docs/benchmarks/m18/2026-12-20_full/`) | 140 metrics, 0 evaluator failures; results in EVALUATION.md |
+| `tests/test_evaluation.py` / `test_privacy.py` / `test_security.py` | 10 / 5 / 8 passed |
+| pip-audit (184 locked packages) / npm audit | no known vulnerabilities (torch / torchvision CPU builds not auditable) / 0 |
+
+### Results that are failures or limitations (from the run)
+* M06 detection on RDD2022: precision 0.58 and recall 0.48 (India 0.55 / 0.38), against targets of 0.85 / 0.80.
+* Synthetic failures:
+  * length error 10.4 % with a GNSS dropout on a curve;
+  * duplicate rate 7.5 % / 6.7 % in two tracking scenarios;
+  * width coverage 0 % with a parked vehicle or a low-contrast verge;
+  * rough-surface recall 0.45–0.50 away from 11 m/s;
+  * fusion precision below either modality alone.
+* CPU detection takes about 13.5 min/km.
+* The face / plate detector layer is inactive: opencv 5.1 has no `CascadeClassifier`.
+
+### Not verified / missing evidence
+No pilot survey has been carried out, so there is no field validation of width, length, geolocation, calibration,
+hazards or detection on phone video. Also missing: asset precision, segmentation IoU, battery, phone storage and
+phone offline reliability, redaction recall, and an external security review. No accident-reduction claim is made.

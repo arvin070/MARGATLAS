@@ -516,6 +516,25 @@ def _cmd_assess(a: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_evaluate(a: argparse.Namespace) -> int:
+    from pathlib import Path
+
+    from .evaluation.suites import run_all
+
+    out = Path(a.out)
+    if out.exists() and any(out.iterdir()):
+        raise SystemExit(f"{out} exists and is not empty")
+    res = run_all(
+        out,
+        a.quick,
+        a.suites.split(",") if a.suites else None,
+        Path(a.field) if a.field else None,
+        Path(a.damage_model) if a.damage_model else None,
+    )
+    print(f"EVALUATED: {out} ({len(res['metrics'])} metrics, {len(res['failures'])} failure(s))")
+    return 1 if res["failures"] else 0
+
+
 def _cmd_backend(a: argparse.Namespace) -> int:
     from .backend import cli as B
 
@@ -854,6 +873,18 @@ def main(argv: list[str] | None = None) -> int:
     a2 = asub.add_parser("rules", help="write the decision-rule table as Markdown")
     a2.add_argument("out")
     asx.set_defaults(fn=_cmd_assess)
+
+    ev = sub.add_parser("evaluate", help="M18: reproducible evaluation run (metrics, ablations, system performance)")
+    ev.add_argument("--out", required=True, help="new output directory (results.json, REPORT.md, artefacts/)")
+    ev.add_argument("--quick", action="store_true", help="fewer seeds / frames (smoke run; not for reporting)")
+    ev.add_argument(
+        "--suites",
+        help="comma-separated subset of: "
+        + "computer_vision,road_geometry,geolocation,hazard_fusion,ablations,system_performance,field",
+    )
+    ev.add_argument("--field", help="pilot-survey validation config (JSON), see docs/EVALUATION.md")
+    ev.add_argument("--damage-model", help="model directory for the CPU detection latency measurement")
+    ev.set_defaults(fn=_cmd_evaluate)
 
     be = sub.add_parser("backend", help="M14: API server, worker and database (MARGATLAS_* environment)")
     bsub = be.add_subparsers(dest="what", required=True)

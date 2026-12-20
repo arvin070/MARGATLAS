@@ -341,6 +341,8 @@ def _score(groups: list[list[str]], frames_of: dict[str, int], sim, dup_flagged:
 
 def run_method(sim, method: str) -> dict:
     frames_of = {d.det_id: d.seq for ds in sim["dets"] for d in ds}
+    if method == "single_frame":  # ablation baseline: no tracking, every detection is its own object
+        return _score([[d.det_id] for ds in sim["dets"] for d in ds], frames_of, sim, None)
     if method == "prototype_greedy":
         dets = [
             Det(d.det_id, d.label, d.t_ns, d.score, d.e, d.n, d.cov, d.pose_var, ("s", d.seq))
@@ -374,7 +376,7 @@ def run_method(sim, method: str) -> dict:
     return _score(groups, frames_of, sim, flagged, cands)
 
 
-METHODS = ("m09", "m09_absolute_gating", "image_iou_bytetrack_like", "prototype_greedy")
+METHODS = ("m09", "m09_absolute_gating", "image_iou_bytetrack_like", "prototype_greedy", "single_frame")
 
 
 def run(cfg: TrackSimConfig) -> dict:

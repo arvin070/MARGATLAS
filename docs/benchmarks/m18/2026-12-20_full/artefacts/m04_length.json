@@ -1,0 +1,201 @@
+{
+  "what": "length error vs synthetic ground truth (simulation only, not field accuracy)",
+  "error_model": "per-axis Gauss-Markov (sigma 1.5 m, tau 30 s) + white (1.0 m) unless overridden; 1 Hz fixes; Doppler speed/bearing",
+  "params": {
+    "max_h_acc_m": 25.0,
+    "spike_v_max_mps": 45.0,
+    "stationary_speed_mps": 0.5,
+    "min_stop_s": 2.5,
+    "max_gap_s": 10.0,
+    "segment_length_m": 100.0,
+    "accel_psd": 1.0,
+    "min_heading_speed_mps": 1.0
+  },
+  "runtime_s": 1.6,
+  "results": {
+    "straight_1km_open_sky": {
+      "true_length_m": 1000.0,
+      "seeds": 20,
+      "raw": {
+        "mean_pct": 1.215,
+        "mean_abs_pct": 1.215,
+        "p95_abs_pct": 1.755,
+        "max_abs_pct": 1.771
+      },
+      "filtered": {
+        "mean_pct": 1.215,
+        "mean_abs_pct": 1.215,
+        "p95_abs_pct": 1.755,
+        "max_abs_pct": 1.771
+      },
+      "smoothed": {
+        "mean_pct": 0.099,
+        "mean_abs_pct": 0.184,
+        "p95_abs_pct": 0.485,
+        "max_abs_pct": 0.546
+      },
+      "note": ""
+    },
+    "straight_1km_urban_noise": {
+      "true_length_m": 1000.0,
+      "seeds": 20,
+      "raw": {
+        "mean_pct": 10.731,
+        "mean_abs_pct": 10.731,
+        "p95_abs_pct": 14.313,
+        "max_abs_pct": 14.424
+      },
+      "filtered": {
+        "mean_pct": 10.731,
+        "mean_abs_pct": 10.731,
+        "p95_abs_pct": 14.313,
+        "max_abs_pct": 14.424
+      },
+      "smoothed": {
+        "mean_pct": 0.142,
+        "mean_abs_pct": 0.455,
+        "p95_abs_pct": 1.018,
+        "max_abs_pct": 1.189
+      },
+      "note": ""
+    },
+    "arc_r200_120deg": {
+      "true_length_m": 418.88,
+      "seeds": 20,
+      "raw": {
+        "mean_pct": 1.05,
+        "mean_abs_pct": 1.079,
+        "p95_abs_pct": 1.752,
+        "max_abs_pct": 2.232
+      },
+      "filtered": {
+        "mean_pct": 1.05,
+        "mean_abs_pct": 1.079,
+        "p95_abs_pct": 1.752,
+        "max_abs_pct": 2.232
+      },
+      "smoothed": {
+        "mean_pct": 0.165,
+        "mean_abs_pct": 0.308,
+        "p95_abs_pct": 0.578,
+        "max_abs_pct": 0.961
+      },
+      "note": ""
+    },
+    "s_curve_r60_8mps": {
+      "true_length_m": 188.5,
+      "seeds": 20,
+      "raw": {
+        "mean_pct": 1.39,
+        "mean_abs_pct": 1.537,
+        "p95_abs_pct": 3.357,
+        "max_abs_pct": 3.507
+      },
+      "filtered": {
+        "mean_pct": 1.39,
+        "mean_abs_pct": 1.537,
+        "p95_abs_pct": 3.357,
+        "max_abs_pct": 3.507
+      },
+      "smoothed": {
+        "mean_pct": 1.186,
+        "mean_abs_pct": 1.189,
+        "p95_abs_pct": 2.132,
+        "max_abs_pct": 2.253
+      },
+      "note": ""
+    },
+    "stop_and_go_800m": {
+      "true_length_m": 800.0,
+      "seeds": 20,
+      "raw": {
+        "mean_pct": 49.565,
+        "mean_abs_pct": 49.565,
+        "p95_abs_pct": 52.801,
+        "max_abs_pct": 53.182
+      },
+      "filtered": {
+        "mean_pct": 49.185,
+        "mean_abs_pct": 49.185,
+        "p95_abs_pct": 52.482,
+        "max_abs_pct": 52.691
+      },
+      "smoothed": {
+        "mean_pct": 0.514,
+        "mean_abs_pct": 0.528,
+        "p95_abs_pct": 1.055,
+        "max_abs_pct": 1.12
+      },
+      "note": ""
+    },
+    "outliers_6x80m": {
+      "true_length_m": 1000.0,
+      "seeds": 20,
+      "raw": {
+        "mean_pct": 82.171,
+        "mean_abs_pct": 82.171,
+        "p95_abs_pct": 86.857,
+        "max_abs_pct": 87.219
+      },
+      "filtered": {
+        "mean_pct": 1.112,
+        "mean_abs_pct": 1.112,
+        "p95_abs_pct": 1.681,
+        "max_abs_pct": 1.738
+      },
+      "smoothed": {
+        "mean_pct": 0.103,
+        "mean_abs_pct": 0.182,
+        "p95_abs_pct": 0.509,
+        "max_abs_pct": 0.529
+      },
+      "note": ""
+    },
+    "dropout_30s_2km": {
+      "true_length_m": 2000.0,
+      "seeds": 20,
+      "raw": {
+        "mean_pct": 0.896,
+        "mean_abs_pct": 0.896,
+        "p95_abs_pct": 1.163,
+        "max_abs_pct": 1.374
+      },
+      "filtered": {
+        "mean_pct": 0.896,
+        "mean_abs_pct": 0.896,
+        "p95_abs_pct": 1.163,
+        "max_abs_pct": 1.374
+      },
+      "smoothed": {
+        "mean_pct": 0.034,
+        "mean_abs_pct": 0.088,
+        "p95_abs_pct": 0.19,
+        "max_abs_pct": 0.19
+      },
+      "note": "smoothed includes the gap chord (lower bound)"
+    },
+    "dropout_30s_on_arc_r150": {
+      "true_length_m": 471.24,
+      "seeds": 20,
+      "raw": {
+        "mean_pct": -10.656,
+        "mean_abs_pct": 10.656,
+        "p95_abs_pct": 11.677,
+        "max_abs_pct": 11.772
+      },
+      "filtered": {
+        "mean_pct": -10.89,
+        "mean_abs_pct": 10.89,
+        "p95_abs_pct": 11.777,
+        "max_abs_pct": 11.885
+      },
+      "smoothed": {
+        "mean_pct": -10.441,
+        "mean_abs_pct": 10.441,
+        "p95_abs_pct": 11.865,
+        "max_abs_pct": 11.929
+      },
+      "note": "smoothed includes the gap chord (lower bound)"
+    }
+  }
+}

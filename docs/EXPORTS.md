@@ -15,7 +15,7 @@ GDAL drivers". No export has been checked against an independent survey.**
 # API (any role that can read the survey; evidence only for admin / engineer / analyst)
 curl -H "Authorization: Bearer $T" -OJ http://127.0.0.1:8000/surveys/$SID/export/kmz
 curl -H "Authorization: Bearer $T" -OJ "http://127.0.0.1:8000/surveys/$SID/export/pdf?evidence=false"
-# operator CLI (MARGATLAS_DATABASE_URL / MARGATLAS_STORAGE_ROOT); --evidence bundles unredacted imagery
+# operator CLI (MARGATLAS_DATABASE_URL / MARGATLAS_STORAGE_ROOT); --evidence bundles evidence (imagery redacted, M18)
 uv run --extra backend --extra reports margatlas backend export $SID --format kmz --out exports/ --evidence
 ```
 
@@ -59,7 +59,7 @@ contacts no server.
 ## KMZ evidence
 
 `doc.kml` is the first entry (as KMZ readers expect); `files/` holds evidence the caller may see: decoded video
-frames as JPEG (shown in the placemark balloon) and IMU / GNSS windows as CSV. Evidence is bundled only for roles
+frames as redacted JPEG (shown in the placemark balloon) and IMU / GNSS windows as CSV. Evidence is bundled only for roles
 with the `evidence` permission (`?evidence=true` from other roles → 403; `?evidence=false` opts out). Evidence
 outside the stored package (path traversal) is never read. The KML lists every evidence id either way.
 
@@ -93,6 +93,6 @@ exports with direct database queries (ids, review statuses, counts, width statis
 
 * Synthetic data only; QGIS itself not run (GDAL/OGR used instead); not checked in Google Earth.
 * Hazard region corridors are centred on the travelled path, not on measured road edges.
-* Photographs are unredacted (no face / plate blurring yet), hence restricted to evidence roles.
+* Photographs are redacted since M18 (focus / road-band pixelation; the face / plate detector layer is not active in the pinned OpenCV), and still restricted to evidence roles.
 * Reports of very large surveys put every record in tables (no pagination limits beyond the PDF page flow); at most
   24 photographs are embedded.

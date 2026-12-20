@@ -1,7 +1,8 @@
 """Produce an M16 output for one survey: GeoJSON, KML, KMZ, HTML or PDF.
 
-``include_evidence`` must only be True for users authorised to see unredacted evidence (role permission
-``evidence``); otherwise KMZ bundles no files and reports include no photographs (both say so).
+``include_evidence`` must only be True for users authorised to see evidence (role permission ``evidence``);
+otherwise KMZ bundles no files and reports include no photographs (both say so). Imagery is always redacted
+(margatlas.privacy.redact) before it is bundled: unredacted frames never leave the evidence store in an export.
 """
 
 from __future__ import annotations
@@ -11,6 +12,7 @@ from pathlib import Path
 
 from sqlalchemy.orm import Session
 
+from ..privacy.redact import redact_jpeg
 from .collect import EvidenceRef, Item, SurveyData, collect
 from .evidence import EvidenceUnavailable, read_evidence
 from .gis import geojson_bytes, to_kml, to_kmz
@@ -43,6 +45,9 @@ def _loader(pkg: Path | None):
             b = read_evidence(pkg, e.kind, e.package_path, e.frame_index, e.t_start_ns, e.t_end_ns)
         except EvidenceUnavailable:
             return None
+        if b.media_type.startswith("image/"):  # exports leave the system: imagery is always redacted
+            data, _ = redact_jpeg(b.data, tuple(e.bbox_px) if e.bbox_px else None)
+            return data, b.extension
         return b.data, b.extension
 
     return load
@@ -60,12 +65,13 @@ def photos(d: SurveyData, pkg: Path | None, limit: int = MAX_REPORT_PHOTOS) -> l
                 b = read_evidence(pkg, e.kind, e.package_path, e.frame_index, e.t_start_ns, e.t_end_ns, jpeg_quality=80)
             except EvidenceUnavailable:
                 continue
+            jpeg, rep = redact_jpeg(b.data, tuple(e.bbox_px) if e.bbox_px else None)
             out.append(
                 Photo(
                     it.id,
                     e.id,
-                    f"{it.category} {it.id}, frame {e.frame_index} ({e.package_path}), evidence {e.id}",
-                    b.data,
+                    f"{it.category} {it.id}, frame {e.frame_index} ({e.package_path}), evidence {e.id}; redacted ({rep.mode})",
+                    jpeg,
                 )
             )
     return out
@@ -98,7 +104,7 @@ def produce(s: Session, survey_id: str, fmt: str, package_dir: Path | None, incl
             n = sum(1 for i in (*d.defects, *d.assets, *d.hazards) for e in i.evidence if e.kind == "video_frame")
             note = (
                 f"{n} photograph(s) exist but are not included: this copy was produced for a role that may not see "
-                "unredacted evidence."
+                "evidence."
                 if n
                 else "No supporting photographs: the records of this survey reference no video frames."
             )

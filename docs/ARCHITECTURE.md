@@ -179,6 +179,16 @@ confirmed / probable / uncertain), `compare` (record statuses, width and conditi
 maintenance timeline); migration `0002_history` (append-only engineer decisions and interventions); API `/history/*`;
 dashboard *Survey history*. Details: [HISTORY.md](HISTORY.md).
 
+## Implemented (M18) — `processing/src/margatlas/evaluation/`, `privacy/`
+
+`evaluation.metrics` (detection, segmentation IoU, MAE / RMSE, coverage, length error, geodesic error percentiles,
+uncertainty calibration, duplicate / merge rates), `evaluation.framework` + `suites` (`margatlas evaluate`: reruns
+every evaluator, labels evidence, compares provisional targets only with the evidence that exists),
+`evaluation.perf` (latency, memory, storage, offline guard); `privacy.redact` (focus / road-band pixelation, optional
+detector layer); API hardening (redacted evidence by default, admin-only audited originals, sign-in throttling,
+security headers, docs off). Details: [EVALUATION.md](EVALUATION.md), [SECURITY.md](SECURITY.md),
+[PILOT_PROTOCOL.md](PILOT_PROTOCOL.md).
+
 ## Design decisions
 
 * One package directory per survey, CSV for high-rate streams (append-friendly on the phone, streamable
