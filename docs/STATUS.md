@@ -629,3 +629,22 @@ committed results.
 ### Not verified
 No engineer usability test; no field data; no school or bus-stop data from an authorised source. The question sets
 are small and developer-written. Multi-step questions are not supported.
+
+## CI (GitHub Actions) — first run after the initial push (2026-12-20)
+
+Run 50624629065 on `d7f5a87`:
+* **mobile failed** at `android-actions/setup-android@v3`: its default package list includes the removed `tools`
+  package (`sdkmanager` exit code 1).
+* **processing passed but was incomplete**: 301 passed, 3 skipped. The 3 skips were the whole `test_backend`,
+  `test_security` and `test_coworker` modules (56 tests), plus the dashboard integration tests, because `initdb` /
+  `pg_ctl` are not on the runner's PATH.
+
+Workflow fix (`.github/workflows/ci.yml`, actionlint clean, inputs checked against each action's `action.yml`):
+* the runner's PostgreSQL `bin` directory is added to PATH, so these tests run;
+* `postgresql-<ver>-postgis-3` is installed, so the PostGIS test can run for the first time;
+* Node 22 is set up;
+* `setup-android@v4` gets explicit packages;
+* all actions are updated to their Node-24 majors;
+* the processing timeout is 45 min, and runs on the same ref are cancelled when superseded.
+
+Not yet verified on GitHub: the fix runs only after it is pushed.

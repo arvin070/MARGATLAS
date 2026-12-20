@@ -1,35 +1,51 @@
 # Lint + test gate. Runs on GitHub-hosted runners only (no paid/external services, no secrets,
-# no deployment). Nothing here uploads survey data.
+# no deployment). Nothing here uploads survey data; all test data is synthetic.
 name: ci
 on:
   push:
   pull_request:
 permissions:
   contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   processing:
+    # Python gate (lint, schemas, fixtures, pytest incl. the PostgreSQL / PostGIS backend tests) + dashboard
+    # (typecheck, unit tests, build, integration tests against a throw-away PostgreSQL + API).
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v6
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10
         with:
           version: "0.13.15"
-      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+      - name: System packages (ffmpeg; PostGIS for the runner's PostgreSQL server binaries)
+        run: |
+          PGV="$(ls /usr/lib/postgresql | sort -n | tail -1)"
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ffmpeg "postgresql-${PGV}-postgis-3"
+          # the backend tests start their own user-level cluster with initdb / pg_ctl (not the system service)
+          echo "/usr/lib/postgresql/${PGV}/bin" >> "$GITHUB_PATH"
       - run: uv python install 3.12
       - run: scripts/check.sh
   mobile:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: "21"
-      - uses: android-actions/setup-android@v3
-      - run: yes | sdkmanager "platforms;android-37.0" "build-tools;36.0.0"
-      - uses: astral-sh/setup-uv@v6
+      - uses: android-actions/setup-android@v4
+        with:
+          # the legacy 'tools' package (setup-android's old default) no longer exists in the SDK repository
+          packages: "platform-tools platforms;android-37.0 build-tools;36.0.0"
+      - uses: astral-sh/setup-uv@v10
         with:
           version: "0.13.15"
       - run: uv python install 3.12
