@@ -152,8 +152,15 @@ def test_migrations_upgrade_downgrade_upgrade(pg):
         "quality_measures",
     } <= tabs
     downgrade(url)
+    # tables owned by extensions (PostGIS's spatial_ref_sys) stay: the downgrade removes MARGATLAS objects only and
+    # leaves database extensions in place (they may be shared)
+    own_tables = text(
+        "SELECT c.relname FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace "
+        "WHERE n.nspname = 'public' AND c.relkind = 'r' "
+        "AND NOT EXISTS (SELECT 1 FROM pg_depend d WHERE d.objid = c.oid AND d.deptype = 'e')"
+    )
     with eng.connect() as c:
-        left = {r[0] for r in c.execute(text("SELECT tablename FROM pg_tables WHERE schemaname='public'"))}
+        left = {r[0] for r in c.execute(own_tables)}
     assert left <= {"alembic_version"}
     migrate(url)
     eng.dispose()

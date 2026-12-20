@@ -648,3 +648,9 @@ Workflow fix (`.github/workflows/ci.yml`, actionlint clean, inputs checked again
 * the processing timeout is 45 min, and runs on the same ref are cancelled when superseded.
 
 Not yet verified on GitHub: the fix runs only after it is pushed.
+
+CI run 50631804770 (`f6d85b9`): **mobile passed** (APK build and JVM unit tests on GitHub). **processing: 357 passed, 0
+skipped, 1 failed.** The **PostGIS code path ran for the first time** (PostGIS installed on the runner) and its test
+passed. The failure was `test_migrations_upgrade_downgrade_upgrade`: after a full downgrade, PostGIS's
+`spatial_ref_sys` table remains, because the migration leaves database extensions in place. The test now ignores
+extension-owned tables (`pg_depend` deptype `e`) and stays strict for MARGATLAS tables.
