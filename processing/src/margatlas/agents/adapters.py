@@ -64,10 +64,28 @@ def width(pkg, ingest_run, alignment_run, device_cal, mount_cal, runs_dir, orien
     )
 
 
-def detect_damage(pkg: Path, ingest_run: Path, model_dir: Path, runs_dir: Path) -> Path:
+def detect_damage(pkg: Path, ingest_run: Path, model_dir: Path, runs_dir: Path, device: str = "cpu") -> Path:
+    """M26: on CUDA the batch size comes from the measured VRAM (obs.gpu); a CUDA failure falls back to CPU."""
     from ..damage.registry import detect_survey
 
-    return detect_survey(pkg, ingest_run, model_dir, runs_dir)
+    if device != "cuda":
+        return detect_survey(pkg, ingest_run, model_dir, runs_dir)
+    from ..damage.model import release_models
+    from ..obs.gpu import choose_detector_config
+    from ..obs.logs import event
+
+    cfg = choose_detector_config(model_dir)
+    if cfg["device"] != "cuda":
+        event("cpu_fallback", tool="detect_damage", reason=cfg["reason"])
+        return detect_survey(pkg, ingest_run, model_dir, runs_dir)
+    try:
+        return detect_survey(pkg, ingest_run, model_dir, runs_dir, device="cuda", batch_size=cfg["batch_size"])
+    except RuntimeError as e:  # CUDA out of memory / driver error: free the GPU and continue on the CPU
+        if "CUDA" not in str(e) and "cuda" not in str(e):
+            raise
+        release_models()
+        event("cpu_fallback", tool="detect_damage", reason=f"{type(e).__name__}: {str(e)[:200]}")
+        return detect_survey(pkg, ingest_run, model_dir, runs_dir)
 
 
 def observe_assets(pkg: Path, ingest_run: Path, model_dir: Path, runs_dir: Path) -> Path:

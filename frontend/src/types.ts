@@ -438,3 +438,45 @@ export interface SafetyReport {
     note: string;
   };
 }
+
+export interface AgentRow {
+  agent_id: string;
+  number: number;
+  name: string;
+  version: string;
+  environment: string;
+  validation_evidence: string;
+  registered: boolean;
+  operational: boolean;
+  operational_basis: string;
+  field_validated: boolean;
+  task_counts: Record<string, number | string | null>;
+}
+
+export interface HealthReport {
+  status: string;
+  checks: { check: string; status: string; detail: string }[];
+}
+
+export interface AgentTaskView {
+  task: string;
+  agent_id: string;
+  state: string;
+  attempts: number;
+  reason: string | null;
+  outputs: Record<string, string>;
+  started_utc: string | null;
+  finished_utc: string | null;
+  review_reasons?: string[];
+  telemetry: { duration_s: number | null; device: string; resources: Record<string, number | null | unknown> } | null;
+}
+
+export interface SurveyAgents {
+  survey_id: string;
+  job: { job_id: string; status: string; attempts: number; max_attempts: number } | null;
+  graph: { task: string; agent_id: string; depends_on: string[]; uses_if_available: string[] }[];
+  running: string[];
+  tasks: AgentTaskView[];
+  result: { state: string } | null;
+  review_requests: { task: string; reason: string }[];
+}

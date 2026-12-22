@@ -839,3 +839,39 @@ vacuously in the full suite. A task targeted by the hook is now never restored.
 * The Tamil wording has not been reviewed by a native speaker.
 * The local-LLM interpreter has not been evaluated on the new questions.
 * No crash-reduction claim is made.
+
+## M26 — Agent observability, fault recovery and optimisation — **at acceptance gate (2026-12-22)**
+
+### Delivered
+* Per-task telemetry (measured):
+  * agent, version, state, attempts, dependencies;
+  * input / output / evidence references, tool calls with engine modules, model versions, device;
+  * queue wait and duration;
+  * CPU time, process RSS, process / device GPU memory (or "not measured" with the reason), failure reason and code.
+* Structured JSON logs with redaction (no questions, answers, comments, credentials, e-mail addresses, tokens or home
+  paths).
+* Health checks.
+* Agent Control Centre in the dashboard, with registered / operational / field-validated tiers, dependencies,
+  active / completed / blocked / skipped tasks with reasons, timeline, resources, results and review requests.
+* Detector model cache (one large model per process); VRAM-aware device / batch selection with CPU fallback;
+  RAM-bounded concurrency.
+* `agent_health` permission.
+* Benchmark script.
+
+### Verified (executed 2026-12-22)
+| Check | Result |
+|---|---|
+| `tests/test_observability.py` | 8 passed: telemetry incl. retries, log redaction, resource monitor, bounded workers, model cache, device choice + CPU fallback, path sandbox, Control Centre + health API and permissions, idempotent reprocessing |
+| Dashboard | 45 unit + 14 integration tests passed |
+| Full gate | 416 passed, 1 skipped (PostGIS locally) |
+| Benchmark (synthetic packages, this laptop) | sensors-only 2.0 s/km, 231 MiB; video + width 38.4 s/km, 313 MiB; real CPU detector 875 s/km, 1296 MiB peak; orchestration overhead ≤ 1.9 s; 20 fault-injected runs: 0 crashes, 24 tasks recovered by retry, 4 runs failed safely |
+
+### Found and fixed by the benchmark
+The M24 verification run id hashed timestamped `run.json` files of its inputs, so reprocessing produced a new
+verification run every time and a resumed job did not reproduce an uninterrupted one. It now uses the input run ids;
+a regression test was added.
+
+### Not verified / limitations
+* The CUDA path is not executed (CPU-only torch build; the GPU has 5.8 GiB free).
+* The API's LLM use (Ollama) is outside the orchestrator's large-model slot and was not profiled.
+* Synthetic workloads only.

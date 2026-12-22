@@ -307,6 +307,7 @@ class AgentResult(Contract):
     capability: str | None = Field(default=None, description="the capability executed (task mode); null = all")
     state: AgentState
     readiness: ReadinessReport
+    inputs: dict[str, str | None] = Field(default_factory=dict, description="resolved inputs of the task (M26)")
     outputs: dict[str, str] = Field(default_factory=dict, description="output name -> run id / file / reference")
     evidence: list[AgentEvidence] = Field(default_factory=list)
     confidence: ConfidenceMetadata | None = None

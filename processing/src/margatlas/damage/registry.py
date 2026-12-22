@@ -219,10 +219,17 @@ def evaluate_model(
 
 
 def detect_survey(
-    pkg: Path, ingest_run: Path, model_dir: Path, runs_dir: Path, *, save_crops: bool = True, force: bool = False
+    pkg: Path,
+    ingest_run: Path,
+    model_dir: Path,
+    runs_dir: Path,
+    *,
+    save_crops: bool = True,
+    force: bool = False,
+    device: str = "cpu",
+    batch_size: int = 1,
 ) -> Path:
     """Run the detector on the frames extracted by an M03 ingest run and write VisualDetection records."""
-    from .model import TorchvisionDetector
 
     started = datetime.now(UTC)
     manifest = SurveyManifest.model_validate_json((pkg / "manifest.json").read_bytes())
@@ -234,6 +241,8 @@ def detect_survey(
     if not card.get("thresholds"):
         raise ValueError("model has no validated thresholds (evaluate on val first)")
     params = {"model_id": card["model_id"], "thresholds": card["thresholds"], "save_crops": save_crops}
+    if device != "cpu" or batch_size != 1:  # M26: part of the run identity only when not the defaults
+        params |= {"device": device, "batch_size": batch_size}
     run_id = run_id_for(msha, params, MODULE, extra=ing["run_id"])
     final = runs_dir / manifest.survey_id / run_id
     if final.exists():
@@ -244,12 +253,15 @@ def detect_survey(
     tmp = Path(tempfile.mkdtemp(prefix=f".{run_id}.", dir=runs_dir))
     w = RunWriter(tmp, MODULE)
     try:
-        det = TorchvisionDetector(
+        from .model import cached_detector
+
+        det = cached_detector(
             model_dir / "model.pt",
             card["input"]["min_size"],
             card["input"]["max_size"],
             classes=tuple(card["classes"]),
             backbone=card.get("backbone", "mobilenet_v3_large_fpn"),
+            device=device,
         )
         eval_ref = next((f"models/{card['model_id']}/{v}" for k, v in card["evaluations"].items() if k != "val"), None)
         model_ref = {
@@ -268,12 +280,17 @@ def detect_survey(
             seg = segs.get(sdir.name)
             fq = [FrameQuality.model_validate_json(x) for x in (sdir / "frame_quality.jsonl").read_text().splitlines()]
             vfe = next(f for f in manifest.files if f.path == seg.video_path)
-            for q in fq:
-                if not q.image_path:
-                    continue
-                img = cv2.imread(str(ingest_run / q.image_path), cv2.IMREAD_COLOR)
+            frames = [q for q in fq if q.image_path]
+
+            def _batches(frames=frames):
+                for i in range(0, len(frames), max(1, batch_size)):
+                    chunk = frames[i : i + max(1, batch_size)]
+                    imgs = [cv2.imread(str(ingest_run / q.image_path), cv2.IMREAD_COLOR) for q in chunk]
+                    yield from zip(chunk, imgs, det.predict(imgs), strict=True)
+
+            for q, img, pred in _batches():
                 n_frames += 1
-                for k, d in enumerate(det.predict([img])[0]):
+                for k, d in enumerate(pred):
                     if d["score"] < card["thresholds"][d["label"]]:
                         continue
                     did = derived_id("det", run_id, seg.segment_id, q.frame_index, k)

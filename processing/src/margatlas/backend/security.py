@@ -25,6 +25,7 @@ PERMISSIONS = {
     "manage_users": {"admin"},
     "audit": {"admin"},
     "retry_jobs": {"admin", "engineer"},
+    "agent_health": {"admin", "engineer"},  # M26: system health and resource state
 }
 
 

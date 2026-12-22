@@ -366,6 +366,7 @@ class BaseAgent(ABC):
             created_utc=started,
         )
         base = dict(
+            inputs=dict(task.inputs),
             task_id=task.task_id,
             capability=capability,
             agent_id=self.agent_id,

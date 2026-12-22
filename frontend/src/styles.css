@@ -1308,3 +1308,8 @@ legend {
     padding: 1rem;
   }
 }
+
+/* M26 Agent Control Centre timeline */
+.timeline li { display: flex; align-items: center; gap: 0.5rem; }
+.timeline .tl-label { flex: 0 0 11rem; }
+.timeline .tl-bar { display: inline-block; height: 0.6rem; background: currentColor; opacity: 0.6; min-width: 2px; }

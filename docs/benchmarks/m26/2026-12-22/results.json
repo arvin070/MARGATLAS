@@ -1,0 +1,397 @@
+{
+ "date_utc": "2026-12-22T14:56:22.914853+00:00",
+ "evidence": "system_measurement on SYNTHETIC packages",
+ "machine": {
+  "cpu_count": 12,
+  "load_avg_1m": 0.7587890625,
+  "ram_total_mib": 15690,
+  "ram_available_mib": 11063,
+  "process_rss_mib": 18.9,
+  "disk_free_gib": null,
+  "gpu": {
+   "available": true,
+   "reason": null,
+   "devices": [
+    {
+     "index": 0,
+     "name": "NVIDIA GeForce RTX 3050 6GB Laptop GPU",
+     "total_mib": 6144,
+     "used_mib": 37,
+     "free_mib": 5789,
+     "driver": "620.85.02"
+    }
+   ]
+  },
+  "torch_cuda": {
+   "available": false,
+   "reason": "torch 2.16.0+cpu has no usable CUDA device",
+   "torch": "2.16.0+cpu"
+  }
+ },
+ "workloads": {
+  "sensors_180s": {
+   "state": "partial",
+   "wall_s": 2.7,
+   "task_time_s": 2.6,
+   "orchestration_overhead_s": 0.1,
+   "km": 1.333,
+   "s_per_km": 2.0,
+   "process_peak_rss_mib": 230.5,
+   "tasks": {
+    "ingest": {
+     "state": "COMPLETED",
+     "duration_s": 0.821,
+     "cpu_s": 3.366,
+     "rss_peak_mib": 136.1,
+     "gpu_process_peak_mib": 0,
+     "device": "none"
+    },
+    "align": {
+     "state": "COMPLETED",
+     "duration_s": 0.371,
+     "cpu_s": 0.394,
+     "rss_peak_mib": 183.6,
+     "gpu_process_peak_mib": 0,
+     "device": "none"
+    },
+    "motion": {
+     "state": "COMPLETED",
+     "duration_s": 1.104,
+     "cpu_s": 2.262,
+     "rss_peak_mib": 198.5,
+     "gpu_process_peak_mib": 0,
+     "device": "none"
+    },
+    "hazards": {
+     "state": "COMPLETED",
+     "duration_s": 0.053,
+     "cpu_s": 0.076,
+     "rss_peak_mib": 192.5,
+     "gpu_process_peak_mib": 0,
+     "device": "none"
+    },
+    "assessment": {
+     "state": "COMPLETED",
+     "duration_s": 0.054,
+     "cpu_s": 0.072,
+     "rss_peak_mib": 192.5,
+     "gpu_process_peak_mib": 0,
+     "device": "none"
+    },
+    "hazard_verification": {
+     "state": "COMPLETED",
+     "duration_s": 0.05,
+     "cpu_s": 0.073,
+     "rss_peak_mib": 192.5,
+     "gpu_process_peak_mib": 0,
+     "device": "none"
+    },
+    "evidence_verification": {
+     "state": "COMPLETED",
+     "duration_s": 0.114,
+     "cpu_s": 0.122,
+     "rss_peak_mib": 194.8,
+     "gpu_process_peak_mib": 0,
+     "device": "none"
+    },
+    "uncertainty_assessment": {
+     "state": "COMPLETED",
+     "duration_s": 0.029,
+     "cpu_s": 0.02,
+     "rss_peak_mib": 194.8,
+     "gpu_process_peak_mib": 0,
+     "device": "none"
+    }
+   },
+   "states": {
+    "ingest": "COMPLETED",
+    "align": "COMPLETED",
+    "orient": "BLOCKED",
+    "motion": "COMPLETED",
+    "width": "SKIPPED",
+    "damage_detection": "SKIPPED",
+    "asset_detection": "SKIPPED",
+    "tracking": "SKIPPED",
+    "geolocation": "SKIPPED",
+    "hazards": "COMPLETED",
+    "assessment": "COMPLETED",
+    "hazard_verification": "COMPLETED",
+    "evidence_verification": "COMPLETED",
+    "uncertainty_assessment": "COMPLETED"
+   }
+  },
+  "video_width_60s": {
+   "state": "partial",
+   "wall_s": 14.34,
+   "task_time_s": 14.29,
+   "orchestration_overhead_s": 0.04,
+   "km": 0.374,
+   "s_per_km": 38.4,
+   "process_peak_rss_mib": 312.5,
+   "tasks": {
+    "ingest": {
+     "state": "COMPLETED",
+     "duration_s": 1.206,
+     "cpu_s": 3.827,
+     "rss_peak_mib": 176.3,
+     "gpu_process_peak_mib": 0,
+     "device": "none"
+    },
+    "align": {
+     "state": "COMPLETED",
+     "duration_s": 0.227,
+     "cpu_s": 0.244,
+     "rss_peak_mib": 214.3,
+     "gpu_process_peak_mib": 0,
+     "device": "none"
+    },
+    "orient": {
+     "state": "COMPLETED",
+     "duration_s": 0.437,
+     "cpu_s": 0.46,
+     "rss_peak_mib": 217.8,
+     "gpu_process_peak_mib": 0,
+     "device": "none"
+    },
+    "motion": {
+     "state": "COMPLETED",
+     "duration_s": 0.408,
+     "cpu_s": 0.445,
+     "rss_peak_mib": 223.0,
+     "gpu_process_peak_mib": 0,
+     "device": "none"
+    },
+    "width": {
+     "state": "COMPLETED",
+     "duration_s": 11.642,
+     "cpu_s": 39.047,
+     "rss_peak_mib": 313.1,
+     "gpu_process_peak_mib": 0,
+     "device": "none"
+    },
+    "hazards": {
+     "state": "COMPLETED",
+     "duration_s": 0.051,
+     "cpu_s": 0.071,
+     "rss_peak_mib": 277.2,
+     "gpu_process_peak_mib": 0,
+     "device": "none"
+    },
+    "assessment": {
+     "state": "REVIEW_REQUIRED",
+     "duration_s": 0.056,
+     "cpu_s": 0.078,
+     "rss_peak_mib": 277.2,
+     "gpu_process_peak_mib": 0,
+     "device": "none"
+    },
+    "hazard_verification": {
+     "state": "COMPLETED",
+     "duration_s": 0.049,
+     "cpu_s": 0.071,
+     "rss_peak_mib": 277.2,
+     "gpu_process_peak_mib": 0,
+     "device": "none"
+    },
+    "evidence_verification": {
+     "state": "COMPLETED",
+     "duration_s": 0.17,
+     "cpu_s": 0.191,
+     "rss_peak_mib": 277.2,
+     "gpu_process_peak_mib": 0,
+     "device": "none"
+    },
+    "uncertainty_assessment": {
+     "state": "REVIEW_REQUIRED",
+     "duration_s": 0.048,
+     "cpu_s": 0.057,
+     "rss_peak_mib": 277.2,
+     "gpu_process_peak_mib": 0,
+     "device": "none"
+    }
+   },
+   "states": {
+    "ingest": "COMPLETED",
+    "align": "COMPLETED",
+    "orient": "COMPLETED",
+    "motion": "COMPLETED",
+    "width": "COMPLETED",
+    "damage_detection": "BLOCKED",
+    "asset_detection": "BLOCKED",
+    "tracking": "BLOCKED",
+    "geolocation": "BLOCKED",
+    "hazards": "COMPLETED",
+    "assessment": "REVIEW_REQUIRED",
+    "hazard_verification": "COMPLETED",
+    "evidence_verification": "COMPLETED",
+    "uncertainty_assessment": "REVIEW_REQUIRED"
+   }
+  },
+  "video_real_damage_model_40s": {
+   "state": "partial",
+   "wall_s": 187.8,
+   "task_time_s": 185.93,
+   "orchestration_overhead_s": 1.87,
+   "km": 0.215,
+   "s_per_km": 875.0,
+   "process_peak_rss_mib": 1295.6,
+   "tasks": {
+    "ingest": {
+     "state": "COMPLETED",
+     "duration_s": 1.041,
+     "cpu_s": 3.353,
+     "rss_peak_mib": 360.4,
+     "gpu_process_peak_mib": 0,
+     "device": "none"
+    },
+    "align": {
+     "state": "COMPLETED",
+     "duration_s": 0.208,
+     "cpu_s": 0.227,
+     "rss_peak_mib": 399.0,
+     "gpu_process_peak_mib": 0,
+     "device": "none"
+    },
+    "orient": {
+     "state": "COMPLETED",
+     "duration_s": 0.313,
+     "cpu_s": 0.343,
+     "rss_peak_mib": 401.7,
+     "gpu_process_peak_mib": 0,
+     "device": "none"
+    },
+    "motion": {
+     "state": "COMPLETED",
+     "duration_s": 0.304,
+     "cpu_s": 0.324,
+     "rss_peak_mib": 406.3,
+     "gpu_process_peak_mib": 0,
+     "device": "none"
+    },
+    "width": {
+     "state": "COMPLETED",
+     "duration_s": 7.681,
+     "cpu_s": 25.587,
+     "rss_peak_mib": 500.2,
+     "gpu_process_peak_mib": 0,
+     "device": "none"
+    },
+    "damage_detection": {
+     "state": "COMPLETED",
+     "duration_s": 176.048,
+     "cpu_s": 1214.329,
+     "rss_peak_mib": 1296.2,
+     "gpu_process_peak_mib": 0,
+     "device": "cpu"
+    },
+    "tracking": {
+     "state": "SKIPPED",
+     "duration_s": 0.034,
+     "cpu_s": 0.024,
+     "rss_peak_mib": 893.6,
+     "gpu_process_peak_mib": 0,
+     "device": "none"
+    },
+    "hazards": {
+     "state": "COMPLETED",
+     "duration_s": 0.047,
+     "cpu_s": 0.067,
+     "rss_peak_mib": 894.2,
+     "gpu_process_peak_mib": 0,
+     "device": "none"
+    },
+    "assessment": {
+     "state": "REVIEW_REQUIRED",
+     "duration_s": 0.051,
+     "cpu_s": 0.072,
+     "rss_peak_mib": 895.1,
+     "gpu_process_peak_mib": 0,
+     "device": "none"
+    },
+    "hazard_verification": {
+     "state": "COMPLETED",
+     "duration_s": 0.049,
+     "cpu_s": 0.073,
+     "rss_peak_mib": 895.2,
+     "gpu_process_peak_mib": 0,
+     "device": "none"
+    },
+    "evidence_verification": {
+     "state": "COMPLETED",
+     "duration_s": 0.125,
+     "cpu_s": 0.15,
+     "rss_peak_mib": 895.2,
+     "gpu_process_peak_mib": 0,
+     "device": "none"
+    },
+    "uncertainty_assessment": {
+     "state": "REVIEW_REQUIRED",
+     "duration_s": 0.032,
+     "cpu_s": 0.042,
+     "rss_peak_mib": 895.2,
+     "gpu_process_peak_mib": 0,
+     "device": "none"
+    }
+   },
+   "states": {
+    "ingest": "COMPLETED",
+    "align": "COMPLETED",
+    "orient": "COMPLETED",
+    "motion": "COMPLETED",
+    "width": "COMPLETED",
+    "damage_detection": "COMPLETED",
+    "asset_detection": "BLOCKED",
+    "tracking": "SKIPPED",
+    "geolocation": "BLOCKED",
+    "hazards": "COMPLETED",
+    "assessment": "REVIEW_REQUIRED",
+    "hazard_verification": "COMPLETED",
+    "evidence_verification": "COMPLETED",
+    "uncertainty_assessment": "REVIEW_REQUIRED"
+   },
+   "model_cache": {
+    "second_request_s": 0.0,
+    "hits": 1,
+    "loads": 1,
+    "evictions": 0
+   },
+   "detector_config": {
+    "device": "cpu",
+    "batch_size": 1,
+    "reason": "torch 2.16.0+cpu has no usable CUDA device"
+   }
+  },
+  "reliability": {
+   "runs": 20,
+   "p_fail_per_call": 0.3,
+   "max_attempts": 3,
+   "injected": 46,
+   "runs_completed": 16,
+   "runs_failed_safely": 4,
+   "runs_crashed": 0,
+   "tasks_recovered_by_retry": 24,
+   "tasks_failed": 5
+  },
+  "interrupted": {
+   "first_state": "cancelled",
+   "resumed_state": "partial",
+   "restored": [
+    "align",
+    "ingest"
+   ],
+   "resume_s": 0.67,
+   "artefacts_identical_to_uninterrupted": true
+  },
+  "interrupted_before_fix": {
+   "first_state": "cancelled",
+   "resumed_state": "partial",
+   "restored": [
+    "align",
+    "ingest"
+   ],
+   "resume_s": 0.66,
+   "artefacts_identical_to_uninterrupted": false,
+   "note": "first benchmark run; exposed the non-deterministic M24 verification run id (fixed)"
+  }
+ }
+}

@@ -221,7 +221,10 @@ class RoadDamageAgent(VisualAgent):
 
     def run(self, ctx, tools, out):
         model = Path(ctx.damage_model_dir)
-        d = tools.call("detect_damage", Path(ctx.package), ctx.artefacts["ingest_run"], model, Path(ctx.runs_dir))
+        d = tools.call("detect_damage", Path(ctx.package), ctx.artefacts["ingest_run"], model, Path(ctx.runs_dir),
+                       ctx.params.get("device:damage_detection", "cpu"))  # fmt: skip
+        rj = json.loads((d / "run.json").read_text()) if (d / "run.json").is_file() else {}
+        out.details["device"] = (rj.get("parameters") or {}).get("device", "cpu")
         out.outputs["damage_detection_run"] = d
         n = len(_lines(d / "detections.jsonl"))
         card = json.loads((model / "model_card.json").read_text())

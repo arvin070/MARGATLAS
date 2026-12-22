@@ -101,6 +101,31 @@ class ExecutionPlan(Contract):
     created_utc: UtcDatetime
 
 
+class TaskTelemetry(Contract):
+    """Measured execution data of one task attempt sequence (M26). Process-level resources: attributable to the task
+    when ``concurrent_tasks`` is 1."""
+
+    agent_id: str
+    agent_version: str
+    margatlas_version: str
+    state: str
+    attempts: int = Field(ge=0)
+    depends_on: list[str] = Field(default_factory=list)
+    uses_if_available: list[str] = Field(default_factory=list)
+    inputs: dict[str, str | None] = Field(default_factory=dict)
+    outputs: dict[str, str] = Field(default_factory=dict)
+    evidence: list[str] = Field(default_factory=list, description="evidence refs (run ids / files) the task generated")
+    tool_calls: list[dict] = Field(default_factory=list, description="tool, engine module, status, duration")
+    model_versions: dict[str, str] = Field(default_factory=dict)
+    device: str = "none"
+    queue_wait_s: float | None = Field(default=None, ge=0, description="ready -> dispatched")
+    duration_s: float | None = Field(default=None, ge=0)
+    resources: dict = Field(default_factory=dict, description="ResourceMonitor result: CPU, RSS, GPU memory")
+    concurrent_tasks: int = Field(ge=1, default=1)
+    failure_reason: str | None = None
+    failure_code: str | None = None
+
+
 class TaskRecord(Contract):
     task_id: str = Field(pattern=TASK_ID_PATTERN)
     task: str
@@ -115,6 +140,7 @@ class TaskRecord(Contract):
     reason: str | None = Field(default=None, description="why it did not complete (skip, block, failure)")
     errors: list[AgentError] = Field(default_factory=list)
     result: AgentResult | None = None
+    telemetry: TaskTelemetry | None = None
 
 
 class SurveyResult(Contract):

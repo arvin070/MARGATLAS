@@ -402,7 +402,7 @@ def _synthetic_detections(pkg: Path, tmp: Path, out: dict | None = None) -> str:
 def _fake_detect(rows: str):
     from margatlas.package.validate import sha256_file
 
-    def detect(pkg, ingest_run, model_dir, runs_dir):  # same signature as damage.registry.detect_survey
+    def detect(pkg, ingest_run, model_dir, runs_dir, device="cpu"):  # the detect_damage adapter signature
         sid = json.loads((pkg / "manifest.json").read_text())["survey_id"]
         d = runs_dir / sid / ("run_" + "D" * 26)
         if d.exists():

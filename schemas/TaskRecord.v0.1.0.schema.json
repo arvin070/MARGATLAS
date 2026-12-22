@@ -198,6 +198,21 @@
           "title": "Finished Utc",
           "type": "string"
         },
+        "inputs": {
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "description": "resolved inputs of the task (M26)",
+          "title": "Inputs",
+          "type": "object"
+        },
         "margatlas_version": {
           "title": "Margatlas Version",
           "type": "string"
@@ -485,6 +500,169 @@
       "title": "ReadinessReport",
       "type": "object"
     },
+    "TaskTelemetry": {
+      "additionalProperties": false,
+      "description": "Measured execution data of one task attempt sequence (M26). Process-level resources: attributable to the task\nwhen ``concurrent_tasks`` is 1.",
+      "properties": {
+        "agent_id": {
+          "title": "Agent Id",
+          "type": "string"
+        },
+        "agent_version": {
+          "title": "Agent Version",
+          "type": "string"
+        },
+        "attempts": {
+          "minimum": 0,
+          "title": "Attempts",
+          "type": "integer"
+        },
+        "concurrent_tasks": {
+          "default": 1,
+          "minimum": 1,
+          "title": "Concurrent Tasks",
+          "type": "integer"
+        },
+        "depends_on": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Depends On",
+          "type": "array"
+        },
+        "device": {
+          "default": "none",
+          "title": "Device",
+          "type": "string"
+        },
+        "duration_s": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Duration S"
+        },
+        "evidence": {
+          "description": "evidence refs (run ids / files) the task generated",
+          "items": {
+            "type": "string"
+          },
+          "title": "Evidence",
+          "type": "array"
+        },
+        "failure_code": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Failure Code"
+        },
+        "failure_reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Failure Reason"
+        },
+        "inputs": {
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "title": "Inputs",
+          "type": "object"
+        },
+        "margatlas_version": {
+          "title": "Margatlas Version",
+          "type": "string"
+        },
+        "model_versions": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "title": "Model Versions",
+          "type": "object"
+        },
+        "outputs": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "title": "Outputs",
+          "type": "object"
+        },
+        "queue_wait_s": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "ready -> dispatched",
+          "title": "Queue Wait S"
+        },
+        "resources": {
+          "additionalProperties": true,
+          "description": "ResourceMonitor result: CPU, RSS, GPU memory",
+          "title": "Resources",
+          "type": "object"
+        },
+        "state": {
+          "title": "State",
+          "type": "string"
+        },
+        "tool_calls": {
+          "description": "tool, engine module, status, duration",
+          "items": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "title": "Tool Calls",
+          "type": "array"
+        },
+        "uses_if_available": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Uses If Available",
+          "type": "array"
+        }
+      },
+      "required": [
+        "agent_id",
+        "agent_version",
+        "margatlas_version",
+        "state",
+        "attempts"
+      ],
+      "title": "TaskTelemetry",
+      "type": "object"
+    },
     "ToolCall": {
       "additionalProperties": false,
       "properties": {
@@ -722,6 +900,17 @@
       "pattern": "^atk_[0-9A-HJKMNP-TV-Z]{26}$",
       "title": "Task Id",
       "type": "string"
+    },
+    "telemetry": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/TaskTelemetry"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
     }
   },
   "required": [

@@ -82,11 +82,13 @@ def verify_survey(
     used = {"hazards": hazards_run, "tracking": tracking_run, "positioning": positioning_run, "motion": motion_run,
             "width": width_run, "assessment": assessment_run}  # fmt: skip
     inputs = {"manifest.json": msha}
+    # input runs by their deterministic run ids (their run.json files carry timestamps; hashing them would give a
+    # different verification run id on every reprocessing - found by the M26 interrupted-job benchmark)
     for k, d in used.items():
-        if d is not None and (Path(d) / "run.json").is_file():
-            inputs[f"{k}_run/{Path(d).name}/run.json"] = sha256_file(Path(d) / "run.json")
-    for d in detection_runs:
-        inputs[f"detection_run/{Path(d).name}/run.json"] = sha256_file(Path(d) / "run.json")
+        if d is not None:
+            inputs[f"{k}_run"] = Path(d).name
+    for i, d in enumerate(sorted(detection_runs, key=lambda p: Path(p).name)):
+        inputs[f"detection_run_{i}"] = Path(d).name
     for k, f in (("device_cal", device_cal), ("mount_cal", mount_cal), ("review_events", review_events)):
         if f is not None and Path(f).is_file():
             inputs[k] = sha256_file(Path(f))

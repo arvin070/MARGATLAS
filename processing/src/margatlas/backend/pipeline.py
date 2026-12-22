@@ -50,6 +50,7 @@ class PipelineConfig:
     cancel: object = None  # callable -> bool
     progress: object = None  # callable(list[TaskRecord])
     on_plan: object = None  # callable(ExecutionPlan)
+    on_start: object = None  # callable(task name): a task was dispatched
 
 
 def _existing(e: FileExistsError) -> Path:
@@ -107,7 +108,7 @@ def run_orchestrated(pkg: Path, runs_dir: Path, cfg: PipelineConfig, *, session=
     if cfg.on_plan:
         cfg.on_plan(plan)
     opts = ExecutionOptions(cancel=cfg.cancel, progress=cfg.progress, checkpoint_dir=cfg.checkpoint_dir,
-                            inject_failure=cfg.fail_at_stage)  # fmt: skip
+                            inject_failure=cfg.fail_at_stage, on_start=cfg.on_start)  # fmt: skip
     result = execute_plan(plan, ctx, reg, opts)
     return _legacy_stages(plan, result, runs_dir), plan, result
 

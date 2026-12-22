@@ -531,6 +531,21 @@
       "title": "Finished Utc",
       "type": "string"
     },
+    "inputs": {
+      "additionalProperties": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "description": "resolved inputs of the task (M26)",
+      "title": "Inputs",
+      "type": "object"
+    },
     "margatlas_version": {
       "title": "Margatlas Version",
       "type": "string"

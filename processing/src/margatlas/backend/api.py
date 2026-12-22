@@ -571,6 +571,107 @@ def create_app(settings: Settings) -> FastAPI:
             })  # fmt: skip
         return {"survey_id": survey_id, "records": out}
 
+    # ---------------------------------------------------------------- M26 Agent Control Centre
+    @app.get("/agents/health")
+    def agents_health(u: User = Depends(need("agent_health")), s=Depends(db)):
+        """Health checks with measured values (database, disk, memory, GPU, programs, detector runtime, local LLM,
+        worker leases, agent tools)."""
+        from ..obs.health import health
+
+        return health(s, settings.data_dir)
+
+    def _task_records(s, u: User, survey_id: str | None = None) -> list[tuple[ProcessingJob, dict]]:
+        q = select(ProcessingJob).order_by(ProcessingJob.created_at)
+        if survey_id:
+            q = q.where(ProcessingJob.survey_id == survey_id)
+        vis = set(queries.visible_ids(s, u))
+        return [(j, t) for j in s.scalars(q) if j.survey_id in vis for t in (j.execution or {}).get("tasks", [])]
+
+    @app.get("/agents")
+    def agents(u: User = Depends(need("read")), s=Depends(db)):
+        """Every registered agent with three separate tiers: registered (the class exists), operational (its tools
+        are installed here AND it has completed a task in a stored job the caller may see) and field validated
+        (validation evidence from field data; none so far)."""
+        from ..agents import default_registry
+
+        reg = default_registry()
+        stats: dict[str, dict] = {}
+        for _j, t in _task_records(s, u):
+            st = stats.setdefault(t["agent_id"], {"completed": 0, "review_required": 0, "failed": 0, "blocked": 0,
+                                                  "skipped": 0, "cancelled": 0, "last_success_utc": None})  # fmt: skip
+            k = t["state"].lower()
+            st[k] = st.get(k, 0) + 1
+            if t["state"] in ("COMPLETED", "REVIEW_REQUIRED"):
+                st["last_success_utc"] = t.get("finished_utc")
+        out = []
+        for a in reg.availability():
+            st = stats.get(a.agent_id, {})
+            ok_runs = st.get("completed", 0) + st.get("review_required", 0)
+            out.append(a.model_dump(mode="json") | {
+                "registered": True,
+                "operational": a.environment != "tools_unavailable" and ok_runs > 0,
+                "operational_basis": f"{ok_runs} successful task(s) in stored jobs" if ok_runs
+                else "no successful task in any stored job (registered only)",
+                "field_validated": a.validation_evidence == "field",
+                "task_counts": st,
+                "spec": reg.get(a.agent_id).spec.model_dump(mode="json", include={"role", "requires", "after",
+                                                                                   "allowed_tools", "resources", "never"}),
+            })  # fmt: skip
+        return {"agents": out, "counts": {"registered": len(out), "operational": sum(o["operational"] for o in out),
+                                          "field_validated": sum(o["field_validated"] for o in out)}}  # fmt: skip
+
+    @app.get("/surveys/{survey_id}/agents")
+    def survey_agents(survey_id: str, u: User = Depends(need("read")), s=Depends(db)):
+        """The latest processing job of a survey as the Control Centre shows it: dependency graph, active /
+        completed / blocked / skipped tasks with reasons, timeline, measured resources, results and review requests."""
+        from sqlalchemy import select as sel
+
+        from ..agents.shared import MESSAGES
+
+        survey_visible(s, u, survey_id)
+        j = s.scalars(select(ProcessingJob).where(ProcessingJob.survey_id == survey_id)
+                      .order_by(ProcessingJob.created_at.desc()).limit(1)).first()  # fmt: skip
+        if j is None:
+            return {"survey_id": survey_id, "job": None}
+        ex = j.execution or {}
+        tasks = ex.get("tasks", [])
+        plan = ex.get("plan") or {}
+        with s.get_bind().connect() as c:
+            msgs = c.execute(sel(MESSAGES.c.envelope).where(MESSAGES.c.survey_id == survey_id,
+                                                            MESSAGES.c.kind == "review_request")).scalars().all()  # fmt: skip
+        reviews = [{"task": t["task"], "reason": r} for t in tasks for r in (t.get("review_reasons") or [])]
+        reviews += [{"task": "collaboration", "record_key": m["payload"]["record_key"], "reason": "; ".join(m["payload"]["reasons"]),
+                     "source": m["source"]} for m in msgs]  # fmt: skip
+        return {
+            "survey_id": survey_id,
+            "job": {
+                "job_id": j.id,
+                "status": j.status,
+                "attempts": j.attempts,
+                "max_attempts": j.max_attempts,
+                "error": j.error,
+                "created_at": j.created_at.isoformat(),
+                "cancel_requested": j.cancel_requested,
+            },
+            "graph": [
+                {
+                    "task": t["task"],
+                    "agent_id": t["agent_id"],
+                    "depends_on": t["depends_on"],
+                    "uses_if_available": t["uses_if_available"],
+                    "predicted_state": t["predicted_state"],
+                    "device": t["device"],
+                    "resources": t["resources"],
+                }
+                for t in plan.get("tasks", [])
+            ],
+            "running": ex.get("running", []),
+            "tasks": tasks,
+            "result": ex.get("result"),
+            "review_requests": reviews,
+            "collaboration": {k: v for k, v in (ex.get("collaboration") or {}).items() if k != "missing_information"},
+        }
+
     @app.get("/surveys/{survey_id}/safety")
     def survey_safety(survey_id: str, u: User = Depends(need("read")), s=Depends(db)):
         """M25 infrastructure hazard indicators for two-wheeler riders and pedestrians: explainable screening priorities

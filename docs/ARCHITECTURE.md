@@ -247,6 +247,14 @@ loader); API `GET /surveys/{id}/safety`; CoWorker tools `two_wheeler_hazards`, `
 `explain_priority`, `changes_since_previous`, `maintenance_inspection_report` (English and Tamil); dashboard *Road
 safety*. Details: [SAFETY.md](SAFETY.md).
 
+## Implemented (M26) — `processing/src/margatlas/obs/`
+
+`resources` (system snapshot, nvidia-smi / torch GPU state, per-task ResourceMonitor), `logs` (JSON lines with
+redaction), `health`, `gpu` (VRAM-aware detector device / batch, CPU fallback); per-task `TaskTelemetry` in the
+executor; detector model cache (one large model per process); memory-bounded concurrency; API `/agents`,
+`/agents/health`, `/surveys/{id}/agents`; dashboard *Agents* (Agent Control Centre). Details:
+[OBSERVABILITY.md](OBSERVABILITY.md).
+
 ## Design decisions
 
 * One package directory per survey, CSV for high-rate streams (append-friendly on the phone, streamable

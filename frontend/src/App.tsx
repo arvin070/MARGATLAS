@@ -3,6 +3,7 @@ import { Api } from "./api";
 import { Admin } from "./components/Admin";
 import { CoWorker } from "./components/CoWorker";
 import { Safety } from "./components/Safety";
+import { AgentControl } from "./components/AgentControl";
 import { Downloads } from "./components/Downloads";
 import { History } from "./components/History";
 import { Login } from "./components/Login";
@@ -26,6 +27,7 @@ const ROUTES = [
   { id: "safety", label: "Road safety" },
   { id: "history", label: "Survey history" },
   { id: "coworker", label: "CoWorker" },
+  { id: "agents", label: "Agents" },
   { id: "processing", label: "Processing" },
   { id: "downloads", label: "Downloads" },
   { id: "admin", label: "Users and audit" },
@@ -168,6 +170,7 @@ function Shell({ api, session, signOut }: { api: Api; session: Session; signOut:
               {route === "safety" && <Safety key={surveyId ?? "none"} />}
               {route === "history" && <History key={surveyId ?? "none"} />}
               {route === "coworker" && <CoWorker />}
+              {route === "agents" && <AgentControl key={surveyId ?? "none"} />}
               {route === "processing" && <Processing key={surveyId ?? "none"} />}
               {route === "downloads" && <Downloads key={surveyId ?? "none"} />}
               {route === "admin" && <Admin />}

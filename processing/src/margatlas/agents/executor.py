@@ -27,7 +27,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from ..contracts.agents import SUCCESS_STATES, AgentError, AgentResult, AgentState
-from ..contracts.orchestration import ExecutionPlan, PlannedTask, SurveyResult, TaskRecord
+from ..contracts.orchestration import ExecutionPlan, PlannedTask, SurveyResult, TaskRecord, TaskTelemetry
+from ..obs.logs import event
 from .base import AgentContext, now
 from .graph import BY_NAME
 
@@ -49,6 +50,8 @@ class ExecutionOptions:
     inject_failure: str | None = None  # testing hook (the backend's fail_at_stage)
     retry_backoff_s: float = 0.0
     poll_s: float = 0.05
+    on_start: Callable[[str], None] | None = None  # task name, when dispatched (live "active tasks")
+    measure_gpu: bool | None = None  # None: when nvidia-smi exists
 
 
 @dataclass
@@ -60,6 +63,61 @@ class _Run:
     deadline: float | None = None
     record: TaskRecord | None = None
     held: list[str] = field(default_factory=list)
+    ready_at: float | None = None
+    dispatched_at: float | None = None
+    mon: list[dict] = field(default_factory=list)
+    concurrent: int = 1
+
+
+def _observed(fn, *args):
+    """Run one attempt inside a ResourceMonitor; never raises (the exception is returned)."""
+    from ..obs.resources import ResourceMonitor
+
+    with ResourceMonitor(gpu=_GPU[0]) as m:
+        try:
+            res, exc = fn(*args), None
+        except Exception as e:  # noqa: BLE001
+            res, exc = None, e
+    return res, m.result, exc
+
+
+_GPU: list[bool | None] = [None]
+
+
+def _telemetry(t: PlannedTask, r: TaskRecord, run: _Run | None, registry) -> TaskTelemetry:
+    from .. import __version__
+
+    agent = registry.get(t.agent_id)
+    res = r.result
+    calls = []
+    for c in res.tool_calls if res else []:
+        spec = agent.tools.get(c.tool).spec if c.tool in agent.tools else None
+        calls.append({"tool": c.tool, "module": spec.module if spec else None, "engine": spec.engine if spec else None,
+                      "status": c.status, "duration_s": round(c.duration_s, 3), "output": c.output})  # fmt: skip
+    models = {k: str(v) for k, v in ((res.details if res else {}) or {}).items()
+              if k in ("model_id", "model_status", "device") and v is not None}  # fmt: skip
+    mon = run.mon if run else []
+    agg: dict = {}
+    if mon:
+        agg = {"attempts": mon, "wall_s": round(sum(m["wall_s"] for m in mon), 3),
+               "cpu_s": round(sum(m["cpu_s"] + m["cpu_children_s"] for m in mon), 3),
+               "rss_peak_mib": max(m["rss_peak_mib"] for m in mon),
+               "gpu_process_peak_mib": max((m["gpu_process_peak_mib"] or 0 for m in mon), default=None)
+               if any(m["gpu_process_peak_mib"] is not None for m in mon) else None,
+               "gpu_device_used_peak_mib": max((m["gpu_device_used_peak_mib"] or 0 for m in mon), default=None)
+               if any(m["gpu_device_used_peak_mib"] is not None for m in mon) else None}  # fmt: skip
+    err = r.errors[0] if r.errors else None
+    return TaskTelemetry(
+        agent_id=t.agent_id, agent_version=agent.spec.version, margatlas_version=__version__, state=r.state.value,
+        attempts=r.attempts, depends_on=list(t.depends_on), uses_if_available=list(t.uses_if_available),
+        inputs=dict(res.inputs) if res else {}, outputs=dict(r.outputs),
+        evidence=[e.ref for e in res.evidence] if res else [], tool_calls=calls, model_versions=models,
+        device=t.device,
+        queue_wait_s=round(run.dispatched_at - run.ready_at, 3) if run and run.ready_at and run.dispatched_at else None,
+        duration_s=agg.get("wall_s"), resources=agg, concurrent_tasks=run.concurrent if run else 1,
+        failure_reason=r.reason if r.state.value in ("FAILED", "BLOCKED", "CANCELLED", "SKIPPED") else None,
+        failure_code=err.code if err else None,
+    )  # fmt: skip
 
 
 def _rec(t: PlannedTask, state: AgentState, attempts: int, *, reason=None, errors=(), result: AgentResult | None = None,
@@ -126,7 +184,15 @@ def execute_plan(
     unblock = {t.task: (t.reasons[0].unblock if t.reasons else "none: not applicable to this survey")
                for t in plan.tasks}  # fmt: skip
 
-    def finish(r: TaskRecord) -> None:
+    by_task = {t.task: t for t in plan.tasks}
+
+    def finish(r: TaskRecord, run: _Run | None = None) -> None:
+        if r.telemetry is None and not r.restored_from_checkpoint:
+            r = r.model_copy(update={"telemetry": _telemetry(by_task[r.task], r, run, registry)})
+        tel = r.telemetry
+        event("task_finished", task=r.task, task_id=r.task_id, agent=r.agent_id, state=r.state.value,
+              attempts=r.attempts, duration_s=tel.duration_s if tel else None,
+              failure_code=tel.failure_code if tel else None, plan_id=plan.plan_id, survey_id=plan.survey_id)  # fmt: skip
         done[r.task] = r
         if r.state not in SUCCESS_STATES and r.result is None:
             for name in BY_NAME[r.task].outputs:
@@ -152,6 +218,13 @@ def execute_plan(
         opts.progress([done[t.task] for t in plan.tasks if t.task in done])
 
     workers = max(1, opts.max_workers or plan.max_workers)
+    if workers > 1:
+        from ..obs.resources import bounded_workers
+
+        workers, why = bounded_workers(workers)
+        event("concurrency_bounded", workers=workers, reason=why, plan_id=plan.plan_id)
+    _GPU[0] = opts.measure_gpu
+    event("plan_started", plan_id=plan.plan_id, survey_id=plan.survey_id, tasks=len(plan.tasks), workers=workers)
     free = dict(SLOTS)
     busy_agents: set[str] = set()
     pending = [_Run(t) for t in plan.tasks if t.task not in done]
@@ -175,16 +248,23 @@ def execute_plan(
             free[s] -= 1
         busy_agents.add(t.agent_id)
         run.deadline = time.monotonic() + t.timeout_s if t.timeout_s else None
+        run.dispatched_at = time.monotonic()
+        run.concurrent = len(running) + 1
+        ctx.params[f"device:{t.task}"] = t.device
         if opts.inject_failure == t.task:
 
             def boom():  # noqa: E306
                 raise RuntimeError("injected failure (test)")
 
-            run.future = pool.submit(boom)
+            run.future = pool.submit(_observed, boom)
         else:
             agent = registry.get(t.agent_id)
-            run.future = pool.submit(agent.execute, ctx, ctx.params, t.capability, t.task_id)
+            run.future = pool.submit(_observed, agent.execute, ctx, ctx.params, t.capability, t.task_id)
         running.append(run)
+        event("task_dispatched", task=t.task, task_id=t.task_id, agent=t.agent_id, attempt=run.attempts,
+              device=t.device, concurrent=run.concurrent, plan_id=plan.plan_id)  # fmt: skip
+        if opts.on_start:
+            opts.on_start(t.task)
 
     try:
         while pending or running:
@@ -201,6 +281,8 @@ def execute_plan(
                 prereq = (*g.depends_on, *g.uses_if_available, *g.any_of)
                 if any(d not in done for d in prereq if d in {x.task for x in plan.tasks}):
                     continue  # wait for prerequisites to finish
+                if run.ready_at is None:
+                    run.ready_at = time.monotonic()
                 if t.predicted_state is AgentState.SKIPPED:
                     finish(_rec(t, AgentState.SKIPPED, 0, reason=t.skip_reason))
                 elif t.predicted_state is AgentState.BLOCKED:
@@ -234,23 +316,25 @@ def execute_plan(
                 if run.future in ready:
                     running.remove(run)
                     release(run)
-                    try:
-                        res: AgentResult | None = run.future.result()
-                        err = None
-                    except Exception as e:  # noqa: BLE001 - injected failure or an executor bug
-                        res, err = None, AgentError(code="INJECTED_FAILURE" if "injected" in str(e) else "AGENT_ERROR",
-                                                    message=f"{type(e).__name__}: {e}"[:4000])  # fmt: skip
+                    res, mon, exc = run.future.result()
+                    run.mon.append(mon)
+                    err = None
+                    if exc is not None:  # injected failure or an executor bug
+                        err = AgentError(code="INJECTED_FAILURE" if "injected" in str(exc) else "AGENT_ERROR",
+                                         message=f"{type(exc).__name__}: {exc}"[:4000])  # fmt: skip
                     failed = err is not None or res.state is AgentState.FAILED
                     if failed and run.attempts < t.max_attempts and not cancelled:
+                        event("task_retry", task=t.task, task_id=t.task_id, attempt=run.attempts,
+                              max_attempts=t.max_attempts, plan_id=plan.plan_id)  # fmt: skip
                         time.sleep(opts.retry_backoff_s)
                         pending.insert(0, run)
                         continue
                     if err is not None:
                         finish(_rec(t, AgentState.FAILED, run.attempts, reason=err.message, errors=[err],
-                                    started=run.started))  # fmt: skip
+                                    started=run.started), run)  # fmt: skip
                     else:
                         finish(_rec(t, res.state, run.attempts, reason=_reason(res), errors=res.errors, result=res,
-                                    started=run.started))  # fmt: skip
+                                    started=run.started), run)  # fmt: skip
                 elif run.deadline is not None and time.monotonic() > run.deadline:
                     running.remove(run)
                     abandoned.append(run)  # keeps its slots until the thread really ends
@@ -258,7 +342,7 @@ def execute_plan(
                     finish(_rec(t, AgentState.FAILED, run.attempts, reason=f"timed out after {t.timeout_s} s",
                                 errors=[AgentError(code="TIMEOUT", message=f"task exceeded {t.timeout_s} s; "
                                                    "the running thread cannot be killed and was abandoned")],
-                                started=run.started))  # fmt: skip
+                                started=run.started), run)  # fmt: skip
     finally:
         pool.shutdown(wait=not abandoned, cancel_futures=True)
     return _consolidate(plan, ctx, [done[t.task] for t in plan.tasks if t.task in done], started)

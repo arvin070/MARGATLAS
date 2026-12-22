@@ -463,3 +463,41 @@ class TorchvisionDetector:
                 ]
             )
         return res
+
+
+# ---------------------------------------------------------------- M26 model cache (one large model at a time)
+_CACHE: dict = {}
+CACHE_STATS = {"hits": 0, "loads": 0, "evictions": 0}
+
+
+def release_models() -> None:
+    """Drop cached detectors and return GPU memory to the driver."""
+    import gc
+
+    if _CACHE:
+        CACHE_STATS["evictions"] += len(_CACHE)
+    _CACHE.clear()
+    gc.collect()
+    try:
+        torch, _ = _torch()
+        if torch.cuda.is_available():
+            torch.cuda.empty_cache()
+    except Exception:  # noqa: BLE001 - torch absent: nothing to release
+        pass
+
+
+def cached_detector(weights: Path, min_size: int, max_size: int, *, classes, backbone, device: str = "cpu"):
+    """A worker processes survey after survey with the same model: keep ONE loaded detector (keyed by the weights
+    file, its size and mtime, the input sizes, classes, backbone and device); loading another one evicts it first, so
+    two large models are never resident together."""
+    st = Path(weights).stat()
+    key = (str(weights), st.st_size, st.st_mtime_ns, min_size, max_size, tuple(classes), backbone, device)
+    if key in _CACHE:
+        CACHE_STATS["hits"] += 1
+        return _CACHE[key]
+    release_models()
+    det = TorchvisionDetector(Path(weights), min_size, max_size, device=device, classes=tuple(classes),
+                              backbone=backbone)  # fmt: skip
+    CACHE_STATS["loads"] += 1
+    _CACHE[key] = det
+    return det

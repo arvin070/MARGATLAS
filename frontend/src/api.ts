@@ -24,6 +24,9 @@ import type {
   SegmentFeature,
   UserRow,
   SafetyReport,
+  AgentRow,
+  HealthReport,
+  SurveyAgents,
   VerificationRecordView,
 } from "./types";
 
@@ -195,6 +198,17 @@ export class Api {
   }
   addIntervention(body: Omit<Intervention, "id" | "recorded_by_name" | "reference_chainage_start_m" | "reference_chainage_end_m"> & { record_ids?: string[] }) {
     return this.post<{ id: string }>("/history/interventions", body);
+  }
+
+  // ---- M26 Agent Control Centre
+  agents() {
+    return this.json<{ agents: AgentRow[]; counts: { registered: number; operational: number; field_validated: number } }>("/agents");
+  }
+  agentsHealth() {
+    return this.json<HealthReport>("/agents/health");
+  }
+  surveyAgents(surveyId: string) {
+    return this.json<SurveyAgents>(`/surveys/${enc(surveyId)}/agents`);
   }
 
   // ---- M25 road-safety indicators (screening; recommendations pending engineer approval)

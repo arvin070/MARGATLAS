@@ -128,6 +128,16 @@ def _collaborate(sessions, pkg: Path, runs_dir: Path, plan, result, dev, mount) 
         return {"error": f"{type(e).__name__}: {e}"[:2000]}
 
 
+def _summary(details: dict, cap: int = 4000) -> dict:
+    """Agent result summary for the Control Centre: redacted (no questions, comments, secrets) and size-capped."""
+    from ..obs.logs import redact
+
+    d = redact(json.loads(json.dumps(details or {}, default=str)))
+    if len(json.dumps(d)) <= cap:
+        return d
+    return {k: (v if len(json.dumps(v)) <= 300 else "[truncated]") for k, v in d.items()}
+
+
 def job_config(p: dict, dev: Path | None, mount: Path | None) -> PipelineConfig:
     """Pipeline configuration from job parameters (shared by the worker and the plan endpoint)."""
     return PipelineConfig(
@@ -157,7 +167,7 @@ def run_job(sessions, job_id: str) -> str:
         p = j.params or {}
         cfg = job_config(p, dev, mount)
         survey_id = sv.survey_id
-    exec_state: dict = {"plan": None, "tasks": [], "result": None}
+    exec_state: dict = {"plan": None, "tasks": [], "running": [], "result": None}
 
     def save(**kw) -> None:  # live progress on the job row (own session: visible to the API while running)
         exec_state.update(kw)
@@ -170,9 +180,28 @@ def run_job(sessions, job_id: str) -> str:
         with sessions() as s2:
             return bool(s2.get(ProcessingJob, job_id).cancel_requested)
 
+    from ..obs.logs import configure, event
+
+    configure(st.data_dir / "logs" / "agents.jsonl")
+    event("job_started", job_id=job_id, survey_id=survey_id)
+    running: list[str] = []
+
+    def on_start(task: str) -> None:
+        running.append(task)
+        save(running=list(running))
+
+    def on_progress(recs) -> None:
+        for r in recs:
+            if r.task in running:
+                running.remove(r.task)
+        save(running=list(running), tasks=[{k: v for k, v in r.model_dump(mode="json").items() if k != "result"}
+                                           | {"review_reasons": r.result.review_reasons if r.result else [],
+                                              "summary": _summary(r.result.details if r.result else {})}
+                                           for r in recs])  # fmt: skip
+
+    cfg.on_start = on_start
     cfg.on_plan = lambda plan: save(plan=plan.model_dump(mode="json"))
-    cfg.progress = lambda recs: save(tasks=[
-        {k: v for k, v in r.model_dump(mode="json").items() if k != "result"} for r in recs])  # fmt: skip
+    cfg.progress = on_progress
     cfg.cancel = cancelled
     cfg.checkpoint_dir = st.data_dir / "orchestration" / survey_id
     try:
