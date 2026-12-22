@@ -230,6 +230,15 @@ arrives, replay after interruption), `agents.collab` (Road Damage → Geospatial
 Verification → Uncertainty → Maintenance Planning on real engine outputs); migration `0005_shared`; SQLite file in
 file mode. Details: [MESSAGING.md](MESSAGING.md).
 
+## Implemented (M24) — `processing/src/margatlas/verification/`
+
+`engine` (per-hazard classification of 10 evidence factors as supporting / conflicting / missing / insufficient /
+invalid; model verdict vs engineer status kept apart; detection confidence, location and measurement uncertainty and
+engineering severity kept apart; correlated repeats counted once; conservative duplicates keeping the larger
+uncertainty), `pipeline` (task `hazard_verification`), `evaluate` (camera-only / IMU-only / multimodal baselines
+against references); API `GET /surveys/{id}/verification`; dashboard *Evidence verification* panel. Details:
+[VERIFICATION.md](VERIFICATION.md).
+
 ## Design decisions
 
 * One package directory per survey, CSV for high-rate streams (append-friendly on the phone, streamable
@@ -280,3 +289,5 @@ See [CONTRACTS.md](CONTRACTS.md) and [DATA_EXCHANGE.md](DATA_EXCHANGE.md).
 * Agents (M21) never measure: measurements come only from the engines they wrap. An agent's state is set only by a
   readiness check or an execution, never by the existence of its class; missing inputs are named with how to unblock
   them; a failure blocks only the agents that need its output.
+* Verification never confirms: vibration alone is at most `vibration_only_unconfirmed`; a model verdict of
+  `accepted_as_candidate` only orders the review queue; only engineers' ReviewEvents set the engineer status.

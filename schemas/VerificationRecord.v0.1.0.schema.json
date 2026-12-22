@@ -1,0 +1,289 @@
+{
+  "$defs": {
+    "DataStatus": {
+      "enum": [
+        "recorded",
+        "inferred",
+        "synthetic",
+        "human_verified"
+      ],
+      "title": "DataStatus",
+      "type": "string"
+    },
+    "EvidenceAssessment": {
+      "additionalProperties": false,
+      "properties": {
+        "classification": {
+          "enum": [
+            "supporting",
+            "conflicting",
+            "missing",
+            "insufficient",
+            "invalid"
+          ],
+          "title": "Classification",
+          "type": "string"
+        },
+        "counts_as_independent": {
+          "description": "adds an independent observation (correlated evidence does not)",
+          "title": "Counts As Independent",
+          "type": "boolean"
+        },
+        "explanation": {
+          "minLength": 1,
+          "title": "Explanation",
+          "type": "string"
+        },
+        "factor": {
+          "enum": [
+            "detection_confidence",
+            "multi_frame_consistency",
+            "repeated_detections",
+            "location",
+            "calibration",
+            "motion_correspondence",
+            "road_geometry",
+            "history",
+            "human_review",
+            "evidence_integrity"
+          ],
+          "title": "Factor",
+          "type": "string"
+        },
+        "source_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Source Ids",
+          "type": "array"
+        },
+        "values": {
+          "additionalProperties": true,
+          "title": "Values",
+          "type": "object"
+        }
+      },
+      "required": [
+        "factor",
+        "classification",
+        "explanation",
+        "counts_as_independent"
+      ],
+      "title": "EvidenceAssessment",
+      "type": "object"
+    }
+  },
+  "$id": "https://margatlas.local/schemas/VerificationRecord.v0.1.0.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "contract": {
+      "const": "margatlas.VerificationRecord",
+      "default": "margatlas.VerificationRecord",
+      "title": "Contract",
+      "type": "string"
+    },
+    "contract_version": {
+      "const": "0.1.0",
+      "default": "0.1.0",
+      "title": "Contract Version",
+      "type": "string"
+    },
+    "created_utc": {
+      "format": "date-time",
+      "title": "Created Utc",
+      "type": "string"
+    },
+    "data_status": {
+      "$ref": "#/$defs/DataStatus"
+    },
+    "decision": {
+      "enum": [
+        "accepted_as_candidate",
+        "escalated_for_review",
+        "rejected_invalid_evidence"
+      ],
+      "title": "Decision",
+      "type": "string"
+    },
+    "detection_confidence": {
+      "additionalProperties": true,
+      "description": "model score summary and M12 fused belief; not an accuracy",
+      "title": "Detection Confidence",
+      "type": "object"
+    },
+    "duplicate_of": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "hazard id this record duplicates (merged)",
+      "title": "Duplicate Of"
+    },
+    "engineer_review_ids": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Engineer Review Ids",
+      "type": "array"
+    },
+    "engineer_status": {
+      "enum": [
+        "unreviewed",
+        "confirmed",
+        "rejected",
+        "corrected",
+        "needs_more_evidence"
+      ],
+      "title": "Engineer Status",
+      "type": "string"
+    },
+    "engineering_severity": {
+      "anyOf": [
+        {
+          "additionalProperties": true,
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "M13 rule-based screening, not verified",
+      "title": "Engineering Severity"
+    },
+    "evidence": {
+      "items": {
+        "$ref": "#/$defs/EvidenceAssessment"
+      },
+      "minItems": 1,
+      "title": "Evidence",
+      "type": "array"
+    },
+    "hazard_id": {
+      "pattern": "^hzd_[0-9A-HJKMNP-TV-Z]{26}$",
+      "title": "Hazard Id",
+      "type": "string"
+    },
+    "hazard_type": {
+      "title": "Hazard Type",
+      "type": "string"
+    },
+    "independent_observations": {
+      "additionalProperties": {
+        "type": "integer"
+      },
+      "description": "per modality, after removing correlated repeats",
+      "title": "Independent Observations",
+      "type": "object"
+    },
+    "location_unavailable_reason": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Location Unavailable Reason"
+    },
+    "location_uncertainty": {
+      "anyOf": [
+        {
+          "additionalProperties": true,
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Location Uncertainty"
+    },
+    "measurement_unavailable_reason": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Measurement Unavailable Reason"
+    },
+    "measurement_uncertainty": {
+      "anyOf": [
+        {
+          "additionalProperties": true,
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Measurement Uncertainty"
+    },
+    "possible_duplicates": {
+      "description": "near hazards not merged (ambiguous)",
+      "items": {
+        "type": "string"
+      },
+      "title": "Possible Duplicates",
+      "type": "array"
+    },
+    "prediction_status": {
+      "enum": [
+        "supported",
+        "conflicting",
+        "insufficient",
+        "invalid",
+        "vibration_only_unconfirmed"
+      ],
+      "title": "Prediction Status",
+      "type": "string"
+    },
+    "rationale": {
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1,
+      "title": "Rationale",
+      "type": "array"
+    },
+    "survey_id": {
+      "title": "Survey Id",
+      "type": "string"
+    },
+    "verification_id": {
+      "pattern": "^hvr_[0-9A-HJKMNP-TV-Z]{26}$",
+      "title": "Verification Id",
+      "type": "string"
+    }
+  },
+  "required": [
+    "verification_id",
+    "survey_id",
+    "hazard_id",
+    "hazard_type",
+    "evidence",
+    "prediction_status",
+    "decision",
+    "engineer_status",
+    "independent_observations",
+    "detection_confidence",
+    "rationale",
+    "data_status",
+    "created_utc"
+  ],
+  "title": "VerificationRecord",
+  "type": "object"
+}

@@ -82,6 +82,18 @@ rejected through the same endpoint (`target_layer = recommendations`): the decis
 `recommendations.approval_status` column (`approved_by_engineer`, `rejected_by_engineer`, `needs_more_evidence`) and
 in `review_decisions`; the stored pipeline record keeps `pending_engineer_review` (nothing is approved automatically).
 
+## Evidence verification (M24)
+
+The hazard record panel has an *Evidence verification* section (`src/components/Verification.tsx`). It shows:
+* the model-side verdict (`prediction_status` → `decision`) and its rationale;
+* the table of the evidence factors (supporting / conflicting / missing / insufficient / invalid, each with the
+  reason);
+* independent observations, and location and measurement uncertainty (or the reason they are unavailable);
+* the **engineer decision separately**, taken live from the review log.
+
+The engineer still decides through the existing review form below it. The panel says that a model verdict is never
+a confirmation. Data: `GET /surveys/{id}/verification?hazard_id=`.
+
 ## Backend changes made for M15
 
 * New endpoints: `GET /overview`, `GET /surveys/{id}/alignment`, `GET /surveys/{id}/jobs`,

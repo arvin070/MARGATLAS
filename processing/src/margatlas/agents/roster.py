@@ -577,10 +577,26 @@ class EvidenceVerificationAgent(BaseAgent):
             Capability(name="package_integrity", description="M01 validator", tools=["validate_package"]),
             Capability(name="record_contracts", description="contract validation of records", tools=["verify_records"]),
             Capability(name="evidence_references", description="evidence files resolve", tools=["verify_evidence"]),
-        ],
-        inputs=[PKG],
-        outputs=[OutputSpec(name="verification", kind="summary", description="integrity findings")],
-        allowed_tools=["validate_package", "verify_records", "verify_evidence"],
+            Capability(
+                name="hazard_verification",
+                description="M24 per-hazard evidence classification and verdict",
+                tools=["verify_hazards"],
+                optional=True,
+                inputs=["package", "hazards_run"],
+                outputs=["verification_run"],
+            ),
+        ],  # fmt: skip
+        inputs=[PKG, _in("hazards_run", InputKind.run, "M12 hazards run (hazard verification)", required=False)],
+        outputs=[
+            OutputSpec(name="verification", kind="summary", description="integrity findings"),
+            OutputSpec(
+                name="verification_run",
+                kind="run_directory",
+                contracts=["VerificationRecord"],
+                description="M24 verification records",
+            ),
+        ],  # fmt: skip
+        allowed_tools=["validate_package", "verify_records", "verify_evidence", "verify_hazards"],
         after=PRODUCERS,
         resources=ResourceRequirements(peak_ram_basis="not measured; streams files, hashes each evidence file once"),
         validation_evidence="synthetic_only",
@@ -590,6 +606,19 @@ class EvidenceVerificationAgent(BaseAgent):
     )
 
     def run(self, ctx, tools, out):
+        if self.current_capability == "hazard_verification":
+            a = ctx.artefacts
+            d = tools.call("verify_hazards", Path(ctx.package), a["hazards_run"], Path(ctx.runs_dir),
+                           {k: a.get(k) for k in ("tracking_run", "positioning_run", "motion_run", "width_run",
+                                                  "assessment_run", "damage_detection_run", "asset_detection_run")},
+                           ctx.device_cal, ctx.mount_cal, ctx.review_events)  # fmt: skip
+            out.outputs["verification_run"] = d
+            summ = json.loads((d / "verification_summary.json").read_text())
+            out.details = summ
+            esc = summ["decisions"].get("escalated_for_review", 0)
+            if esc:
+                out.review_reasons.append(f"{esc} hazards escalated for engineer review (conflicting or insufficient)")
+            return
         pkg = tools.call("validate_package", Path(ctx.package))
         runs = _run_dirs(ctx)
         recs = tools.call("verify_records", runs)

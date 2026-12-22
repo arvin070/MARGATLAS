@@ -775,3 +775,34 @@ vacuously in the full suite. A task targeted by the hook is now never restored.
 * The motion-matching window is a design choice, not calibrated.
 * There is no dashboard view of messages yet.
 * Synthetic data only.
+
+## M24 — Evidence verification and conflict resolution — **at acceptance gate (2026-12-22); no field result**
+
+### Delivered
+* Verification engine. It classifies 10 evidence factors per hazard (visual confidence, multi-frame consistency,
+  repeated detections, location, calibration, motion correspondence, road geometry, history, human review, evidence
+  integrity) as supporting / conflicting / missing / insufficient / invalid, with reasons.
+* The model verdict and the engineer status are kept separate. Vibration alone is never confirmed.
+* Detection confidence, location and measurement uncertainty and engineering severity are kept separate. Correlated
+  repeats count once.
+* Conservative duplicates: merged only for a single mutual candidate, keeping the larger uncertainty; ambiguous
+  cases are listed.
+* Task `hazard_verification` and the VerificationRecord contract.
+* Shared in the M23 context; API `GET /surveys/{id}/verification`; dashboard *Evidence verification* panel beside the
+  existing review form.
+* Baseline evaluator (camera-only / IMU-only / multimodal) against reference data.
+
+### Verified (executed 2026-12-22)
+| Check | Result |
+|---|---|
+| `tests/test_verification.py` | 14 passed: every named case (avoided pothole, vibration without vision, multiple frames, conflicting classes, unreliable distance, poor GNSS, missing calibration, uncertain history), human review separate, invalid evidence, outside the carriageway, duplicates, synthetic scenario, API + review |
+| Dashboard unit tests | 43 passed (2 new) |
+| Synthetic scenario (test-double detections) | avoided pothole accepted with motion "missing"; speed-hump shock `vibration_only_unconfirmed`. Camera / IMU / multimodal precision 1.0 / 0.5 / 1.0, recall 1.0 / 0.5 / 1.0. **Synthetic, not experimental** |
+| Field evaluation | **not run: no labelled reference data** |
+| Full gate `scripts/check.sh` | 401 passed, 1 skipped (PostGIS locally); dashboard 43 + 13 passed |
+
+### Not verified / limitations
+* No field references, and no real detector output has been verified.
+* The test doubles make no false camera detections, so camera-only looks perfect in the synthetic test.
+* The thresholds are design choices, not calibrated values.
+* The history factor is only available with the database.

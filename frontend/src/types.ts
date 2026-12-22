@@ -380,3 +380,29 @@ export interface CoworkerAnswer {
   uncertainty_notes: string[];
   empty_reason?: string | null;
 }
+
+export interface VerificationEvidence {
+  factor: string;
+  classification: "supporting" | "conflicting" | "missing" | "insufficient" | "invalid";
+  explanation: string;
+  source_ids: string[];
+  counts_as_independent: boolean;
+}
+
+export interface VerificationRecordView {
+  verification_id: string;
+  hazard_id: string;
+  hazard_type: string;
+  prediction_status: string;
+  decision: string;
+  engineer_status: string;
+  engineer_status_live: string;
+  evidence: VerificationEvidence[];
+  independent_observations: Record<string, number>;
+  location_uncertainty: { radius_95_m?: number } | null;
+  location_unavailable_reason: string | null;
+  measurement_uncertainty: Record<string, unknown> | null;
+  measurement_unavailable_reason: string | null;
+  rationale: string[];
+  data_status: string;
+}

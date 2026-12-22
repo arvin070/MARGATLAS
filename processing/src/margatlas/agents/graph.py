@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-GRAPH_VERSION = "1.0.0"
+GRAPH_VERSION = "1.1.0"  # 1.1: M24 hazard_verification
 
 
 @dataclass(frozen=True)
@@ -56,12 +56,15 @@ TASKS: tuple[TaskDef, ...] = (
             ("motion", "width", "geolocation"), streams=("gnss",), outputs=("hazards_run",)),
     TaskDef("assessment", "maintenance_planning", "priorities_and_recommendations", ("hazards",),
             outputs=("assessment_run",)),
+    TaskDef("hazard_verification", "evidence_verification", "hazard_verification", ("hazards",),
+            ("assessment", "tracking", "geolocation", "motion", "width", "damage_detection", "asset_detection"),
+            outputs=("verification_run",)),
     TaskDef("evidence_verification", "evidence_verification", None,
             uses_if_available=("ingest", "align", "orient", "motion", "width", "damage_detection", "asset_detection",
-                               "tracking", "geolocation", "hazards", "assessment")),
+                               "tracking", "geolocation", "hazards", "assessment", "hazard_verification")),
     TaskDef("uncertainty_assessment", "uncertainty_assessment", "uncertainty_summary",
             uses_if_available=("ingest", "align", "orient", "motion", "width", "damage_detection", "asset_detection",
-                               "tracking", "geolocation", "hazards", "assessment")),
+                               "tracking", "geolocation", "hazards", "assessment", "hazard_verification")),
     TaskDef("historical_monitoring", "historical_monitoring", None, database=True,
             resources=("database",), processing=False),
     TaskDef("report_generation", "report_generation", "gis_and_reports", database=True, resources=("database",),

@@ -23,6 +23,7 @@ import type {
   SegmentCondition,
   SegmentFeature,
   UserRow,
+  VerificationRecordView,
 } from "./types";
 
 export type ExportFormat = "geojson" | "kml" | "kmz" | "html" | "pdf";
@@ -193,6 +194,14 @@ export class Api {
   }
   addIntervention(body: Omit<Intervention, "id" | "recorded_by_name" | "reference_chainage_start_m" | "reference_chainage_end_m"> & { record_ids?: string[] }) {
     return this.post<{ id: string }>("/history/interventions", body);
+  }
+
+  // ---- M24 evidence verification (model verdict; engineer status alongside, never merged)
+  async verification(surveyId: string, hazardId: string): Promise<VerificationRecordView> {
+    const r = await this.json<{ records: VerificationRecordView[] }>(
+      `/surveys/${enc(surveyId)}/verification${qs({ hazard_id: hazardId })}`,
+    );
+    return r.records[0];
   }
 
   // ---- M20 CoWorker (read-only, evidence-grounded)

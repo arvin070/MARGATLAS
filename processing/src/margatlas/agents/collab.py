@@ -168,9 +168,14 @@ def register_workflow(bus: MessageBus, artefacts: dict[str, Path], package: Path
             verdict = "insufficient_position"
         else:
             verdict = "consistent"
+        loc_id = pos.content.get("object_location_id")
+        hz_ids = [x["hazard_id"] for x in hazards if loc_id and loc_id in x.get("source_record_ids", [])]
+        m24 = [h.ctx.latest(Namespace.verification, i) for i in hz_ids]
+        m24 = [{"hazard_id": r.record_id, "prediction_status": r.content["prediction_status"],
+                "decision": r.content["decision"], "record_key": r.key} for r in m24 if r is not None]  # fmt: skip
         rec = h.ctx.write(Namespace.verification, f"ver_{cand.record_id}", "evidence_consistency",
                           {"candidate": cand.record_id, "survey_id": h.bus.survey_id, "verdict": verdict,
-                           "checks": checks, "model_prediction_only": True},
+                           "checks": checks, "model_prediction_only": True, "m24_hazard_verification": m24},
                           data_status=cand.data_status, lineage=Lineage(inputs=[cand.key, pos.key, mot.key]),
                           source_message_id=m.message_id)  # fmt: skip
         if len(labels) > 1:
@@ -277,6 +282,20 @@ def publish_candidates(bus: MessageBus, artefacts: dict[str, Path]) -> list[str]
     return keys
 
 
+def share_verification(store: SharedStore, survey_id: str, artefacts: dict[str, Path]) -> int:
+    """M24 verification records into the shared context (Evidence Verification Agent's namespace)."""
+    d = artefacts.get("verification_run")
+    if d is None:
+        return 0
+    ctx = store.context(survey_id, "evidence_verification")
+    n = 0
+    for r in _jsonl(Path(d) / "verification_records.jsonl"):
+        ctx.write(Namespace.verification, r["hazard_id"], "hazard_verification", r,
+                  data_status=r["data_status"], lineage=Lineage(engine_runs=[Path(d).name]))  # fmt: skip
+        n += 1
+    return n
+
+
 def run_collaboration(store: SharedStore, survey_id: str, plan_id: str, package: Path, artefacts: dict[str, Path],
                       *, device_cal=None, mount_cal=None, config: dict | None = None) -> dict:  # fmt: skip
     seed = seed_context(store, survey_id, package, plan_id, device_cal=device_cal, mount_cal=mount_cal, config=config)
@@ -284,11 +303,13 @@ def run_collaboration(store: SharedStore, survey_id: str, plan_id: str, package:
     register_workflow(bus, artefacts, package)
     reviews: list[str] = []
     bus.subscribe("topic:engineer.review", "system", lambda m, h: reviews.append(m.payload["record_key"]))
+    shared_ver = share_verification(store, survey_id, artefacts)
     cands = publish_candidates(bus, artefacts)
     missing = bus.drain()
     ctx = store.context(survey_id, "system")
     return {
         "seed": seed,
+        "verification_records": shared_ver,
         "candidates": len(cands),
         "records": {ns.value: len(ctx.list(ns)) for ns in Namespace},
         "messages": len(bus.messages()),

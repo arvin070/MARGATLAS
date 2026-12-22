@@ -41,6 +41,7 @@ from .motion import MotionEvent
 from .orchestration import ExecutionPlan, SurveyInspection, SurveyResult, TaskRecord
 from .positioning import DuplicateResolution, ObjectLocation, ObjectReference
 from .tracking import CrossTrackCandidate, ObjectTrack
+from .verification import VerificationRecord
 from .width import NarrowRoadSection, WidthReference
 
 CONTRACTS = {
@@ -97,6 +98,7 @@ CONTRACTS = {
         SurveyResult,
         AgentMessage,
         SharedRecord,
+        VerificationRecord,
     )
 }
 
@@ -121,6 +123,7 @@ ID_FIELDS = {
     "HazardAssessment": "hazard_assessment_id",
     "SegmentCondition": "segment_condition_id",
     "InterventionRecommendation": "recommendation_id",
+    "VerificationRecord": "verification_id",
 }
 
 

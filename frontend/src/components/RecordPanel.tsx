@@ -5,6 +5,7 @@ import { available } from "../provenance";
 import type { Assessment, LayerName, ReviewLayer } from "../types";
 import { EvidenceList } from "./Evidence";
 import { ReviewForm, ReviewHistory } from "./ReviewForm";
+import { VerificationPanel } from "./Verification";
 import { ConfidenceBar, ErrorState, Field, Loading, OriginOf, PriorityChip, SeverityChip, Unavailable, VerificationBadge } from "./ui";
 
 const TYPE_KEYS = ["hazard_type", "defect_class", "asset_class", "candidate_type", "kind"] as const;
@@ -126,6 +127,13 @@ export function RecordPanel({
                 ) : null}
                 {a?.rules_applied?.length ? <p className="muted small">Assessment rules applied: {a.rules_applied.join(", ")}</p> : null}
               </section>
+
+              {layer === "hazards" && p.survey_id ? (
+                <section>
+                  <h3>Evidence verification</h3>
+                  <VerificationPanel surveyId={p.survey_id} hazardId={p.id} />
+                </section>
+              ) : null}
 
               <section>
                 <h3>Supporting evidence</h3>

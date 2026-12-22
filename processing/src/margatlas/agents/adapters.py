@@ -104,6 +104,17 @@ def assess(pkg, hazards_run, runs_dir, device_cal, review_events) -> Path:
     return assess_survey(pkg, hazards_run, runs_dir, device_cal=device_cal, review_events=review_events)
 
 
+def verify_hazards(pkg, hazards_run, runs_dir, runs: dict, device_cal, mount_cal, review_events) -> Path:
+    from ..verification.pipeline import verify_survey
+
+    dets = [runs[k] for k in ("damage_detection_run", "asset_detection_run") if runs.get(k)]
+    return verify_survey(pkg, hazards_run, runs_dir, tracking_run=runs.get("tracking_run"),
+                         positioning_run=runs.get("positioning_run"), motion_run=runs.get("motion_run"),
+                         width_run=runs.get("width_run"), assessment_run=runs.get("assessment_run"),
+                         detection_runs=dets, device_cal=device_cal, mount_cal=mount_cal,
+                         review_events=review_events)  # fmt: skip
+
+
 def verify_records(run_dirs: list[Path]) -> dict:
     from .inspect import verify_records as v
 
@@ -227,6 +238,9 @@ TOOL_DEFS = [
        "multimodal hazard evidence fusion", writes=RUN),
     _t("assess_hazards", assess, "margatlas.assessment.pipeline.assess_survey", "M13",
        "severity, inspection priority and recommendations (pending engineer review)", writes=RUN),
+    _t("verify_hazards", verify_hazards, "margatlas.verification.pipeline.verify_survey", "M24",
+       "per-hazard evidence classification (supporting / conflicting / missing / insufficient / invalid) and verdict",
+       writes=RUN),
     _t("verify_records", verify_records, "margatlas.contracts.records.validate_jsonl", "M01",
        "contract validation of every record file, duplicate ids across files"),
     _t("verify_evidence", verify_evidence, "margatlas.agents.inspect.verify_evidence", "M18",

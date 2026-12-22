@@ -267,8 +267,8 @@ def test_sensors_only_survey_states_and_reasons(tmp_path):
     st = res.details["states"]
     assert res.state is AgentState.COMPLETED and res.details["result_state"] == "partial"
     done = {a for a, s in st.items() if s == "COMPLETED"}
-    assert done == {"ingest", "align", "motion", "hazards", "assessment", "evidence_verification",
-                    "uncertainty_assessment"}  # fmt: skip
+    assert done == {"ingest", "align", "motion", "hazards", "assessment", "hazard_verification",
+                    "evidence_verification", "uncertainty_assessment"}  # fmt: skip
     assert res.details["blocked"] == {"orient": "mount_calibration: no mount calibration registered"}
     visual = {"width", "damage_detection", "asset_detection", "tracking", "geolocation"}
     assert set(res.details["skipped"]) == visual and all(
@@ -340,7 +340,7 @@ def _calibrations(tmp: Path):
     return tmp / "dev.json", tmp / "mount.json"
 
 
-def _synthetic_detections(pkg: Path, tmp: Path) -> str:
+def _synthetic_detections(pkg: Path, tmp: Path, out: dict | None = None) -> str:
     """VisualDetection rows of two synthetic potholes projected with the calibrated camera (test double)."""
     from margatlas.alignment.pipeline import align_survey
     from margatlas.calibration.projection import GroundProjector, MountState
@@ -366,6 +366,8 @@ def _synthetic_detections(pkg: Path, tmp: Path) -> str:
     f0, l0 = np.array([np.sin(psi), np.cos(psi)]), np.array([-np.cos(psi), np.sin(psi)])
     base = np.array([p0["e"], p0["n"]]) + 14 * f0
     targets = {"A": base + 0.4 * l0, "B": base - 2.6 * l0}
+    if out is not None:  # scenario tests (M24) need the ground truth
+        out |= {"targets": targets, "poses": poses, "alignment_run": ali}
     run = "run_" + "D" * 26
     now = datetime.now(UTC).isoformat().replace("+00:00", "Z")
     prov = dict(data_status="synthetic", producer_module="test.double", producer_version="0", algorithm="projection",

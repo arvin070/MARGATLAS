@@ -57,7 +57,7 @@ def test_gnss_imu_only_plan_runs_alignment_motion_hazards_only(sensors_pkg, tmp_
     plan = plan_survey(ctx, reg)
     st = _states(plan)
     assert {k for k, v in st.items() if v == "READY"} == {"ingest", "align", "motion", "hazards", "assessment",
-                                                           "evidence_verification", "uncertainty_assessment"}  # fmt: skip
+                                                           "evidence_verification", "uncertainty_assessment", "hazard_verification"}  # fmt: skip
     assert {k for k, v in st.items() if v == "SKIPPED"} == VISUAL
     assert st["orient"] == "BLOCKED"
     ins = plan.inspection
@@ -131,7 +131,7 @@ def test_partial_survey_executes_and_reports_reasons(sensors_pkg, tmp_path):
     plan, res = orchestrate(ctx, reg)
     assert res.state == "partial"
     assert set(res.completed) == {"ingest", "align", "motion", "hazards", "assessment", "evidence_verification",
-                                  "uncertainty_assessment"}  # fmt: skip
+                                  "uncertainty_assessment", "hazard_verification"}  # fmt: skip
     assert set(res.skipped) == VISUAL and res.blocked == {
         "orient": "mount_calibration: no mount calibration registered"
     }

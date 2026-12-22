@@ -538,6 +538,39 @@ def create_app(settings: Settings) -> FastAPI:
             plan = plan_survey(ctx, default_registry())
         return plan.model_dump(mode="json")
 
+    @app.get("/surveys/{survey_id}/verification")
+    def survey_verification(
+        survey_id: str, hazard_id: str | None = None, u: User = Depends(need("read")), s=Depends(db)
+    ):
+        """M24 evidence verification records (model-side verdicts) with the live engineer status from the review
+        log beside them; the two are never merged."""
+        from ..agents.shared import SharedStore
+        from ..contracts.messaging import Namespace
+
+        survey_visible(s, u, survey_id)
+        ctx = SharedStore(s.get_bind()).context(survey_id, "system")
+        recs = [r for r in ctx.list(Namespace.verification) if r.record_type == "hazard_verification"]
+        if hazard_id:
+            recs = [r for r in recs if r.record_id == hazard_id]
+            if not recs:
+                raise HTTPException(404, "no verification record for this hazard")
+        ids = [r.record_id for r in recs]
+        latest: dict[str, ReviewDecision] = {}
+        if ids:
+            for d in s.scalars(select(ReviewDecision).where(ReviewDecision.target_id.in_(ids))
+                               .order_by(ReviewDecision.created_at)):  # fmt: skip
+                latest[d.target_id] = d
+        out = []
+        for r in recs:
+            d = latest.get(r.record_id)
+            out.append(r.content | {
+                "engineer_status_live": d.new_status if d else "unreviewed",
+                "engineer_review_live": {"review_id": d.id, "action": d.action, "at": d.created_at.isoformat()}
+                if d else None,
+                "shared_record_key": r.key,
+            })  # fmt: skip
+        return {"survey_id": survey_id, "records": out}
+
     @app.get("/jobs/{job_id}/execution")
     def job_execution(job_id: str, u: User = Depends(need("read")), s=Depends(db)):
         """Plan, live task progress and the consolidated survey result of a processing job."""
