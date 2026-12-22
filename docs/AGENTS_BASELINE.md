@@ -107,5 +107,5 @@ constraints stay.
 
 ## 6. Open input needed before the first agent module
 
-The brief asks for **14 coordinated agents** but does not yet name them or specify the first module. The
+The brief asks for **14 coordinated agents**; a draft roster is in [AGENTS_PROPOSAL.md](AGENTS_PROPOSAL.md). The
 implementation therefore stops here, at the baseline, until the module specification is given.

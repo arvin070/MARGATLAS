@@ -668,4 +668,5 @@ Inspection and test baseline before any agent code, at `39da05c`: [AGENTS_BASELI
   geolocation) for missing calibrations, models or detections. These are not counted as validated.
 * Measured hardware: RTX 3050 **6 GB** laptop GPU, 15 GiB RAM (budgeted as 12 GB), CPU-only torch in the locked
   environment, Ollama 0.40.22 with `qwen3:8b`.
-* No agent module is implemented yet: the 14 agents and the first module are still to be specified.
+* No agent module is implemented yet. Proposed roster, coordination design and module order (draft, awaiting
+  approval): [AGENTS_PROPOSAL.md](AGENTS_PROPOSAL.md).
