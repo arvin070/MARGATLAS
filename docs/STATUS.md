@@ -913,3 +913,26 @@ run showed survey 1's orientation and width BLOCKED as a result. The fix is migr
 * the asset model (no labelled data).
 
 The steps are in FIELD_SURVEY_REPORT.md.
+
+## Post-audit fix F1 — models by registered id only — **fixed (2026-12-22)**
+
+### Delivered
+* `backend/model_store.py`: model ids resolved inside `MARGATLAS_MODEL_ROOT` (default `<data_dir>/models`); no
+  server path is accepted by the API.
+* `GET /models` (process); `GET /surveys/{id}/plan` now needs `process`.
+* `damage_model` / `asset_model` replace `damage_model_dir` / `asset_model_dir`. The old names are refused, and a
+  queued legacy job fails permanently without reading the path.
+* `scripts/e2e_demo.py` registers its model by id.
+* Docs: SECURITY, MODELS, ORCHESTRATION, DEPLOYMENT, TROUBLESHOOTING, ARCHITECTURE, API (regenerated),
+  FINAL_PROJECT_AUDIT §8.1.
+
+### Verified (executed 2026-12-22, this laptop)
+| Check | Result |
+|---|---|
+| `tests/test_model_registry.py` | 14 passed |
+| Full Python suite | 431 passed, 1 skipped (PostGIS); in another run 1 failed: the flaky timing test F5, which also failed once on the pre-fix code |
+| ruff check / format | clean |
+
+### Not run
+* the e2e demonstration and CI after this change;
+* dashboard and Android tests (their code is unchanged).

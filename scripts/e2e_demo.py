@@ -83,7 +83,13 @@ def main() -> int:
                     "detections are a TEST DOUBLE; not a field result", "steps": STEPS}  # fmt: skip
     try:
         migrate(url)
-        st = Settings(database_url=url, storage_root=tmp / "store", data_dir=tmp / "data", job_max_attempts=2)
+        st = Settings(
+            database_url=url,
+            storage_root=tmp / "store",
+            data_dir=tmp / "data",
+            job_max_attempts=2,
+            model_root=model.parent,
+        )  # the real model is registered by id, never passed as a path
         creds = seed_users(url)
         app = create_app(st)
         c = TestClient(app)
@@ -142,7 +148,7 @@ def main() -> int:
         @step("4 plan by the Master Survey Orchestrator (dry run)")
         def plan():
             p = c.get(f"/surveys/{surveys['later']['sid']}/plan", headers=H["engineer"],
-                      params={"damage_model_dir": str(model)}).json()  # fmt: skip
+                      params={"damage_model": model.name}).json()  # fmt: skip
             return {"plan_id": p["plan_id"], "tasks": {t["task"]: t["predicted_state"] for t in p["tasks"]},
                     "gpu": p["inspection"]["gpu_reason"]}  # fmt: skip
 
@@ -151,7 +157,7 @@ def main() -> int:
         @step("5 processing: earlier survey, REAL damage model (CPU)")
         def process_real():
             sv = surveys["earlier"]
-            c.post(f"/surveys/{sv['sid']}/process", headers=H["engineer"], json={"damage_model_dir": str(model)})
+            c.post(f"/surveys/{sv['sid']}/process", headers=H["engineer"], json={"damage_model": model.name})
             from margatlas.backend.settings_holder import set_settings
 
             set_settings(st)
@@ -171,7 +177,7 @@ def main() -> int:
             orig = damage_registry.detect_survey
             damage_registry.detect_survey = _fake_detect(sv["rows"])
             try:
-                c.post(f"/surveys/{sv['sid']}/process", headers=H["engineer"], json={"damage_model_dir": str(model)})
+                c.post(f"/surveys/{sv['sid']}/process", headers=H["engineer"], json={"damage_model": model.name})
                 t0 = time.perf_counter()
                 status = work_once(S, 3600)
             finally:

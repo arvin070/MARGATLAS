@@ -12,7 +12,7 @@ from typing import Literal
 from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request, UploadFile
 from fastapi.responses import JSONResponse, PlainTextResponse, Response
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import and_, func, select, text
 from sqlalchemy.exc import DBAPIError
 
@@ -26,6 +26,7 @@ from . import queries, security
 from .config import Settings
 from .db import has_postgis, make_engine, sessions
 from .jobs import audit, enqueue
+from .model_store import ModelNotRegistered, list_models, model_root, resolve_model
 from .models import (
     ApiToken,
     AssessmentRow,
@@ -111,9 +112,16 @@ class CalibrationIn(BaseModel):
     record: dict
 
 
+_MODEL_ID = r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$"
+
+
 class ProcessIn(BaseModel):
-    damage_model_dir: str | None = None
-    asset_model_dir: str | None = None
+    # registered model ids (directories under the model root), never server paths (audit finding F1); unknown
+    # fields such as the former damage_model_dir are refused, not silently ignored
+    model_config = ConfigDict(extra="forbid")
+
+    damage_model: str | None = Field(default=None, pattern=_MODEL_ID)
+    asset_model: str | None = Field(default=None, pattern=_MODEL_ID)
     fail_at_stage: str | None = None
     max_workers: int | None = Field(default=None, ge=1, le=4)  # bounded parallel tasks (default 1)
     task_attempts: int | None = Field(default=None, ge=1, le=3)
@@ -479,6 +487,12 @@ def create_app(settings: Settings) -> FastAPI:
         params = {k: v for k, v in body.model_dump().items() if v is not None}
         if "fail_at_stage" in params and not allow_test_hooks:
             raise HTTPException(400, "fail_at_stage is a test hook and is disabled")
+        for key in ("damage_model", "asset_model"):
+            if key in params:
+                try:
+                    resolve_model(model_root(settings), params[key])
+                except ModelNotRegistered as e:
+                    raise HTTPException(404, str(e)) from e
         try:
             j, created = enqueue(s, sv, params, u.id, idempotency_key, settings.job_max_attempts)
         except ValueError as e:
@@ -519,26 +533,41 @@ def create_app(settings: Settings) -> FastAPI:
         return {"job_id": j.id, "status": j.status}
 
     # ---------------------------------------------------------------- M22 orchestration: plan, status, cancel
+    @app.get("/models")
+    def registered_models(u: User = Depends(need("process"))):
+        """Models registered under the model root, by id, with what each model card says. No server paths."""
+        return {"models": list_models(model_root(settings))}
+
     @app.get("/surveys/{survey_id}/plan")
     def survey_plan(
         survey_id: str,
-        damage_model_dir: str | None = None,
-        asset_model_dir: str | None = None,
-        u: User = Depends(need("read")),
+        request: Request,
+        damage_model: str | None = Query(default=None, pattern=_MODEL_ID),
+        asset_model: str | None = Query(default=None, pattern=_MODEL_ID),
+        u: User = Depends(need("process")),
         s=Depends(db),
     ):
         """Dry run of the Master Survey Orchestrator: inspection of the stored package and the deterministic plan
-        (which tasks can run, which are skipped or blocked and why) with the registered calibrations. Nothing runs."""
+        (which tasks can run, which are skipped or blocked and why) with the registered calibrations. Nothing runs.
+        Models are named by registered id; the planner hashes weights, so this needs the process permission."""
         import tempfile
 
         from ..agents import AgentContext, default_registry
         from ..agents.planner import plan_survey
         from .jobs import _calibration_files, job_config
 
+        legacy = [k for k in ("damage_model_dir", "asset_model_dir") if k in request.query_params]
+        if legacy:
+            raise HTTPException(400, f"{', '.join(legacy)} (a server path) is no longer accepted; use damage_model / "
+                                     "asset_model with a registered model id (GET /models)")  # fmt: skip
         sv = survey_visible(s, u, survey_id)
         with tempfile.TemporaryDirectory() as tmp:
             dev, mount = _calibration_files(s, survey_id, Path(tmp))
-            cfg = job_config({"damage_model_dir": damage_model_dir, "asset_model_dir": asset_model_dir}, dev, mount)
+            try:
+                cfg = job_config({"damage_model": damage_model, "asset_model": asset_model}, dev, mount,
+                                 model_root(settings))  # fmt: skip
+            except ModelNotRegistered as e:
+                raise HTTPException(404, str(e)) from e
             ctx = AgentContext(package=storage.package_dir(sv.package_sha256), runs_dir=settings.data_dir / "runs",
                                device_cal=cfg.device_cal, mount_cal=cfg.mount_cal,
                                damage_model_dir=cfg.damage_model_dir, asset_model_dir=cfg.asset_model_dir)  # fmt: skip

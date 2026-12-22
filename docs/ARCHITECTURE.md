@@ -263,6 +263,13 @@ database. `scripts/benchmark_m27_pipeline_vs_agents.py` compares the orchestrato
 many surveys (it fixes an M14 bug found by the e2e run). Status of every component and agent:
 [FINAL_STATUS.md](FINAL_STATUS.md).
 
+## Post-audit fix F1 — registered model ids (`backend/model_store.py`)
+
+The API names models by id: a single path component resolved inside the model root (`MARGATLAS_MODEL_ROOT`, default
+`<data_dir>/models`), which only the operator fills. `job_config` (shared by the plan endpoint and the worker)
+resolves ids and refuses the former path parameters; `GET /models` lists the registered ids. The dry-run plan, which
+hashes weights, needs `process`. Engines and agents still receive a directory, so nothing below the backend changed.
+
 ## Design decisions
 
 * One package directory per survey, CSV for high-rate streams (append-friendly on the phone, streamable

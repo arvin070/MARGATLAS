@@ -28,6 +28,7 @@ Generated from the application's OpenAPI schema by `scripts/make_api_doc.py` (ve
 | GET | `/layers/{layer}` | read | Layer |
 | GET | `/layers/{layer}/{record_id}` | read | Record |
 | GET | `/me` | signed in | Me |
+| GET | `/models` | process | Models registered under the model root, by id, with what each model card says. No server paths. |
 | GET | `/overview` | read | Road network overview: per visible survey, what has been stored (counts come from the database only; |
 | GET | `/recommendations` | read | Recommendations |
 | POST | `/reviews` | signed in + role check in the handler | Review |
@@ -42,7 +43,7 @@ Generated from the application's OpenAPI schema by `scripts/make_api_doc.py` (ve
 | POST | `/surveys/{survey_id}/calibrations` | process | Add Calibration |
 | GET | `/surveys/{survey_id}/export/{fmt}` | read | GeoJSON / KML / KMZ export or HTML / PDF report, built from the stored records. Evidence (KMZ files, |
 | GET | `/surveys/{survey_id}/jobs` | read | Survey Jobs |
-| GET | `/surveys/{survey_id}/plan` | read | Dry run of the Master Survey Orchestrator: inspection of the stored package and the deterministic plan |
+| GET | `/surveys/{survey_id}/plan` | process | Dry run of the Master Survey Orchestrator: inspection of the stored package and the deterministic plan |
 | POST | `/surveys/{survey_id}/process` | process | Process |
 | GET | `/surveys/{survey_id}/safety` | read | M25 infrastructure hazard indicators for two-wheeler riders and pedestrians: explainable screening priorities |
 | GET | `/surveys/{survey_id}/segment-conditions` | read | M13 SegmentCondition records of the latest assessment run (read from the run directory). |

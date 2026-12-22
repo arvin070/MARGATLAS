@@ -33,7 +33,9 @@ uv run --extra vision margatlas damage evaluate <model_id> --split test
 ```
 
 Models are written to `$MARGATLAS_DATA_DIR/models/<model_id>/` (`model.pt` plus a model card). To use one in the
-backend, pass the directory when requesting processing (`damage_model_dir`) or mount it into the worker container.
+backend, the directory must sit in the model root (`MARGATLAS_MODEL_ROOT`, default `$MARGATLAS_DATA_DIR/models`;
+copy, mount or symlink it there), and a processing request names it by id (`damage_model`). The API refuses server
+paths (audit finding F1, fixed); `GET /models` lists the registered ids.
 Expect the measured performance in EVALUATION.md: precision 0.58 and recall 0.48 on the RDD2022 test split. These
 are **below the provisional targets**, and the model has not been validated on MARGATLAS phone footage.
 
@@ -57,5 +59,5 @@ are **below the provisional targets**, and the model has not been validated on M
   * With the `vision-cuda` extra and the team's permission, the batch size is chosen by profiling one forward pass
     against the measured free VRAM (80 % headroom, at most 8). A CUDA error falls back to the CPU.
   * The CUDA path has not been executed on this laptop.
-* The model is never chosen automatically: an engineer configures `damage_model_dir` for each processing request.
+* The model is never chosen automatically: an engineer names a registered model id (`damage_model`) for each processing request.
   Weights are verified against the model card's SHA-256 before use.

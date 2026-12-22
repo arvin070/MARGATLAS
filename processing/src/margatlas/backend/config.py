@@ -3,6 +3,7 @@
 MARGATLAS_DATABASE_URL   postgresql+psycopg://user@host:port/db   (PostgreSQL; PostGIS used when installed)
 MARGATLAS_STORAGE_ROOT   directory for packages and evidence files (outside the database; not web-served)
 MARGATLAS_DATA_DIR       processing data dir (runs/ ...) used by the pipeline
+MARGATLAS_MODEL_ROOT     directory of registered model directories (default <data_dir>/models); the API takes ids only
 MARGATLAS_MAX_UPLOAD_MB  upload limit (default 2048)
 MARGATLAS_TOKEN_TTL_H    API token lifetime in hours (default 12)
 MARGATLAS_JOB_LEASE_S    worker lease before a running job is considered stale (default 600)
@@ -27,6 +28,7 @@ class Settings:
     token_ttl_h: int = 12
     job_lease_s: int = 600
     job_max_attempts: int = 3
+    model_root: Path | None = None  # None: <data_dir>/models
 
     @staticmethod
     def from_env() -> Settings:
@@ -42,4 +44,7 @@ class Settings:
             token_ttl_h=int(os.environ.get("MARGATLAS_TOKEN_TTL_H", "12")),
             job_lease_s=int(os.environ.get("MARGATLAS_JOB_LEASE_S", "600")),
             job_max_attempts=int(os.environ.get("MARGATLAS_JOB_MAX_ATTEMPTS", "3")),
+            model_root=Path(os.environ["MARGATLAS_MODEL_ROOT"]).resolve()
+            if os.environ.get("MARGATLAS_MODEL_ROOT")
+            else None,
         )

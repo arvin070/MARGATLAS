@@ -34,6 +34,12 @@ limited to engineers and admins. User administration and the audit log are admin
   (API), plus a Content-Security-Policy for the dashboard (`default-src 'self'`; no third-party scripts, fonts or
   tiles).
 * **Interactive API docs off** unless `MARGATLAS_API_DOCS=1`.
+* **Models by registered id only** (audit finding F1, fixed 2026-12-22). The API never accepts a server path for a
+  model. `damage_model` / `asset_model` must be a single path component (`[A-Za-z0-9][A-Za-z0-9_.-]{0,63}`) naming a
+  directory with `model_card.json` in the model root (`MARGATLAS_MODEL_ROOT`, default `<data_dir>/models`), which
+  only the operator fills. Malformed ids answer 422, unknown ids 404 without any path in the message, and the former
+  `damage_model_dir` / `asset_model_dir` parameters 400 / 422. The dry-run plan, which hashes the weights, needs the
+  `process` permission. A queued job stored with a legacy path fails permanently in the worker without reading it.
 * Already present (M14): scrypt password hashes, 256-bit opaque tokens stored as SHA-256 with expiry and revocation,
   parameterised SQL (ORM), upload checksum and size limits, safe unzip (no traversal, no symlinks, member and size
   limits), path-safe evidence reads, append-only audit log and decision tables (database triggers), generic error

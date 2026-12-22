@@ -141,13 +141,21 @@ def _summary(details: dict, cap: int = 4000) -> dict:
     return {k: (v if len(json.dumps(v)) <= 300 else "[truncated]") for k, v in d.items()}
 
 
-def job_config(p: dict, dev: Path | None, mount: Path | None) -> PipelineConfig:
-    """Pipeline configuration from job parameters (shared by the worker and the plan endpoint)."""
+def job_config(p: dict, dev: Path | None, mount: Path | None, models: Path) -> PipelineConfig:
+    """Pipeline configuration from job parameters (shared by the worker and the plan endpoint).
+
+    Models are named by registered id (``damage_model`` / ``asset_model``) and resolved under ``models``; a server
+    path is never accepted (audit finding F1). Raises ModelNotRegistered for an unknown id or a legacy path key."""
+    from .model_store import ModelNotRegistered, resolve_model
+
+    for legacy in ("damage_model_dir", "asset_model_dir"):
+        if p.get(legacy):
+            raise ModelNotRegistered(f"'{legacy}' (a server path) is no longer accepted; name a registered model id")
     return PipelineConfig(
         device_cal=dev,
         mount_cal=mount,
-        damage_model_dir=Path(p["damage_model_dir"]) if p.get("damage_model_dir") else None,
-        asset_model_dir=Path(p["asset_model_dir"]) if p.get("asset_model_dir") else None,
+        damage_model_dir=resolve_model(models, p["damage_model"]) if p.get("damage_model") else None,
+        asset_model_dir=resolve_model(models, p["asset_model"]) if p.get("asset_model") else None,
         fail_at_stage=p.get("fail_at_stage"),
         max_workers=int(p.get("max_workers") or 1),
         task_attempts=int(p.get("task_attempts") or 1),
@@ -157,6 +165,7 @@ def job_config(p: dict, dev: Path | None, mount: Path | None) -> PipelineConfig:
 def run_job(sessions, job_id: str) -> str:
     """Execute a claimed job: pipeline + import. Returns the final status."""
     from .importer import import_stages
+    from .model_store import ModelNotRegistered, model_root
 
     st = get_settings()
     storage = Storage(st.storage_root)
@@ -168,8 +177,15 @@ def run_job(sessions, job_id: str) -> str:
         work.mkdir(parents=True, exist_ok=True)
         dev, mount = _calibration_files(s, sv.survey_id, work)
         p = j.params or {}
-        cfg = job_config(p, dev, mount)
         survey_id = sv.survey_id
+        try:
+            cfg = job_config(p, dev, mount, model_root(st))
+        except ModelNotRegistered as e:  # permanent: retrying cannot make the model appear
+            j.status, j.error, j.finished_at, j.lease_until = "failed", str(e)[:4000], now(), None
+            sv.status = "failed"
+            audit(s, None, "job.attempt_failed", "processing_job", j.id, {"error": str(e)[:500], "final": True})
+            s.commit()
+            return "failed"
     exec_state: dict = {"plan": None, "tasks": [], "running": [], "result": None}
 
     def save(**kw) -> None:  # live progress on the job row (own session: visible to the API while running)

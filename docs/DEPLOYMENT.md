@@ -24,6 +24,7 @@ sudo -u postgres psql -d margatlas -c "CREATE EXTENSION IF NOT EXISTS postgis;" 
 # 3. configuration (see .env.example) and schema
 export MARGATLAS_DATABASE_URL="postgresql+psycopg://margatlas:<password>@localhost:5432/margatlas"
 export MARGATLAS_STORAGE_ROOT="$HOME/margatlas-data/storage"        # outside the repository, never web-served
+export MARGATLAS_MODEL_ROOT="$HOME/margatlas-data/models"          # registered models; the API takes ids only
 export MARGATLAS_FRONTEND_DIST="$PWD/frontend/dist"
 cd processing
 uv run --extra backend margatlas backend migrate

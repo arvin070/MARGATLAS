@@ -10,7 +10,7 @@
 | Upload rejected 422 with validation issues | package does not satisfy the contracts (timestamps, units, missing files) | read the listed issues; `uv run margatlas validate <dir>` shows the same list locally |
 | Upload rejected 409 | the same package (or survey id) was already uploaded | open the existing survey instead |
 | Width / tracking / geolocation stages "skipped" | no device + mount calibration registered, or no video | register both calibrations (OPERATOR_GUIDE.md §2) and process again; finished stages are reused |
-| "damage_detection skipped: no damage model configured" | no model directory given | train or obtain a model (MODELS.md) and pass `damage_model_dir` when requesting processing |
+| "damage_detection skipped: no damage model configured" | no model directory given | train or obtain a model (MODELS.md), place it in the model root and pass its id as `damage_model` when requesting processing |
 | Processing very slow with detection | CPU inference about 13.5 min/km (EVALUATION.md) | sample fewer frames (`sample_interval_s`) or use a GPU where its use is allowed |
 | Sign-in answers 429 | 5 failed attempts in 15 min for that user (or 20 from that address) | wait 15 minutes or ask an administrator; check the audit log for `auth.locked` |
 | Photographs look pixelated | evidence is redacted by default (focus / road band) | expected; an administrator can open the original (`?unredacted=true`, audited) |

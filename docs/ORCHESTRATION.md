@@ -96,8 +96,9 @@ therefore always `deterministic`. The validator would apply to any future assist
 
 | Endpoint | Role | What |
 |---|---|---|
-| `GET /surveys/{id}/plan[?damage_model_dir=&asset_model_dir=]` | read | Dry run: inspection and plan with the registered calibrations; nothing runs |
-| `POST /surveys/{id}/process` | process | As before, plus optional `max_workers` (1–4) and `task_attempts` (1–3) |
+| `GET /models` | process | Registered model ids with their model-card fields; no server paths |
+| `GET /surveys/{id}/plan[?damage_model=&asset_model=]` | process | Dry run: inspection and plan with the registered calibrations and registered model ids; nothing runs |
+| `POST /surveys/{id}/process` | process | As before, plus optional `max_workers` (1–4) and `task_attempts` (1–3); models by registered id (`damage_model`, `asset_model`), unknown fields refused |
 | `GET /jobs/{id}/execution` | read | Plan, live task records and the consolidated result |
 | `POST /jobs/{id}/cancel` | process | Cooperative cancellation (audited `job.cancel`) |
 
