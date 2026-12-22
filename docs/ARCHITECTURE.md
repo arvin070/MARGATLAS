@@ -235,6 +235,8 @@ licence); API `/coworker/ask`, `/context/features`; dashboard *CoWorker*. Detail
 * Fused positions never claim more precision than the pose (correlated errors); unprojectable detections keep null
   positions.
 * No queues, agents, SLAM or 3D reconstruction; stages run sequentially to fit 6 GB VRAM / 15 GiB RAM.
+  (2026-12-22: the multi-agent upgrade revisits only the "agents" part of this decision, see
+  [AGENTS_BASELINE.md](AGENTS_BASELINE.md). No SLAM or 3D reconstruction, and stages still run sequentially.)
 * Explainability is structural: hazard priority score must equal the sum of named factor contributions.
 * The dashboard shows origin (real / synthetic / unknown) and verification as separate labels, shows missing values as
   unavailable rather than zero, uses no basemap by default (no location data leaves the machine), and builds

@@ -658,3 +658,14 @@ extension-owned tables (`pg_depend` deptype `e`) and stays strict for MARGATLAS 
 CI run 50632308495 (`64bc34f`): **both jobs passed.** processing: 358 passed, 0 skipped (PostGIS included);
 dashboard 41 unit tests, build, 13 integration tests against a live API + PostgreSQL. mobile: APK build and JVM unit
 tests. This is the first fully green CI run, and the first execution of the PostGIS path.
+
+## Multi-agent upgrade — pre-implementation baseline (2026-12-22)
+
+Inspection and test baseline before any agent code, at `39da05c`: [AGENTS_BASELINE.md](AGENTS_BASELINE.md).
+* `scripts/check.sh`: 357 passed, 1 skipped (PostGIS not installed locally); dashboard 41 unit + 13 integration tests
+  passed. Android: APK build plus 18 JVM unit tests passed; instrumented tests not run (no device attached).
+* The latest synthetic demo ran 5 of the 11 pipeline stages and skipped 6 (orient, width, damage, asset, tracking,
+  geolocation) for missing calibrations, models or detections. These are not counted as validated.
+* Measured hardware: RTX 3050 **6 GB** laptop GPU, 15 GiB RAM (budgeted as 12 GB), CPU-only torch in the locked
+  environment, Ollama 0.40.22 with `qwen3:8b`.
+* No agent module is implemented yet: the 14 agents and the first module are still to be specified.
