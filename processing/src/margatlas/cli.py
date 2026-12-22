@@ -600,6 +600,34 @@ def _cmd_width(a: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_agents(a) -> int:
+    """M21: list the registered agents, discover capabilities, or run the agents on a survey package (file mode)."""
+    from .agents import AgentContext, default_registry
+
+    reg = default_registry()
+    if a.what == "list":
+        print(json.dumps([x.model_dump(mode="json") for x in reg.availability()], indent=1))
+        return 0
+    if a.what == "discover":
+        print(json.dumps(reg.discover(a.capability, a.tool, a.contract), indent=1))
+        return 0
+    pkg = Path(a.package)
+    runs = Path(a.runs_dir)
+    p = lambda x: Path(x) if x else None  # noqa: E731
+    ctx = AgentContext(package=pkg, runs_dir=runs, device_cal=p(a.device_cal), mount_cal=p(a.mount_cal),
+                       damage_model_dir=p(a.damage_model), asset_model_dir=p(a.asset_model),
+                       review_events=p(a.review_events), params={"sample_interval_s": a.sample_interval})  # fmt: skip
+    res = reg.get("master_survey_orchestrator").execute(ctx, ctx.params)
+    out = runs / (ctx.survey_id or "unknown") / "agents" / f"{res.task_id}.jsonl"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    with out.open("w") as f:
+        for r in (*ctx.results.values(),):
+            f.write(r.model_dump_json() + "\n")
+    print(json.dumps({"orchestrator": res.state.value, "states": res.details.get("states"), "results": str(out)},
+                     indent=1))  # fmt: skip
+    return 0 if res.state.value != "FAILED" else 1
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="margatlas")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -937,6 +965,24 @@ def main(argv: list[str] | None = None) -> int:
     w5.add_argument("--frames", type=int, default=30)
     w5.add_argument("--seeds", type=int, default=1)
     wd.set_defaults(fn=_cmd_width)
+
+    ag = sub.add_parser("agents", help="M21: agent registry, capability discovery, agent run on a package")
+    agsub = ag.add_subparsers(dest="what", required=True)
+    agsub.add_parser("list", help="agents, versions, tool availability on this machine, required configuration")
+    g2 = agsub.add_parser("discover", help="capabilities (filter by capability, tool or output contract)")
+    g2.add_argument("--capability")
+    g2.add_argument("--tool")
+    g2.add_argument("--contract")
+    g3 = agsub.add_parser("run", help="run the Master Survey Orchestrator on a package (file-based agents)")
+    g3.add_argument("package")
+    g3.add_argument("--runs-dir", required=True)
+    g3.add_argument("--device-cal")
+    g3.add_argument("--mount-cal")
+    g3.add_argument("--damage-model", help="damage model directory (chosen by the engineer)")
+    g3.add_argument("--asset-model")
+    g3.add_argument("--review-events")
+    g3.add_argument("--sample-interval", type=float, default=0.5)
+    ag.set_defaults(fn=_cmd_agents)
 
     a = ap.parse_args(argv)
     return a.fn(a)

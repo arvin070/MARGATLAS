@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+from .agents import AgentAvailability, AgentResult, AgentSpec, AgentTask, ReadinessReport
 from .alignment import AlignedGnssSample, AlignmentSummary
 from .assessment import HazardAssessment, InterventionRecommendation, SegmentCondition
 from .calibration import IntrinsicsReport, MountCalibration
@@ -83,6 +84,11 @@ CONTRACTS = {
         HazardAssessment,
         SegmentCondition,
         InterventionRecommendation,
+        AgentSpec,
+        AgentTask,
+        ReadinessReport,
+        AgentResult,
+        AgentAvailability,
     )
 }
 

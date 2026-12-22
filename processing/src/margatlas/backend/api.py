@@ -21,7 +21,7 @@ from ..contracts.common import new_id
 from ..contracts.derived import ReviewEvent
 from ..exports.evidence import EvidenceUnavailable, read_evidence
 from ..privacy.redact import redact_jpeg
-from . import security
+from . import queries, security
 from .config import Settings
 from .db import has_postgis, make_engine, sessions
 from .jobs import audit, enqueue
@@ -1078,84 +1078,15 @@ def create_app(settings: Settings) -> FastAPI:
 
     # ---------------------------------------------------------------- M17 historical survey intelligence
     def _decisions(s, ids: list[str]) -> list[dict]:
-        names = dict(s.execute(select(User.id, User.username)).all())
-        rows = s.scalars(
-            select(HistoryDecision)
-            .where(HistoryDecision.reference_survey_id.in_(ids) | HistoryDecision.survey_id.in_(ids))
-            .order_by(HistoryDecision.created_at)
-        )
-        return [
-            {
-                "id": d.id,
-                "kind": d.kind,
-                "layer": d.layer,
-                "reference_survey_id": d.reference_survey_id,
-                "reference_record_id": d.reference_record_id,
-                "survey_id": d.survey_id,
-                "record_id": d.record_id,
-                "comment": d.comment,
-                "decided_by_name": names.get(d.decided_by),
-                "decided_role": d.decided_role,
-                "created_at": d.created_at.astimezone(UTC).isoformat(),
-            }
-            for d in rows
-        ]
+        return queries.decisions(s, ids)
 
     def _interventions(s, ids: list[str]) -> list[dict]:
-        names = dict(s.execute(select(User.id, User.username)).all())
-        return [
-            {
-                "id": m.id,
-                "survey_id": m.survey_id,
-                "chainage_start_m": m.chainage_start_m,
-                "chainage_end_m": m.chainage_end_m,
-                "intervention": m.intervention,
-                "performed_on": m.performed_on.isoformat(),
-                "recommendation_id": m.recommendation_id,
-                "record_ids": m.record_ids,
-                "notes": m.notes,
-                "recorded_by_name": names.get(m.recorded_by),
-                "recorded_at": m.recorded_at.astimezone(UTC).isoformat(),
-            }
-            for m in s.scalars(
-                select(MaintenanceIntervention)
-                .where(MaintenanceIntervention.survey_id.in_(ids))
-                .order_by(MaintenanceIntervention.performed_on)
-            )
-        ]
+        return queries.interventions(s, ids)
 
     @app.get("/history/candidates")
     def history_candidates(survey_id: str, u: User = Depends(need("read")), s=Depends(db)):
         """Other visible surveys that follow the same road (bounding boxes overlap and M17 alignment overlaps)."""
-        from ..exports.collect import collect
-        from ..history.align import align
-
-        ref = survey_visible(s, u, survey_id)
-        q = select(Survey).where(Survey.survey_id != survey_id)
-        if not security.allowed(u.role, "read_all_surveys"):
-            q = q.where(Survey.uploaded_by == u.id)
-        out = []
-        if ref.min_lon is None:
-            return out
-        pad = 0.001
-        rd = collect(s, survey_id)
-        for v in s.scalars(q.order_by(Survey.uploaded_at)):
-            if v.min_lon is None or v.max_lon < ref.min_lon - pad or v.min_lon > ref.max_lon + pad:
-                continue
-            if v.max_lat < ref.min_lat - pad or v.min_lat > ref.max_lat + pad:
-                continue
-            al, _ = align(rd, collect(s, v.survey_id))
-            out.append(
-                {
-                    "survey_id": v.survey_id,
-                    "data_status": v.data_status,
-                    "capture_started_utc": (v.manifest or {}).get("capture", {}).get("started_utc"),
-                    "alignment_status": al.status,
-                    "overlap_fraction": al.overlap_fraction,
-                    "direction": al.direction,
-                }
-            )
-        return out
+        return queries.history_candidates(s, u, survey_visible(s, u, survey_id))
 
     @app.get("/history/compare")
     def history_compare(reference: str, compared: str, u: User = Depends(need("read")), s=Depends(db)):
@@ -1302,10 +1233,7 @@ def create_app(settings: Settings) -> FastAPI:
 
     # ---------------------------------------------------------------- M20 CoWorker (read-only, evidence-grounded)
     def _visible_ids(s, u: User) -> list[str]:
-        q = select(Survey.survey_id).order_by(Survey.uploaded_at)
-        if not security.allowed(u.role, "read_all_surveys"):
-            q = q.where(Survey.uploaded_by == u.id)
-        return list(s.scalars(q))
+        return queries.visible_ids(s, u)
 
     coworker_interpreter = None
 

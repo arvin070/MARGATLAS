@@ -670,3 +670,41 @@ Inspection and test baseline before any agent code, at `39da05c`: [AGENTS_BASELI
   environment, Ollama 0.40.22 with `qwen3:8b`.
 * No agent module is implemented yet. Proposed roster, coordination design and module order (draft, awaiting
   approval): [AGENTS_PROPOSAL.md](AGENTS_PROPOSAL.md).
+
+## M21 — Agent framework and registration — **at acceptance gate (2026-12-22), synthetic data only**
+
+### Delivered
+* Typed contracts (`contracts/agents.py`, 5 new JSON Schemas): AgentSpec, AgentTask, ReadinessReport, AgentResult,
+  AgentAvailability.
+* BaseAgent with every required element: identity, capabilities, input and output schemas, allowed tools,
+  dependencies, resources, execution status, evidence, confidence and uncertainty, errors, version.
+* Explicit states READY / RUNNING / COMPLETED / SKIPPED / BLOCKED / FAILED / REVIEW_REQUIRED, enforced by the
+  contracts.
+* Agent registry with consistency checks, dependency planning and capability discovery. Availability is
+  tool-probe based; `last_state` is set only by a real execution.
+* 19 allow-listed adapters over the M01–M20 engines.
+* The 14 agents of the team's roster. The AI Government CoWorker is the existing M20 CoWorker (`coworker.service.ask`),
+  not a new assistant.
+* `margatlas agents list | discover | run`.
+* The history and visibility queries moved from `api.create_app` to `backend/queries.py`, shared by the API and the
+  agents (behaviour unchanged; all M14–M20 tests pass).
+
+### Verified (executed 2026-12-22)
+| Check | Result |
+|---|---|
+| `tests/test_agents.py` + `tests/test_agents_db.py` | 12 passed: registration, discovery, input validation, tool invocation, missing prerequisites, failed execution, pipeline parity, tamper detection, database agents |
+| Full gate `scripts/check.sh` | 369 passed, 1 skipped (PostGIS not installed locally); dashboard 41 + 13 passed; schemas 45 up to date |
+| Parity | agent run ids identical to `run_pipeline` for all 10 stages that ran (synthetic video survey, test-double detections) |
+| Real damage model through the agents (`rddfrcnn-6c7e7729eeac`, CPU) | ran in 180 s on a 40 s synthetic video; 0 detections, so tracking SKIPPED and geolocation BLOCKED; results in `docs/benchmarks/m21/` |
+
+Per-agent implementation status: [AGENTS.md](AGENTS.md).
+
+### Not verified / limitations
+* The agents are not yet called by the backend worker, API or dashboard; the backend still runs `run_pipeline`.
+* The Infrastructure Asset Agent has only ever been BLOCKED (no asset model).
+* Road Geometry measured no width in any agent run: the synthetic package video is not a rendered road.
+* Tracking and geolocation have processed only test-double detections, never a real detector's output.
+* Per-agent memory is not measured; only the M18 whole-pipeline peaks exist.
+* There is no field data.
+* Observation: on the featureless synthetic video, the existing M13 edge / shoulder rules produced 6 low-confidence
+  "verify on site" recommendations although no width was measured (pre-existing behaviour, not changed in M21).

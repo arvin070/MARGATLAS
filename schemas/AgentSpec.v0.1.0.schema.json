@@ -1,0 +1,344 @@
+{
+  "$defs": {
+    "Capability": {
+      "additionalProperties": false,
+      "properties": {
+        "description": {
+          "minLength": 1,
+          "title": "Description",
+          "type": "string"
+        },
+        "name": {
+          "pattern": "^[a-z][a-z0-9_]*$",
+          "title": "Name",
+          "type": "string"
+        },
+        "optional": {
+          "default": false,
+          "description": "the agent still completes when this capability is missing",
+          "title": "Optional",
+          "type": "boolean"
+        },
+        "tools": {
+          "description": "tools used; empty only for coordination",
+          "items": {
+            "type": "string"
+          },
+          "title": "Tools",
+          "type": "array"
+        }
+      },
+      "required": [
+        "name",
+        "description"
+      ],
+      "title": "Capability",
+      "type": "object"
+    },
+    "InputKind": {
+      "enum": [
+        "survey_package",
+        "run",
+        "device_calibration",
+        "mount_calibration",
+        "damage_model",
+        "asset_model",
+        "review_events",
+        "db_session",
+        "user",
+        "question",
+        "survey_record"
+      ],
+      "title": "InputKind",
+      "type": "string"
+    },
+    "InputSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "contract": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "contract the input is validated against, if any",
+          "title": "Contract"
+        },
+        "description": {
+          "minLength": 1,
+          "title": "Description",
+          "type": "string"
+        },
+        "kind": {
+          "$ref": "#/$defs/InputKind"
+        },
+        "name": {
+          "pattern": "^[a-z][a-z0-9_]*$",
+          "title": "Name",
+          "type": "string"
+        },
+        "required": {
+          "default": true,
+          "title": "Required",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "name",
+        "kind",
+        "description"
+      ],
+      "title": "InputSpec",
+      "type": "object"
+    },
+    "OutputSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "contracts": {
+          "description": "record contracts written (registry names)",
+          "items": {
+            "type": "string"
+          },
+          "title": "Contracts",
+          "type": "array"
+        },
+        "description": {
+          "minLength": 1,
+          "title": "Description",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "run_directory",
+            "report",
+            "answer",
+            "summary"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "name": {
+          "pattern": "^[a-z][a-z0-9_]*$",
+          "title": "Name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "kind",
+        "description"
+      ],
+      "title": "OutputSpec",
+      "type": "object"
+    },
+    "ResourceRequirements": {
+      "additionalProperties": false,
+      "properties": {
+        "database": {
+          "default": false,
+          "title": "Database",
+          "type": "boolean"
+        },
+        "gpu": {
+          "default": "none",
+          "enum": [
+            "none",
+            "optional",
+            "required"
+          ],
+          "title": "Gpu",
+          "type": "string"
+        },
+        "network": {
+          "const": false,
+          "default": false,
+          "title": "Network",
+          "type": "boolean"
+        },
+        "peak_ram_basis": {
+          "description": "the measurement behind peak_ram_mib, or why there is no per-agent measurement",
+          "minLength": 1,
+          "title": "Peak Ram Basis",
+          "type": "string"
+        },
+        "peak_ram_mib": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Peak Ram Mib"
+        },
+        "sequential": {
+          "const": true,
+          "default": true,
+          "title": "Sequential",
+          "type": "boolean"
+        },
+        "vram_mib": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Vram Mib"
+        }
+      },
+      "required": [
+        "peak_ram_basis"
+      ],
+      "title": "ResourceRequirements",
+      "type": "object"
+    }
+  },
+  "$id": "https://margatlas.local/schemas/AgentSpec.v0.1.0.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "after": {
+      "description": "agents whose outputs are used when present",
+      "items": {
+        "type": "string"
+      },
+      "title": "After",
+      "type": "array"
+    },
+    "agent_id": {
+      "pattern": "^[a-z][a-z0-9_]{2,47}$",
+      "title": "Agent Id",
+      "type": "string"
+    },
+    "allowed_tools": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Allowed Tools",
+      "type": "array"
+    },
+    "capabilities": {
+      "items": {
+        "$ref": "#/$defs/Capability"
+      },
+      "minItems": 1,
+      "title": "Capabilities",
+      "type": "array"
+    },
+    "inputs": {
+      "items": {
+        "$ref": "#/$defs/InputSpec"
+      },
+      "title": "Inputs",
+      "type": "array"
+    },
+    "name": {
+      "minLength": 1,
+      "title": "Name",
+      "type": "string"
+    },
+    "never": {
+      "description": "actions the agent must never take",
+      "items": {
+        "type": "string"
+      },
+      "title": "Never",
+      "type": "array"
+    },
+    "number": {
+      "description": "role number in the M21 roster",
+      "maximum": 99,
+      "minimum": 1,
+      "title": "Number",
+      "type": "integer"
+    },
+    "outputs": {
+      "items": {
+        "$ref": "#/$defs/OutputSpec"
+      },
+      "title": "Outputs",
+      "type": "array"
+    },
+    "requires": {
+      "description": "agents whose outputs are required",
+      "items": {
+        "type": "string"
+      },
+      "title": "Requires",
+      "type": "array"
+    },
+    "resources": {
+      "$ref": "#/$defs/ResourceRequirements"
+    },
+    "reuses": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "existing MARGATLAS component the agent wraps",
+      "title": "Reuses"
+    },
+    "role": {
+      "minLength": 1,
+      "title": "Role",
+      "type": "string"
+    },
+    "validation_evidence": {
+      "enum": [
+        "field",
+        "public_dataset",
+        "synthetic_only",
+        "none"
+      ],
+      "title": "Validation Evidence",
+      "type": "string"
+    },
+    "validation_ref": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "document with the evidence behind the label",
+      "title": "Validation Ref"
+    },
+    "version": {
+      "pattern": "^\\d+\\.\\d+\\.\\d+$",
+      "title": "Version",
+      "type": "string"
+    }
+  },
+  "required": [
+    "agent_id",
+    "number",
+    "name",
+    "version",
+    "role",
+    "capabilities",
+    "resources",
+    "validation_evidence"
+  ],
+  "title": "AgentSpec",
+  "type": "object"
+}

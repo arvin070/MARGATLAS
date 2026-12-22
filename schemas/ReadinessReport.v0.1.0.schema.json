@@ -1,0 +1,116 @@
+{
+  "$defs": {
+    "MissingCapability": {
+      "additionalProperties": false,
+      "properties": {
+        "capability": {
+          "minLength": 1,
+          "title": "Capability",
+          "type": "string"
+        },
+        "reason": {
+          "minLength": 1,
+          "title": "Reason",
+          "type": "string"
+        },
+        "unblock": {
+          "minLength": 1,
+          "title": "Unblock",
+          "type": "string"
+        }
+      },
+      "required": [
+        "capability",
+        "reason",
+        "unblock"
+      ],
+      "title": "MissingCapability",
+      "type": "object"
+    },
+    "MissingInput": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "reason": {
+          "minLength": 1,
+          "title": "Reason",
+          "type": "string"
+        },
+        "unblock": {
+          "description": "what a person or another agent must do to provide it",
+          "minLength": 1,
+          "title": "Unblock",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "reason",
+        "unblock"
+      ],
+      "title": "MissingInput",
+      "type": "object"
+    }
+  },
+  "$id": "https://margatlas.local/schemas/ReadinessReport.v0.1.0.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "agent_id": {
+      "pattern": "^[a-z][a-z0-9_]{2,47}$",
+      "title": "Agent Id",
+      "type": "string"
+    },
+    "checked_utc": {
+      "format": "date-time",
+      "title": "Checked Utc",
+      "type": "string"
+    },
+    "missing": {
+      "items": {
+        "$ref": "#/$defs/MissingInput"
+      },
+      "title": "Missing",
+      "type": "array"
+    },
+    "missing_capabilities": {
+      "items": {
+        "$ref": "#/$defs/MissingCapability"
+      },
+      "title": "Missing Capabilities",
+      "type": "array"
+    },
+    "skip_reason": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Skip Reason"
+    },
+    "state": {
+      "enum": [
+        "READY",
+        "BLOCKED",
+        "SKIPPED"
+      ],
+      "title": "State",
+      "type": "string"
+    }
+  },
+  "required": [
+    "agent_id",
+    "state",
+    "checked_utc"
+  ],
+  "title": "ReadinessReport",
+  "type": "object"
+}

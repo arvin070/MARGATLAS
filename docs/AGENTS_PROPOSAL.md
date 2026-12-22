@@ -1,6 +1,8 @@
 # Hybrid multi-agent layer: proposed design (DRAFT for approval, 2026-12-22)
 
-**Status: proposal only. No agent code exists.** Baseline: [AGENTS_BASELINE.md](AGENTS_BASELINE.md).
+**Status: superseded (2026-12-22).** The team's M21 brief defined a different roster of 14 agents, now implemented:
+see [AGENTS.md](AGENTS.md). This draft is kept for the record; its open decisions are answered there where M21 needed
+them (failure isolation in the orchestrator; no LLM outside the reused CoWorker). Baseline: [AGENTS_BASELINE.md](AGENTS_BASELINE.md).
 
 ## 1. What an "agent" means here
 

@@ -1,0 +1,134 @@
+{
+  "$defs": {
+    "AgentState": {
+      "enum": [
+        "READY",
+        "RUNNING",
+        "COMPLETED",
+        "SKIPPED",
+        "BLOCKED",
+        "FAILED",
+        "REVIEW_REQUIRED"
+      ],
+      "title": "AgentState",
+      "type": "string"
+    },
+    "MissingCapability": {
+      "additionalProperties": false,
+      "properties": {
+        "capability": {
+          "minLength": 1,
+          "title": "Capability",
+          "type": "string"
+        },
+        "reason": {
+          "minLength": 1,
+          "title": "Reason",
+          "type": "string"
+        },
+        "unblock": {
+          "minLength": 1,
+          "title": "Unblock",
+          "type": "string"
+        }
+      },
+      "required": [
+        "capability",
+        "reason",
+        "unblock"
+      ],
+      "title": "MissingCapability",
+      "type": "object"
+    }
+  },
+  "$id": "https://margatlas.local/schemas/AgentAvailability.v0.1.0.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "What capability discovery can say about an agent on this machine, without running it. Tool availability is\nnot operation: ``last_state`` is set only by an actual execution, and ``needs_configuration`` lists the inputs\nthat must be provided per survey (calibrations, models, database, question).",
+  "properties": {
+    "agent_id": {
+      "pattern": "^[a-z][a-z0-9_]{2,47}$",
+      "title": "Agent Id",
+      "type": "string"
+    },
+    "environment": {
+      "enum": [
+        "tools_available",
+        "degraded",
+        "tools_unavailable"
+      ],
+      "title": "Environment",
+      "type": "string"
+    },
+    "last_state": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/AgentState"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "name": {
+      "title": "Name",
+      "type": "string"
+    },
+    "needs_configuration": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Needs Configuration",
+      "type": "array"
+    },
+    "number": {
+      "title": "Number",
+      "type": "integer"
+    },
+    "reuses": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Reuses"
+    },
+    "unavailable": {
+      "items": {
+        "$ref": "#/$defs/MissingCapability"
+      },
+      "title": "Unavailable",
+      "type": "array"
+    },
+    "validation_evidence": {
+      "enum": [
+        "field",
+        "public_dataset",
+        "synthetic_only",
+        "none"
+      ],
+      "title": "Validation Evidence",
+      "type": "string"
+    },
+    "version": {
+      "pattern": "^\\d+\\.\\d+\\.\\d+$",
+      "title": "Version",
+      "type": "string"
+    }
+  },
+  "required": [
+    "agent_id",
+    "number",
+    "name",
+    "version",
+    "environment",
+    "validation_evidence"
+  ],
+  "title": "AgentAvailability",
+  "type": "object"
+}

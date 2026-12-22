@@ -203,6 +203,15 @@ interpreter, optional local Ollama interpreter that only selects a tool), `answe
 grounding check), `service`, `evaluate`; migration `0003_context` (append-only context layer with source and
 licence); API `/coworker/ask`, `/context/features`; dashboard *CoWorker*. Details: [COWORKER.md](COWORKER.md).
 
+## Implemented (M21) — `processing/src/margatlas/agents/`
+
+`contracts.agents` (AgentSpec, AgentTask, ReadinessReport, AgentResult, AgentAvailability), `base` (BaseAgent, shared
+AgentContext, input validation, explicit states), `tools` + `adapters` (19 allow-listed tools over the M01–M20 engines,
+availability probes, logged calls, run reuse), `inspect` (read-only record / evidence / uncertainty scans), `roster` (13
+specialists), `orchestrator` (agent 1), `registry` (registration checks, planning, capability discovery);
+`backend/queries.py` (history and visibility queries shared with the API); CLI `margatlas agents`. Not yet called by
+the worker, API or dashboard. Details and the per-agent status: [AGENTS.md](AGENTS.md).
+
 ## Design decisions
 
 * One package directory per survey, CSV for high-rate streams (append-friendly on the phone, streamable
@@ -235,8 +244,9 @@ licence); API `/coworker/ask`, `/context/features`; dashboard *CoWorker*. Detail
 * Fused positions never claim more precision than the pose (correlated errors); unprojectable detections keep null
   positions.
 * No queues, agents, SLAM or 3D reconstruction; stages run sequentially to fit 6 GB VRAM / 15 GiB RAM.
-  (2026-12-22: the multi-agent upgrade revisits only the "agents" part of this decision, see
-  [AGENTS_BASELINE.md](AGENTS_BASELINE.md). No SLAM or 3D reconstruction, and stages still run sequentially.)
+  (2026-12-22, M21: deterministic agents can coordinate the stages through the library and CLI, while the worker
+  still uses `run_pipeline`; see [AGENTS.md](AGENTS.md). They run one at a time and none is a language model. Still
+  no SLAM or 3D reconstruction.)
 * Explainability is structural: hazard priority score must equal the sum of named factor contributions.
 * The dashboard shows origin (real / synthetic / unknown) and verification as separate labels, shows missing values as
   unavailable rather than zero, uses no basemap by default (no location data leaves the machine), and builds
@@ -249,3 +259,6 @@ licence); API `/coworker/ask`, `/context/features`; dashboard *CoWorker*. Detail
   templated from records with citations, and numbers that are not in the records block the answer.
 
 See [CONTRACTS.md](CONTRACTS.md) and [DATA_EXCHANGE.md](DATA_EXCHANGE.md).
+* Agents (M21) never measure: measurements come only from the engines they wrap. An agent's state is set only by a
+  readiness check or an execution, never by the existence of its class; missing inputs are named with how to unblock
+  them; a failure blocks only the agents that need its output.
