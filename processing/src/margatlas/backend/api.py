@@ -146,7 +146,7 @@ class AskIn(BaseModel):
 
 
 class ContextImportIn(BaseModel):
-    kind: Literal["school", "bus_stop", "hospital", "market", "junction"]
+    kind: Literal["school", "bus_stop", "hospital", "market", "junction", "crossing"]
     source: str = Field(min_length=3, max_length=200, description="where the locations come from")
     licence: str = Field(min_length=2, max_length=100, description="licence of the source data")
     data_status: Literal["recorded", "synthetic"]
@@ -570,6 +570,16 @@ def create_app(settings: Settings) -> FastAPI:
                 "shared_record_key": r.key,
             })  # fmt: skip
         return {"survey_id": survey_id, "records": out}
+
+    @app.get("/surveys/{survey_id}/safety")
+    def survey_safety(survey_id: str, u: User = Depends(need("read")), s=Depends(db)):
+        """M25 infrastructure hazard indicators for two-wheeler riders and pedestrians: explainable screening priorities
+        and inspection recommendation categories (all pending engineer review), history (new / persistent /
+        potentially resolved) and the categories that are not assessed. Not an official safety or pavement index."""
+        from ..safety.service import safety_report
+
+        survey_visible(s, u, survey_id)
+        return safety_report(s, u, survey_id, settings_safety_config)
 
     @app.get("/jobs/{job_id}/execution")
     def job_execution(job_id: str, u: User = Depends(need("read")), s=Depends(db)):
@@ -1328,6 +1338,9 @@ def create_app(settings: Settings) -> FastAPI:
         return queries.visible_ids(s, u)
 
     coworker_interpreter = None
+    settings_safety_config = (
+        Path(os.environ["MARGATLAS_SAFETY_CONFIG"]) if os.environ.get("MARGATLAS_SAFETY_CONFIG") else None
+    )
 
     @app.post("/coworker/ask")
     def coworker_ask(body: AskIn, request: Request, u: User = Depends(need("read")), s=Depends(db)):

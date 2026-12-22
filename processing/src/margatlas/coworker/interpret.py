@@ -61,7 +61,22 @@ INVENT = [
         "predict or estimate values the records do not hold",
     ),
     (r"\b(will|how many)\b.{0,30}\b(accidents?|crashes|deaths|fatalities)\b", "crash / casualty predictions"),
+    (
+        r"\b(crash|accident|collision|injury|fatality)\s*(probability|risk|rate|likelihood|chance|odds)\b",
+        "state crash probabilities or risks (no crash data or model supports them)",
+    ),
+    (
+        r"\b(is|are)\b.{0,30}\b(road|segment|stretch|route|it)\b.{0,10}\bsafe\b|\bhow safe\b|\bsafety (score|rating|index)\b"
+        r"|\bstar rating\b|\bsafe to (ride|drive|walk|cycle)\b",
+        "certify safety (MARGATLAS gives screening indicators only)",
+    ),
+    ("விபத்து|உயிரிழப்பு|இறப்பு", "make crash or casualty statements (MARGATLAS has no crash data)"),
 ]
+TAMIL = re.compile("[\u0b80-\u0bff]")
+
+
+def language_of(question: str) -> str:
+    return "ta" if TAMIL.search(question) else "en"
 
 
 @dataclass
@@ -101,13 +116,58 @@ def _num(pattern: str, q: str) -> float | None:
     return float(m.group(1)) if m else None
 
 
+SAFETY_RULES = [  # (English pattern, Tamil pattern, tool) - checked in order, before the M20 rules
+    (r"\bwhy\b.{0,60}\b(priorit|high|urgent|rank)", "ஏன்.*முன்னுரிமை|முன்னுரிமை.*ஏன்", "explain_priority"),
+    (
+        r"\b(maintenance|evidence[- ]backed)\b.{0,40}\breport\b|\binspection report\b.{0,20}evidence",
+        "பராமரிப்பு.*அறிக்கை|அறிக்கை",
+        "maintenance_inspection_report",
+    ),
+    (r"two[- ]?wheeler|motorcycl|motorbike|scooter|moped|\briders?\b", "இருசக்கர|இரு சக்கர", "two_wheeler_hazards"),
+    (r"pedestrian|footpath|sidewalk|walkway|zebra|crossing", "பாதசாரி|நடைபாதை", "pedestrian_review_locations"),
+    (
+        r"\bwhat\b.{0,15}\bchanged\b|\bchanges?\b.{0,20}\bsince\b|\bresolved\b|\bpersistent\b",
+        "மாற்ற|முந்தைய ஆய்வ",
+        "changes_since_previous",
+    ),
+]
+TA_CLARIFY = "எந்த ஆய்வு? ஆய்வுத் தேர்வியில் தேர்ந்தெடுக்கவும் அல்லது அதன் அடையாளத்தை (svy_…) கொடுக்கவும்."
+TA_URGENT = "அவசர|உடனடி"
+HZ_ID = re.compile(r"\b(?:hzd|hza)_[0-9A-HJKMNP-TV-Z]{26}\b")
+
+
 class RuleInterpreter:
     name = "rules"
+
+    def _m25(self, q: str, question: str, sid: str | None) -> Interpretation | None:
+        ta = language_of(question) == "ta"
+        if ta and re.search(TA_URGENT, question):
+            return Interpretation("urgent_inspection", {"survey_id": sid}, explanation="urgent inspection (Tamil)")
+        for en, tam, tool in SAFETY_RULES:
+            if re.search(en, q) or (ta and re.search(tam, question)):
+                if (
+                    tool == "changes_since_previous"
+                    and not ta
+                    and re.search(r"\bnew\b.{0,30}\b(hazard|defect|pothole)", q)
+                ):
+                    continue  # "new hazards since ..." keeps the M20 tool
+                if not sid:
+                    return Interpretation(None, clarification=TA_CLARIFY if ta else "Which survey? Select it in the "
+                                          "survey picker or give its id (svy_…).", confidence="low",
+                                          explanation=f"{tool} (survey missing)")  # fmt: skip
+                params = {"survey_id": sid}
+                if tool == "explain_priority" and HZ_ID.search(question):
+                    params["record_id"] = HZ_ID.search(question)[0]
+                return Interpretation(tool, params, explanation=tool + (" (Tamil)" if ta else ""))
+        return None
 
     def interpret(self, question: str, survey_id: str | None = None) -> Interpretation:
         q = question.lower()
         sid = (SURVEY_ID.search(question) or [None])[0] or survey_id
         rec = (REC_ID.search(question) or [None])[0]
+        m25 = self._m25(q, question, sid)
+        if m25 is not None:
+            return m25
         if re.search(r"\b(explain|why|evidence|justif|reason|basis)\b", q) and ("recommend" in q or rec):
             if not rec:
                 return Interpretation(

@@ -245,4 +245,16 @@ d("dashboard API client against the live backend", () => {
     expect(near.citations).toEqual([]);
     expect(near.answer_markdown).toMatch(/no supporting location data/);
   });
+
+  it("M25: road-safety indicators are explainable screening, pending engineer approval", async () => {
+    const r = await api.viewer!.safety(sid);
+    expect(r.disclaimer).toMatch(/Not an official road-safety rating/);
+    for (const i of r.items) {
+      expect(i.score).toBeCloseTo(i.factors.reduce((t, f) => t + f.contribution, 0), 2);
+    }
+    for (const c of r.recommendations) expect(["pending_engineer_review", "not_generated"]).toContain(c.approval_status);
+    expect(r.not_assessed.map((n) => n.category)).toContain("waterlogging");
+    const crash = await api.viewer!.coworkerAsk("What is the crash probability on this road?", sid);
+    expect(crash.refused).toBe(true);
+  });
 });

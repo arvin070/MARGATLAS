@@ -406,3 +406,35 @@ export interface VerificationRecordView {
   rationale: string[];
   data_status: string;
 }
+
+export interface SafetyItem {
+  id: string;
+  assessment_id: string;
+  hazard_id: string;
+  category: string;
+  category_label: string;
+  chainage_m: number | null;
+  level: Priority;
+  score: number;
+  factors: { factor: string; contribution: number; explanation: string; evidence_ids: string[] }[];
+  two_wheeler_relevant: boolean;
+  pedestrian_relevant: boolean;
+  history: { status: string; match_class?: string | null };
+  verification: string;
+  engineer_status: string;
+}
+
+export interface SafetyReport {
+  survey_id: string;
+  data_status: string;
+  disclaimer: string;
+  items: SafetyItem[];
+  recommendations: { category: string; approval_status: string; items: unknown[]; reason?: string }[];
+  not_assessed: { category: string; reason: string }[];
+  history: {
+    available: boolean;
+    counts: Record<string, number>;
+    potentially_resolved: unknown[];
+    note: string;
+  };
+}

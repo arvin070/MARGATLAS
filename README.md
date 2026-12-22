@@ -54,7 +54,9 @@ it cannot approve or change anything.
         ├─ M17 survey history (repeat-survey alignment, conservative matching)          docs/HISTORY.md
         ├─ M18 evaluation framework, privacy redaction, security hardening              docs/EVALUATION.md, docs/SECURITY.md
         ├─ M20 CoWorker: questions → allow-listed read-only tools → cited answers       docs/COWORKER.md
-        └─ M21 agents: 14 deterministic agents over these engines (no LLM per agent)     docs/AGENTS.md
+        ├─ M21–M23 agents: 14 deterministic agents, orchestration, shared intelligence  docs/AGENTS.md, ORCHESTRATION.md, MESSAGING.md
+        ├─ M24 evidence verification and conflict resolution                           docs/VERIFICATION.md
+        └─ M25 road-safety indicators for two-wheelers and pedestrians (screening)      docs/SAFETY.md
 ```
 
 Details: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) (module list and design decisions), and
@@ -173,5 +175,5 @@ See [docs/STATUS.md](docs/STATUS.md) for the full status. Main blockers:
 Docs index: [ARCHITECTURE](docs/ARCHITECTURE.md) · [STATUS](docs/STATUS.md) · [ROADMAP](docs/ROADMAP.md) ·
 [CONTRACTS](docs/CONTRACTS.md) · [MOBILE](docs/MOBILE.md) · [BACKEND](docs/BACKEND.md) · [DASHBOARD](docs/DASHBOARD.md) ·
 [EXPORTS](docs/EXPORTS.md) · [HISTORY](docs/HISTORY.md) · [EVALUATION](docs/EVALUATION.md) · [SECURITY](docs/SECURITY.md) ·
-[PILOT_PROTOCOL](docs/PILOT_PROTOCOL.md) · [COWORKER](docs/COWORKER.md) · [AGENTS](docs/AGENTS.md) · module docs (INGEST, ALIGNMENT, CALIBRATION, DAMAGE, ASSETS, WIDTH, TRACKING,
+[PILOT_PROTOCOL](docs/PILOT_PROTOCOL.md) · [COWORKER](docs/COWORKER.md) · [AGENTS](docs/AGENTS.md) · [ORCHESTRATION](docs/ORCHESTRATION.md) · [MESSAGING](docs/MESSAGING.md) · [VERIFICATION](docs/VERIFICATION.md) · [SAFETY](docs/SAFETY.md) · module docs (INGEST, ALIGNMENT, CALIBRATION, DAMAGE, ASSETS, WIDTH, TRACKING,
 POSITIONING, MOTION, HAZARD_FUSION, ASSESSMENT) in `docs/`.

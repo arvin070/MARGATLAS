@@ -7,7 +7,7 @@ from dataclasses import asdict
 from pydantic import ValidationError
 
 from .answer import UngroundedAnswer, compose_with_values
-from .interpret import Interpretation, RuleInterpreter, guard
+from .interpret import Interpretation, RuleInterpreter, guard, language_of
 from .tools import TOOLS, ToolContext
 
 
@@ -23,9 +23,12 @@ def ask(ctx: ToolContext, question: str, survey_id: str | None = None, interpret
         "data_status": [],
         "uncertainty_notes": [],
     }
+    lang = language_of(question)
+    out["language"] = lang
     why = guard(question)
     if why:
-        out |= {"refused": True, "answer_markdown": f"I can't do that: {why}"}
+        prefix = "இதற்குப் பதிலளிக்க இயலாது" if lang == "ta" else "I can't do that"
+        out |= {"refused": True, "answer_markdown": f"{prefix}: {why}"}
         return out
     it: Interpretation = interpreter.interpret(question, survey_id)
     out["interpretation"] = {
@@ -47,6 +50,7 @@ def ask(ctx: ToolContext, question: str, survey_id: str | None = None, interpret
         out["clarification_needed"] = True
         return out
     res = tool.fn(ctx, params)
+    res.language = lang
     out["tool_call"] = {"tool": tool.name, "params": params.model_dump()}
     values: set[str] = set()
     try:

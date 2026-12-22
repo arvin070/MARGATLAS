@@ -239,6 +239,14 @@ uncertainty), `pipeline` (task `hazard_verification`), `evaluate` (camera-only /
 against references); API `GET /surveys/{id}/verification`; dashboard *Evidence verification* panel. Details:
 [VERIFICATION.md](VERIFICATION.md).
 
+## Implemented (M25) — `processing/src/margatlas/safety/`
+
+`engine` (hazard categories from observed evidence only, configurable explainable screening priority for two-wheeler
+riders and pedestrians, seven inspection recommendation categories pending approval, history labels), `service` (DB
+loader); API `GET /surveys/{id}/safety`; CoWorker tools `two_wheeler_hazards`, `pedestrian_review_locations`,
+`explain_priority`, `changes_since_previous`, `maintenance_inspection_report` (English and Tamil); dashboard *Road
+safety*. Details: [SAFETY.md](SAFETY.md).
+
 ## Design decisions
 
 * One package directory per survey, CSV for high-rate streams (append-friendly on the phone, streamable
@@ -291,3 +299,5 @@ See [CONTRACTS.md](CONTRACTS.md) and [DATA_EXCHANGE.md](DATA_EXCHANGE.md).
   them; a failure blocks only the agents that need its output.
 * Verification never confirms: vibration alone is at most `vibration_only_unconfirmed`; a model verdict of
   `accepted_as_candidate` only orders the review queue; only engineers' ReviewEvents set the engineer status.
+* Road-safety outputs are infrastructure hazard indicators for screening, never an official safety or pavement index
+  or a crash probability; categories without a validated evidence source are "not assessed", never "absent".

@@ -45,6 +45,13 @@ mandatory `source`, `licence` and `data_status`. The table is append-only and au
 are used too, labelled "detection not validated". **No real school or bus-stop data has been imported**: it has to come
 from an authorised source with a known licence.
 
+## M25 additions
+
+Five read-only tools over the M25 road-safety report (two-wheeler hazards, pedestrian infrastructure review, why a
+priority, changes since the previous survey, evidence-backed maintenance inspection report), Tamil questions and
+answer headings (unreviewed wording), and refusals of crash-probability and safety-rating questions. See
+[SAFETY.md](SAFETY.md).
+
 ## Safety
 
 * **Read-only:** no tool writes. Requests to approve, reject, confirm, delete, change status, create users and so on

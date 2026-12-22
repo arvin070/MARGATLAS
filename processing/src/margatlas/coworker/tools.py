@@ -66,6 +66,7 @@ class ToolResult:
     empty_reason: str | None = None
     citations: list[Citation] = field(default_factory=list)
     data_status: set[str] = field(default_factory=set)
+    language: str = "en"  # answer language: en | ta (M25)
 
     def cite(self, layer: str, record_id: str, survey_id: str, label: str) -> str:
         for c in self.citations:
@@ -92,7 +93,7 @@ class NarrowParams(_P):
 
 
 class NearParams(_P):
-    kind: Literal["school", "bus_stop", "hospital", "market", "junction"]
+    kind: Literal["school", "bus_stop", "hospital", "market", "junction", "crossing"]
     radius_m: float = Field(100.0, gt=0, le=1000)
     survey_id: SurveyRef = None
 
@@ -626,3 +627,8 @@ TOOLS: dict[str, Tool] = {
         Tool("list_surveys", "Surveys the user may read.", ListParams, list_surveys),
     ]
 }
+
+# M25 road-safety tools (registered here so every interpreter sees the same allow-list)
+from .safety_tools import SAFETY_TOOLS  # noqa: E402
+
+TOOLS.update({t.name: t for t in SAFETY_TOOLS})

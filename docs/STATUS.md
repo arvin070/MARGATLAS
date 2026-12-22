@@ -806,3 +806,36 @@ vacuously in the full suite. A task targeted by the hook is now never restored.
 * The test doubles make no false camera detections, so camera-only looks perfect in the synthetic test.
 * The thresholds are design choices, not calibrated values.
 * The history factor is only available with the database.
+
+## M25 — Road safety and maintenance intelligence — **at acceptance gate (2026-12-22), synthetic data only**
+
+### Delivered
+* Infrastructure hazard indicators for two-wheeler riders and pedestrians (`safety/`). They are kept separate from
+  official road-safety and pavement indices.
+* Categories from observed evidence only. Waterlogging, drainage, signs and obstructed footpaths are **not assessed**
+  (no validated source), never inferred absent.
+* Configurable, explainable screening priority: the score is the exact sum of named factors — category, severity,
+  reliable dimensions, concentration, VRU exposure near schools / bus stops / crossings, history, M24 reliability,
+  engineer verification.
+* Seven inspection recommendation categories, all `pending_engineer_review`; drainage and signage are never generated.
+* History: new / persistent / possibly persistent / potentially resolved (site verification required); no forecasts.
+* API `GET /surveys/{id}/safety`.
+* Five new CoWorker tools for the brief's questions, in English and Tamil (keyword routing; Tamil headings,
+  **unreviewed wording**). Crash-probability, safety-rating and accident questions are refused. The CoWorker abstains
+  without data or access.
+* Dashboard *Road safety* page; context kind `crossing`.
+
+### Verified (executed 2026-12-22)
+| Check | Result |
+|---|---|
+| `tests/test_safety.py` | 7 passed (engine rules, API report, 12 questions in English and Tamil routed and grounded with existing record ids, refusals, abstentions, permissions) |
+| `tests/test_coworker.py` (M20) | 31 passed: no regression in the designed evaluation |
+| Dashboard | 44 unit + 14 integration tests passed |
+| Full gate `scripts/check.sh` | 408 passed, 1 skipped (PostGIS locally) |
+
+### Not verified / limitations
+* No field data, and no authorised school, bus-stop or crossing data.
+* Priority weights are uncalibrated design choices.
+* The Tamil wording has not been reviewed by a native speaker.
+* The local-LLM interpreter has not been evaluated on the new questions.
+* No crash-reduction claim is made.

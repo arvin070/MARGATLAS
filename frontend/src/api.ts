@@ -23,6 +23,7 @@ import type {
   SegmentCondition,
   SegmentFeature,
   UserRow,
+  SafetyReport,
   VerificationRecordView,
 } from "./types";
 
@@ -194,6 +195,11 @@ export class Api {
   }
   addIntervention(body: Omit<Intervention, "id" | "recorded_by_name" | "reference_chainage_start_m" | "reference_chainage_end_m"> & { record_ids?: string[] }) {
     return this.post<{ id: string }>("/history/interventions", body);
+  }
+
+  // ---- M25 road-safety indicators (screening; recommendations pending engineer approval)
+  safety(surveyId: string) {
+    return this.json<SafetyReport>(`/surveys/${enc(surveyId)}/safety`);
   }
 
   // ---- M24 evidence verification (model verdict; engineer status alongside, never merged)
