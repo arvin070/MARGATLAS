@@ -42,6 +42,52 @@ def test_scores_are_explainable_and_configurable(tmp_path):
         PriorityConfig.model_validate({"unknown_weight": 1})
 
 
+def test_unconfirmed_vibration_candidates_rank_below_seen_defects():
+    """Audit F4: a pothole felt by the IMU but never seen keeps a named, negative evidence discount, so it no longer
+    ranks with visually confirmed defects; an engineer's confirmation removes the discount."""
+    imu, seen, unver = (_a("V", "pothole_candidate_imu", ch=100.0), _a("S", ch=1000.0),
+                        _a("U", "pothole_candidate_imu", ch=2000.0))  # fmt: skip
+    ver = {"hzd_" + "V" * 26: {"verification_id": "vfy_V", "prediction_status": "vibration_only_unconfirmed"},
+           "hzd_" + "S" * 26: {"verification_id": "vfy_S", "prediction_status": "supported"}}  # fmt: skip
+    rep = assess(Inputs(SID, "synthetic", [imu, seen, unver], verification=ver), PriorityConfig())
+    by = {i["hazard_id"][4]: i for i in rep["items"]}
+    for k in "VU":
+        it = by[k]
+        disc = [f for f in it["factors"] if f["factor"] == "unconfirmed_evidence"]
+        assert len(disc) == 1 and disc[0]["contribution"] == -20.0  # half of category 20 + severity 20
+        assert "not visually confirmed" in disc[0]["explanation"] and it["score"] < 50 and it["level"] != "P2"
+        assert it["score"] == round(sum(f["contribution"] for f in it["factors"]), 2)
+    assert not any(f["factor"] == "unconfirmed_evidence" for f in by["S"]["factors"])
+    assert by["S"]["score"] > by["V"]["score"] and [i["hazard_id"][4] for i in rep["items"]][0] == "S"
+
+    conf = assess(Inputs(SID, "synthetic", [imu], verification=ver, engineer={"hzd_" + "V" * 26: "confirmed"}),
+                  PriorityConfig())["items"][0]  # fmt: skip
+    assert not any(f["factor"] == "unconfirmed_evidence" for f in conf["factors"])
+    full = assess(Inputs(SID, "synthetic", [imu], verification=ver),
+                  PriorityConfig(unconfirmed_vibration_weight=1.0))["items"][0]  # fmt: skip
+    assert not any(f["factor"] == "unconfirmed_evidence" for f in full["factors"])
+    with pytest.raises(ValueError):
+        PriorityConfig(unconfirmed_vibration_weight=1.5)
+
+
+@pytest.mark.parametrize("lang", ["en", "ta"])
+def test_coworker_shows_the_unconfirmed_discount_as_a_negative_grounded_number(lang):
+    from margatlas.coworker.answer import compose_with_values, ungrounded_numbers
+    from margatlas.coworker.tools import ToolResult
+
+    it = assess(Inputs(SID, "synthetic", [_a("V", "pothole_candidate_imu")]), PriorityConfig())["items"][0]
+    res = ToolResult("explain_priority", {"survey_id": SID}, language=lang)
+    row = {"citation": "C1", "hazard_citation": None, "level": it["level"], "score": it["score"],
+           "category_label": it["category_label"], "chainage_m": it["chainage_m"], "severity": it["severity"],
+           "verification": it["verification"], "engineer_status": it["engineer_status"],
+           "factors": [{k: f[k] for k in ("factor", "contribution", "explanation")} for f in it["factors"]]}  # fmt: skip
+    res.rows.append(row)
+    res.facts = {"items": 1, "config_version": "1.1.0"}
+    text, allowed = compose_with_values(res)
+    assert "unconfirmed evidence: -20.0" in text and "+-" not in text
+    assert ungrounded_numbers(text, allowed) == []
+
+
 def test_observed_evidence_only_and_human_decisions():
     x = Inputs(SID, "synthetic", [_a("A"), _a("B"), _a("C", t="speed_hump_candidate")],
                engineer={"hzd_" + "A" * 26: "rejected", "hzd_" + "B" * 26: "confirmed"})  # fmt: skip

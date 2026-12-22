@@ -10,7 +10,10 @@ Rules that cannot be configured away:
 * a record rejected by an engineer is excluded; an engineer's confirmation is a separate, named factor;
 * history is descriptive: new / persistent / possibly persistent / potentially resolved, with the match class; never a
   deterioration forecast;
-* the score is the exact sum of named contributions (explainable), with configurable weights.
+* the score is the exact sum of named contributions (explainable), with configurable weights;
+* a candidate felt by the IMU but not seen by the camera (M24 ``vibration_only_unconfirmed``, or an unverified
+  ``*_imu`` type) keeps only ``unconfirmed_vibration_weight`` of its category and severity weight, as a named negative
+  ``unconfirmed_evidence`` factor, until an engineer confirms it (audit finding F4).
 """
 
 from __future__ import annotations
@@ -74,7 +77,7 @@ class PriorityConfig(BaseModel):
     """Weights of the screening score (JSON file; the defaults are design choices, not calibrated on crash data)."""
 
     model_config = ConfigDict(extra="forbid")
-    version: str = "1.0.0"
+    version: str = "1.1.0"
     category: dict[str, float] = Field(default_factory=lambda: {"potholes_cracks": 20, "edge_failure": 18,
                                                                 "narrow_carriageway": 14, "damaged_shoulder": 16,
                                                                 "poor_surface": 10})  # fmt: skip
@@ -92,6 +95,9 @@ class PriorityConfig(BaseModel):
     measurement_reliability: dict[str, float] = Field(default_factory=lambda: {
         "supported": 8, "insufficient": 2, "conflicting": 2, "vibration_only_unconfirmed": 1, "not_verified": 0})  # fmt: skip
     engineer_confirmed: float = Field(10, ge=0)
+    unconfirmed_vibration_weight: float = Field(0.5, ge=0, le=1, description="share of the category and severity "
+                                                "weight kept by a vibration-only candidate until an engineer "
+                                                "confirms it (1 = no discount)")  # fmt: skip
     levels: dict[str, float] = Field(default_factory=lambda: {"P1": 70, "P2": 50, "P3": 30},
                                      description="minimum score per level; below P3 is P4")  # fmt: skip
     speed_review_min_hazards: int = Field(3, ge=2, description="hazards near one VRU place to suggest a speed review")
@@ -204,8 +210,18 @@ def assess(x: Inputs, cfg: PriorityConfig) -> dict:
         vstat = (ver or {}).get("prediction_status", "not_verified")
         add("measurement_reliability", cfg.measurement_reliability.get(vstat, 0), f"M24 evidence verification: "
             f"{vstat.replace('_', ' ')}", [(ver or {}).get("verification_id")])  # fmt: skip
-        if eng in ("confirmed", "corrected"):
+        engineer_ok = eng in ("confirmed", "corrected")
+        if engineer_ok:
             add("engineer_verification", cfg.engineer_confirmed, f"engineer {eng} this record", [a.get("subject_id")])
+        imu_only = vstat == "vibration_only_unconfirmed" or (
+            ver is None and str(a.get("hazard_type", "")).endswith("_imu")
+        )
+        if imu_only and not engineer_ok:
+            base = cfg.category.get(cat, 0) + cfg.severity.get(sev, 0)
+            add("unconfirmed_evidence", -(1 - cfg.unconfirmed_vibration_weight) * base,
+                f"vibration candidate, not visually confirmed: only {cfg.unconfirmed_vibration_weight:g} of the "
+                "category and severity weight counts until an engineer confirms it",
+                [(ver or {}).get("verification_id"), a.get("subject_id")])  # fmt: skip
         items.append({"assessment_id": aid, "hazard_id": a.get("subject_id"), "category": cat, "category_label": label, "hazard_type": a.get("hazard_type"), "chainage_m": a.get("chainage_m"),
                       "road_segment_id": a.get("road_segment_id"), "position": pos and [pos[0], pos[1]],
                       "position_sigma_m": pos and pos[2], "severity": sev, "factors": f,

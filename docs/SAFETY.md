@@ -46,6 +46,12 @@ crossing within 100 m, with the source and distance of the place; category relev
 pedestrians), history (persistent / possibly persistent / new), measurement reliability (M24 verdict) and human
 verification (engineer confirmed).
 * A record rejected by an engineer is excluded.
+* **Unconfirmed vibration candidates** (audit finding F4, fixed 2026-12-22; configuration 1.1.0). A pothole candidate
+  felt by the IMU but not seen by the camera carries a named negative factor, `unconfirmed_evidence`. That covers an
+  M24 `vibration_only_unconfirmed` verdict, or a `*_imu` type with no verification. The factor removes
+  `1 − unconfirmed_vibration_weight` (default 0.5) of its category and severity weight. With the defaults that is
+  −20 for a high-severity pothole candidate, which moves it out of P2. An engineer's confirmation removes the
+  discount; a weight of 1 turns it off. The dashboard and the CoWorker show the factor with its minus sign.
 * Weights and level thresholds are set in a JSON file (`PriorityConfig`; `MARGATLAS_SAFETY_CONFIG` for the API). The
   report carries the configuration version and digest.
 * The defaults are design choices, **not calibrated on crash or field data**.

@@ -56,7 +56,8 @@ export function Safety() {
                   <ul className="plain">
                     {i.factors.map((f) => (
                       <li key={f.factor}>
-                        +{f.contribution} {humanise(f.factor)}: {f.explanation}
+                        {f.contribution >= 0 ? "+" : ""}
+                        {f.contribution} {humanise(f.factor)}: {f.explanation}
                       </li>
                     ))}
                   </ul>

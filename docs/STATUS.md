@@ -936,3 +936,23 @@ The steps are in FIELD_SURVEY_REPORT.md.
 ### Not run
 * the e2e demonstration and CI after this change;
 * dashboard and Android tests (their code is unchanged).
+
+## Post-audit fix F4 — unconfirmed vibration candidates no longer rank P2 — **fixed (2026-12-22)**
+
+### Delivered
+* M25 `PriorityConfig` 1.1.0, new setting `unconfirmed_vibration_weight` (default 0.5, range 0–1).
+* A vibration-only candidate gets a named negative factor, `unconfirmed_evidence`. That means an M24
+  `vibration_only_unconfirmed` verdict, or an unverified `*_imu` type. The factor removes half of its category and
+  severity weight (−20 with the defaults) until an engineer confirms it.
+* Dashboard Safety view and CoWorker `explain_priority` print negative contributions with their sign (no "+-").
+* SAFETY.md and FINAL_PROJECT_AUDIT updated.
+
+### Verified (executed 2026-12-22, this laptop)
+| Check | Result |
+|---|---|
+| `tests/test_safety.py` | 10 passed (3 new) |
+| `scripts/check.sh` | 434 passed, 1 skipped (PostGIS); dashboard typecheck, 45 unit and 14 integration tests passed, build OK |
+
+### Not run
+* The live demo was not re-run, so the new scores of the demo's vibration candidates were not observed. The
+  expected value is 31–35 (P3), by arithmetic.

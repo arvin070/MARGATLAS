@@ -72,7 +72,7 @@ VALIDATED / BLOCKED / PLANNED. Full table with the evidence: [FINAL_STATUS.md](F
 | M10 geolocation | SYNTHETICALLY TESTED | integrated error measured today (§7) |
 | M11 motion | SYNTHETICALLY TESTED | — |
 | M12 hazard fusion | SYNTHETICALLY TESTED | — |
-| M13 assessment | SYNTHETICALLY TESTED | see finding F4 |
+| M13 assessment | SYNTHETICALLY TESTED | finding F4 fixed after the audit (in M25 ranking) |
 | M14 backend | SYNTHETICALLY TESTED | calibration-link bug fixed in M27; security finding F1 fixed after the audit |
 | M15 dashboard | SYNTHETICALLY TESTED | started and used in the browser today (§5) |
 | M16 exports | SYNTHETICALLY TESTED | verified by reading back (§7) |
@@ -82,7 +82,7 @@ VALIDATED / BLOCKED / PLANNED. Full table with the evidence: [FINAL_STATUS.md](F
 | M20 CoWorker | SYNTHETICALLY TESTED | asked live today (§5) |
 | M21–M23 agents, orchestration, messaging | SYNTHETICALLY TESTED | §4 |
 | M24 verification | SYNTHETICALLY TESTED | field evaluation: not run (no references) |
-| M25 road-safety indicators | SYNTHETICALLY TESTED | finding F4; Tamil unreviewed |
+| M25 road-safety indicators | SYNTHETICALLY TESTED | finding F4 fixed after the audit; Tamil unreviewed |
 | M26 observability | SYNTHETICALLY TESTED | Control Centre and health used live today |
 | M27 integration | SYNTHETICALLY TESTED | field pilot BLOCKED |
 
@@ -237,10 +237,15 @@ Plus hazard verification, evidence integrity and uncertainty: completed on both 
 ## 10. Known bugs and limitations
 
 **Open (found or confirmed in this audit):**
-* **F4. Priority of unconfirmed vibration candidates.** IMU-only pothole candidates get M13 severity "high" and the full
-  M25 defect-category weight, so they rank P2 although M24 classifies them `vibration_only_unconfirmed` (observed
-  live: scores 51–55). This is honest in the labels but questionable in the ranking. Weight by the verification
-  status.
+* **F4. Priority of unconfirmed vibration candidates** — **fixed after the audit** (2026-12-22). IMU-only pothole
+  candidates got M13 severity "high" and the full M25 category weight, so they ranked P2 (observed live: scores 51–55)
+  although M24 classifies them `vibration_only_unconfirmed`.
+  * The fix (M25 configuration 1.1.0) adds a named negative factor, `unconfirmed_evidence`, that removes half of the
+    category and severity weight (−20 with the defaults) until an engineer confirms the record.
+  * By the same arithmetic those items would now score 31–35 (P3); they have not been re-observed in the live demo.
+  * Tests: `test_safety.py`, three new (ranking, engineer confirmation, weight 1 = off, English and Tamil CoWorker
+    output with the minus sign, grounded).
+  * Executed: `scripts/check.sh` 434 passed, 1 skipped; dashboard 45 + 14 passed.
 * **Demo readiness gap.** `scripts/demo.sh` seeds only sensors-only surveys, so the live dashboard shows no detection,
   tracking, geolocation or width, and 9 of 14 agents as "registered only". The visual chain is shown only by
   `scripts/e2e_demo.py` and `examples/e2e/`.
@@ -315,7 +320,7 @@ The evaluation hooks (`margatlas evaluate --field`, M24 `field_evaluation`) are 
 |---|---|
 | **P0** | Authorised pilot survey with references (FIELD_SURVEY_REPORT); run the field evaluation |
 | **P1** | Demo data with a video survey and visible defects, so the live dashboard shows the visual chain |
-| **P1** | Weight M25 priorities by M24 verification status (finding F4); review the M13 edge / shoulder rules on real footage |
+| **P1** | Review the M13 edge / shoulder rules on real footage |
 | **P1** | India phone-footage detector; labelled asset data and an asset model |
 | **P2** | GPU build and profiling on the RTX 3050; re-run `pip-audit`; update jsdom (dev) |
 | **P2** | Count on-request agents in the Control Centre; add the M25 example questions to the CoWorker page |

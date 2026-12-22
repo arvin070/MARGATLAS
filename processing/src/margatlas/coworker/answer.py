@@ -327,7 +327,8 @@ def _a_explain(w: Writer, res) -> None:
         w.add("")
         w.add(_item(w, r, L))
         for f in r["factors"]:
-            w.add(f"  - {f['factor'].replace('_', ' ')}: +{w.n(f['contribution'])} — {w.rec(f['explanation'])}")
+            sign = "+" if f["contribution"] >= 0 else ""  # a discount (F4) is negative and shown as such
+            w.add(f"  - {f['factor'].replace('_', ' ')}: {sign}{w.n(f['contribution'])} — {w.rec(f['explanation'])}")
 
 
 def _a_changes(w: Writer, res) -> None:
