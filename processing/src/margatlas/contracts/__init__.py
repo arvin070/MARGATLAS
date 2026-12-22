@@ -36,6 +36,7 @@ from .derived import (
 )
 from .fusion import DefectObservation
 from .ingest import ClockModel, FrameAssociation, FrameQuality, SurveyQualityReport, SyncEstimate
+from .messaging import AgentMessage, SharedRecord
 from .motion import MotionEvent
 from .orchestration import ExecutionPlan, SurveyInspection, SurveyResult, TaskRecord
 from .positioning import DuplicateResolution, ObjectLocation, ObjectReference
@@ -94,6 +95,8 @@ CONTRACTS = {
         ExecutionPlan,
         TaskRecord,
         SurveyResult,
+        AgentMessage,
+        SharedRecord,
     )
 }
 

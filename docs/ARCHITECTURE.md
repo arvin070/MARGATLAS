@@ -221,6 +221,15 @@ database slots, retries, soft timeouts, cooperative cancellation, checkpoints, c
 migration `0004_orchestration` (job execution record, cancel flag); API plan / execution / cancel. Details:
 [ORCHESTRATION.md](ORCHESTRATION.md).
 
+## Implemented (M23) — shared intelligence
+
+`contracts.messaging` (10 message kinds with one envelope, shared records with lineage), `agents.shared` (versioned
+append-only shared survey context: write-once raw / calibration / human records, per-agent write scopes, optimistic
+concurrency, survey scoping), `agents.bus` (typed in-process bus: dedupe, schema checks, defer until information
+arrives, replay after interruption), `agents.collab` (Road Damage → Geospatial → Sensor Fusion → Evidence
+Verification → Uncertainty → Maintenance Planning on real engine outputs); migration `0005_shared`; SQLite file in
+file mode. Details: [MESSAGING.md](MESSAGING.md).
+
 ## Design decisions
 
 * One package directory per survey, CSV for high-rate streams (append-friendly on the phone, streamable

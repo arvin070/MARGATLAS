@@ -745,3 +745,33 @@ vacuously in the full suite. A task targeted by the hook is now never restored.
 * GPU scheduling has never used a GPU (CPU-only torch build; M06 detection has no device option).
 * The dashboard does not yet show the plan or task progress (API only).
 * Synthetic data only.
+
+## M23 — Inter-agent communication and shared intelligence — **at acceptance gate (2026-12-22), synthetic data only**
+
+### Delivered
+* Message contracts for 10 kinds with one envelope (id, source, destination, survey, run, task, time, payload
+  schema version, evidence, correlation, causation, sequence).
+* Shared survey context with 12 namespaces:
+  * raw-data references, calibrations and human decisions are write-once; records verified by a human cannot be
+    superseded by an agent;
+  * per-agent write scopes;
+  * append-only versions with optimistic concurrency;
+  * lineage;
+  * survey scoping.
+* In-process message bus persisted in PostgreSQL (migration `0005_shared`, append-only triggers) or an SQLite file.
+  It handles duplicates, incompatible schemas, out-of-order messages (deferred until the information arrives),
+  missing information (drain) and replay after an interrupted job. No broker.
+* The six-agent defect workflow on real engine outputs. The backend job runs it after processing.
+
+### Verified (executed 2026-12-22)
+| Check | Result |
+|---|---|
+| `tests/test_messaging.py` | 9 passed: delivery, duplicates, capability query, incompatible schema, out-of-order + missing information, integrity rules, 6 concurrent writers (1 wins), cross-survey isolation, replay after a crash, complete traceable workflow, PostgreSQL job + trigger |
+| Workflow, synthetic 40 s video survey, test-double detections | 2 candidates → 12 messages → 2 recommendations linked to M13 `R-SURFACE`, pending review; a re-run duplicated nothing |
+| Full gate `scripts/check.sh` | 387 passed, 1 skipped (PostGIS locally); dashboard 41 + 13 passed |
+
+### Not verified / limitations
+* Defect candidates only (no asset model).
+* The motion-matching window is a design choice, not calibrated.
+* There is no dashboard view of messages yet.
+* Synthetic data only.

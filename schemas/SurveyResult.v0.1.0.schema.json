@@ -76,6 +76,7 @@
           "enum": [
             "run_directory",
             "file",
+            "record",
             "db_record",
             "report",
             "agent_result"

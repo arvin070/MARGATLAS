@@ -1,0 +1,197 @@
+{
+  "$defs": {
+    "AgentEvidence": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "enum": [
+            "run_directory",
+            "file",
+            "record",
+            "db_record",
+            "report",
+            "agent_result"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "note": {
+          "anyOf": [
+            {
+              "maxLength": 500,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Note"
+        },
+        "ref": {
+          "description": "run id, package-relative path, record id or task id",
+          "minLength": 1,
+          "title": "Ref",
+          "type": "string"
+        },
+        "sha256": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Sha256"
+        }
+      },
+      "required": [
+        "kind",
+        "ref"
+      ],
+      "title": "AgentEvidence",
+      "type": "object"
+    },
+    "DataStatus": {
+      "enum": [
+        "recorded",
+        "inferred",
+        "synthetic",
+        "human_verified"
+      ],
+      "title": "DataStatus",
+      "type": "string"
+    },
+    "Lineage": {
+      "additionalProperties": false,
+      "properties": {
+        "engine_runs": {
+          "description": "run_... ids of the engine outputs used",
+          "items": {
+            "type": "string"
+          },
+          "title": "Engine Runs",
+          "type": "array"
+        },
+        "evidence": {
+          "items": {
+            "$ref": "#/$defs/AgentEvidence"
+          },
+          "title": "Evidence",
+          "type": "array"
+        },
+        "inputs": {
+          "description": "shared record keys this record was derived from",
+          "items": {
+            "type": "string"
+          },
+          "title": "Inputs",
+          "type": "array"
+        }
+      },
+      "title": "Lineage",
+      "type": "object"
+    },
+    "Namespace": {
+      "enum": [
+        "raw_data",
+        "calibration",
+        "configuration",
+        "road_geometry",
+        "visual_observations",
+        "motion_events",
+        "geographic_estimates",
+        "uncertainty",
+        "historical_observations",
+        "review_decisions",
+        "verification",
+        "recommendations"
+      ],
+      "title": "Namespace",
+      "type": "string"
+    }
+  },
+  "$id": "https://margatlas.local/schemas/SharedRecord.v0.1.0.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "content": {
+      "additionalProperties": true,
+      "title": "Content",
+      "type": "object"
+    },
+    "content_sha256": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Content Sha256",
+      "type": "string"
+    },
+    "created_utc": {
+      "format": "date-time",
+      "title": "Created Utc",
+      "type": "string"
+    },
+    "data_status": {
+      "$ref": "#/$defs/DataStatus"
+    },
+    "lineage": {
+      "$ref": "#/$defs/Lineage"
+    },
+    "namespace": {
+      "$ref": "#/$defs/Namespace"
+    },
+    "producer": {
+      "pattern": "^([a-z][a-z0-9_]{2,47}|human:[A-Za-z0-9_.@-]{1,64}|system)$",
+      "title": "Producer",
+      "type": "string"
+    },
+    "record_id": {
+      "maxLength": 120,
+      "minLength": 1,
+      "title": "Record Id",
+      "type": "string"
+    },
+    "record_type": {
+      "title": "Record Type",
+      "type": "string"
+    },
+    "source_message_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Source Message Id"
+    },
+    "survey_id": {
+      "title": "Survey Id",
+      "type": "string"
+    },
+    "version": {
+      "minimum": 1,
+      "title": "Version",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "survey_id",
+    "namespace",
+    "record_id",
+    "version",
+    "record_type",
+    "content",
+    "content_sha256",
+    "data_status",
+    "producer",
+    "lineage",
+    "created_utc"
+  ],
+  "title": "SharedRecord",
+  "type": "object"
+}

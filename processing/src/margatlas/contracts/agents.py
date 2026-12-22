@@ -238,7 +238,7 @@ class AgentError(Contract):
 
 
 class AgentEvidence(Contract):
-    kind: Literal["run_directory", "file", "db_record", "report", "agent_result"]
+    kind: Literal["run_directory", "file", "record", "db_record", "report", "agent_result"]
     ref: str = Field(min_length=1, description="run id, package-relative path, record id or task id")
     sha256: str | None = Field(default=None, pattern=SHA256_PATTERN)
     note: str | None = Field(default=None, max_length=500)

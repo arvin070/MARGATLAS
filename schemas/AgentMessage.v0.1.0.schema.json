@@ -1,0 +1,177 @@
+{
+  "$defs": {
+    "AgentEvidence": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "enum": [
+            "run_directory",
+            "file",
+            "record",
+            "db_record",
+            "report",
+            "agent_result"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "note": {
+          "anyOf": [
+            {
+              "maxLength": 500,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Note"
+        },
+        "ref": {
+          "description": "run id, package-relative path, record id or task id",
+          "minLength": 1,
+          "title": "Ref",
+          "type": "string"
+        },
+        "sha256": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Sha256"
+        }
+      },
+      "required": [
+        "kind",
+        "ref"
+      ],
+      "title": "AgentEvidence",
+      "type": "object"
+    },
+    "MessageKind": {
+      "enum": [
+        "task_request",
+        "task_result",
+        "evidence_submission",
+        "progress_update",
+        "dependency_notification",
+        "validation_failure",
+        "conflict_report",
+        "review_request",
+        "capability_query",
+        "capability_response"
+      ],
+      "title": "MessageKind",
+      "type": "string"
+    }
+  },
+  "$id": "https://margatlas.local/schemas/AgentMessage.v0.1.0.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "causation_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "message that caused this one",
+      "title": "Causation Id"
+    },
+    "correlation_id": {
+      "minLength": 1,
+      "title": "Correlation Id",
+      "type": "string"
+    },
+    "created_utc": {
+      "format": "date-time",
+      "title": "Created Utc",
+      "type": "string"
+    },
+    "destination": {
+      "pattern": "^(agent:[a-z][a-z0-9_]{2,47}|topic:[a-z][a-z0-9_.]{0,63})$",
+      "title": "Destination",
+      "type": "string"
+    },
+    "evidence": {
+      "items": {
+        "$ref": "#/$defs/AgentEvidence"
+      },
+      "title": "Evidence",
+      "type": "array"
+    },
+    "kind": {
+      "$ref": "#/$defs/MessageKind"
+    },
+    "message_id": {
+      "pattern": "^amsg_[0-9A-HJKMNP-TV-Z]{26}$",
+      "title": "Message Id",
+      "type": "string"
+    },
+    "payload": {
+      "additionalProperties": true,
+      "title": "Payload",
+      "type": "object"
+    },
+    "run_id": {
+      "description": "orchestration plan id (apl_...) or engine run id (run_...)",
+      "minLength": 1,
+      "title": "Run Id",
+      "type": "string"
+    },
+    "schema_version": {
+      "pattern": "^\\d+\\.\\d+\\.\\d+$",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "sequence": {
+      "description": "per source and correlation, for ordering and replay",
+      "minimum": 0,
+      "title": "Sequence",
+      "type": "integer"
+    },
+    "source": {
+      "description": "agent id, human:<username> or system",
+      "pattern": "^([a-z][a-z0-9_]{2,47}|human:[A-Za-z0-9_.@-]{1,64}|system)$",
+      "title": "Source",
+      "type": "string"
+    },
+    "survey_id": {
+      "minLength": 1,
+      "title": "Survey Id",
+      "type": "string"
+    },
+    "task_id": {
+      "pattern": "^atk_[0-9A-HJKMNP-TV-Z]{26}$",
+      "title": "Task Id",
+      "type": "string"
+    }
+  },
+  "required": [
+    "message_id",
+    "kind",
+    "source",
+    "destination",
+    "survey_id",
+    "run_id",
+    "task_id",
+    "created_utc",
+    "schema_version",
+    "correlation_id",
+    "sequence",
+    "payload"
+  ],
+  "title": "AgentMessage",
+  "type": "object"
+}

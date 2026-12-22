@@ -112,6 +112,22 @@ def _calibration_files(s: Session, survey_id: str, work: Path) -> tuple[Path | N
     return dev, mount
 
 
+def _collaborate(sessions, pkg: Path, runs_dir: Path, plan, result, dev, mount) -> dict:
+    """M23: agents share the survey's evidence through the persistent message log and shared records (PostgreSQL).
+    A failure here is recorded, not hidden, and does not discard the processing result."""
+    from ..agents.collab import run_collaboration
+    from ..agents.shared import SharedStore
+
+    try:
+        with sessions() as s:
+            engine = s.get_bind()
+        arte = {k: runs_dir / plan.survey_id / v for k, v in result.artefacts.items()}
+        return run_collaboration(SharedStore(engine), plan.survey_id, plan.plan_id, pkg, arte, device_cal=dev,
+                                 mount_cal=mount, config={"tasks": [t.task for t in plan.tasks]})  # fmt: skip
+    except Exception as e:  # noqa: BLE001
+        return {"error": f"{type(e).__name__}: {e}"[:2000]}
+
+
 def job_config(p: dict, dev: Path | None, mount: Path | None) -> PipelineConfig:
     """Pipeline configuration from job parameters (shared by the worker and the plan endpoint)."""
     return PipelineConfig(
@@ -167,6 +183,7 @@ def run_job(sessions, job_id: str) -> str:
             raise StageFailed(failed[0]["stage"], failed[0]["error"], stages)
         if result.state == "cancelled":
             raise StageCancelled(stages)
+        save(collaboration=_collaborate(sessions, pkg, st.data_dir / "runs", _plan, result, dev, mount))
         with sessions() as s:
             counts = import_stages(s, j.survey_id, j.id, stages)
             jj = s.get(ProcessingJob, job_id)
