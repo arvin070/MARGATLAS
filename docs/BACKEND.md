@@ -45,7 +45,7 @@ the database; the storage root must not be web-served.
 4. **Worker**: claims jobs with `SELECT … FOR UPDATE SKIP LOCKED` and a lease; runs the pipeline M03 → M04 → M05
    orient → M11 → M08 → M06/M07 → M09 → M10 → M12 → M13 (stages without prerequisites are skipped with the reason);
    imports results; failed attempts are re-queued up to `MARGATLAS_JOB_MAX_ATTEMPTS`, then `failed` with the
-   error and per-stage record; jobs whose lease expired (crashed worker) are reclaimed; `POST /jobs/{id}/retry`.
+   error and per-stage record; jobs whose lease expired (crashed worker) are reclaimed; `POST /jobs/{id}/retry`. Since M22 the job runs through the Master Survey Orchestrator: `GET /surveys/{id}/plan` (dry-run plan), `GET /jobs/{id}/execution` (plan, live task progress, consolidated result), `POST /jobs/{id}/cancel` (cooperative); see ORCHESTRATION.md.
    Module run ids are deterministic, so a retry reuses finished stages (resume) and results are reproducible.
 5. **Query** `GET /layers/{hazards|defects|assets|width|motion}` (GeoJSON; `bbox`, `lon/lat/radius_m`, `type`,
    `min_confidence`, `review_status`, paging), `GET /layers/{layer}/{id}` (record, confidence / uncertainty,

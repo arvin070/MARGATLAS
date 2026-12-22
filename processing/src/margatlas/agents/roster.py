@@ -65,11 +65,14 @@ def _cap_missing(ctx: AgentContext, agent: BaseAgent, artefact: str, capability:
     return MissingCapability(capability=capability, reason=reason, unblock=unblock)
 
 
-def _no_video(ctx: AgentContext) -> list[MissingInput]:
-    if ctx.has_video:
-        return []
-    return [MissingInput(name="video", reason="the survey package has no video segments",
-                         unblock="record the survey with video enabled")]  # fmt: skip
+NO_VIDEO = "not applicable: the survey package has no camera video (visual analysis needs video)"
+
+
+class VisualAgent(BaseAgent):
+    """Agents whose results come from camera frames: never run, and never produce output, without video."""
+
+    def applicable(self, ctx):
+        return None if ctx.has_video else NO_VIDEO
 
 
 # ============================================================================ 4 Sensor Fusion
@@ -86,15 +89,23 @@ class SensorFusionAgent(BaseAgent):
                 name="time_synchronisation",
                 description="camera/GNSS/IMU time alignment and survey quality",
                 tools=["ingest_survey"],
+                inputs=["package"],
+                outputs=["ingest_run"],
             ),
             Capability(
-                name="gnss_alignment", description="Kalman + RTS track, chainage, road segments", tools=["align_survey"]
+                name="gnss_alignment",
+                description="Kalman + RTS track, chainage, road segments",
+                tools=["align_survey"],
+                inputs=["package", "ingest_run"],
+                outputs=["alignment_run"],
             ),
             Capability(
                 name="mount_orientation",
                 description="IMU attitude of the calibrated mount",
                 tools=["orient_survey"],
                 optional=True,
+                inputs=["package", "mount_cal"],
+                outputs=["orientation_run"],
             ),
         ],  # fmt: skip
         inputs=[
@@ -106,6 +117,7 @@ class SensorFusionAgent(BaseAgent):
                 False,
                 "MountCalibration",
             ),
+            _in("ingest_run", InputKind.run, "M03 ingest run (task mode: alignment)", required=False),
         ],  # fmt: skip
         outputs=[
             OutputSpec(
@@ -132,22 +144,31 @@ class SensorFusionAgent(BaseAgent):
 
     def extra_readiness(self, ctx):
         missing, caps = [], []
-        if ctx.has_video and "ffprobe" not in _which():
+        cap = self.current_capability
+        if cap in (None, "time_synchronisation") and ctx.has_video and "ffprobe" not in _which():
             missing.append(MissingInput(name="tool:ffprobe", reason="the package has video but ffprobe is not on PATH",
                                         unblock="install ffmpeg"))  # fmt: skip
-        if ctx.mount_cal is None:
+        if cap is None and ctx.mount_cal is None:
             caps.append(MissingCapability(capability="mount_orientation", reason="no mount calibration registered",
                                           unblock="run the mount calibration (OPERATOR_GUIDE §2) and register it"))  # fmt: skip
         return missing, caps, None
 
     def run(self, ctx, tools: ToolSession, out: Outcome) -> None:
-        ing = tools.call(
-            "ingest_survey", Path(ctx.package), Path(ctx.runs_dir), ctx.params.get("sample_interval_s", 0.5)
-        )
-        out.outputs["ingest_run"] = ing
+        cap = self.current_capability
+        if cap == "mount_orientation":  # task mode: a failure here is the task's own failure
+            out.outputs["orientation_run"] = tools.call("orient_survey", Path(ctx.package), Path(ctx.runs_dir),
+                                                        Path(ctx.mount_cal))  # fmt: skip
+            return
+        if cap in (None, "time_synchronisation"):
+            ing = tools.call("ingest_survey", Path(ctx.package), Path(ctx.runs_dir),
+                             ctx.params.get("sample_interval_s", 0.5))  # fmt: skip
+            out.outputs["ingest_run"] = ing
+            if cap:
+                return
+        ing = out.outputs.get("ingest_run") or ctx.artefacts["ingest_run"]
         ali = tools.call("align_survey", Path(ctx.package), Path(ctx.runs_dir), ing)
         out.outputs["alignment_run"] = ali
-        if ctx.mount_cal is not None:
+        if cap is None and ctx.mount_cal is not None:
             try:
                 out.outputs["orientation_run"] = tools.call("orient_survey", Path(ctx.package), Path(ctx.runs_dir),
                                                             Path(ctx.mount_cal))  # fmt: skip
@@ -168,7 +189,7 @@ def _which() -> set[str]:
 
 
 # ============================================================================ 6 Road Damage
-class RoadDamageAgent(BaseAgent):
+class RoadDamageAgent(VisualAgent):
     spec = AgentSpec(
         agent_id="road_damage",
         number=6,
@@ -198,9 +219,6 @@ class RoadDamageAgent(BaseAgent):
         never=["treat zero detections as evidence that the road is undamaged", "pick a model on its own"],
     )
 
-    def extra_readiness(self, ctx):
-        return _no_video(ctx), [], None
-
     def run(self, ctx, tools, out):
         model = Path(ctx.damage_model_dir)
         d = tools.call("detect_damage", Path(ctx.package), ctx.artefacts["ingest_run"], model, Path(ctx.runs_dir))
@@ -218,7 +236,7 @@ class RoadDamageAgent(BaseAgent):
 
 
 # ============================================================================ 7 Infrastructure Asset
-class InfrastructureAssetAgent(BaseAgent):
+class InfrastructureAssetAgent(VisualAgent):
     spec = AgentSpec(
         agent_id="infrastructure_asset",
         number=7,
@@ -249,9 +267,6 @@ class InfrastructureAssetAgent(BaseAgent):
         never=["infer that an asset is absent", "treat an unvalidated category as validated"],
     )
 
-    def extra_readiness(self, ctx):
-        return _no_video(ctx), [], None
-
     def run(self, ctx, tools, out):
         model = Path(ctx.asset_model_dir)
         d = tools.call("observe_assets", Path(ctx.package), ctx.artefacts["ingest_run"], model, Path(ctx.runs_dir))
@@ -267,7 +282,7 @@ class InfrastructureAssetAgent(BaseAgent):
 
 
 # ============================================================================ 2 Computer Vision
-class ComputerVisionAgent(BaseAgent):
+class ComputerVisionAgent(VisualAgent):
     spec = AgentSpec(
         agent_id="computer_vision",
         number=2,
@@ -330,7 +345,7 @@ class ComputerVisionAgent(BaseAgent):
 
 
 # ============================================================================ 3 Road Geometry
-class RoadGeometryAgent(BaseAgent):
+class RoadGeometryAgent(VisualAgent):
     spec = AgentSpec(
         agent_id="road_geometry",
         number=3,
@@ -359,9 +374,6 @@ class RoadGeometryAgent(BaseAgent):
         never=["produce a width without a calibrated camera height", "use relative depth as a metric source"],
     )
 
-    def extra_readiness(self, ctx):
-        return _no_video(ctx), [], None
-
     def run(self, ctx, tools, out):
         a = ctx.artefacts
         w = tools.call("measure_width", Path(ctx.package), a["ingest_run"], a["alignment_run"], Path(ctx.device_cal),
@@ -373,7 +385,7 @@ class RoadGeometryAgent(BaseAgent):
 
 
 # ============================================================================ 5 Geospatial Intelligence
-class GeospatialIntelligenceAgent(BaseAgent):
+class GeospatialIntelligenceAgent(VisualAgent):
     spec = AgentSpec(
         agent_id="geospatial_intelligence",
         number=5,
@@ -431,15 +443,28 @@ class RoadConditionAnalysisAgent(BaseAgent):
         role="Analyses road-surface vibration from the IMU and fuses vibration, camera and width evidence into "
         "hazard records, naming the evidence that was not available.",
         capabilities=[
-            Capability(name="vibration_analysis", description="M11 motion events", tools=["motion_survey"]),
-            Capability(name="hazard_evidence_fusion", description="M12 multimodal fusion", tools=["fuse_hazards"]),
-        ],
+            Capability(
+                name="vibration_analysis",
+                description="M11 motion events",
+                tools=["motion_survey"],
+                inputs=["package", "alignment_run"],
+                outputs=["motion_run"],
+            ),
+            Capability(
+                name="hazard_evidence_fusion",
+                description="M12 multimodal fusion",
+                tools=["fuse_hazards"],
+                inputs=["package", "alignment_run"],
+                outputs=["hazards_run"],
+            ),
+        ],  # fmt: skip
         inputs=[
             PKG,
             ALI,
             _in("mount_cal", InputKind.mount_calibration, "mount calibration", False, "MountCalibration"),
             _in("width_run", InputKind.run, "M08 width run", required=False),
             _in("positioning_run", InputKind.run, "M10 positioning run", required=False),
+            _in("motion_run", InputKind.run, "M11 motion run (task mode: fusion)", required=False),
         ],  # fmt: skip
         outputs=[
             OutputSpec(name="motion_run", kind="run_directory", contracts=["MotionEvent"], description="M11 run"),
@@ -457,6 +482,10 @@ class RoadConditionAnalysisAgent(BaseAgent):
 
     def extra_readiness(self, ctx):
         caps = []
+        if self.current_capability == "vibration_analysis":
+            return [], [], None
+        if self.current_capability and "motion_run" not in ctx.artefacts:
+            caps.append(_cap_missing(ctx, self, "motion_run", "hazard_evidence_fusion.vibration_evidence"))
         if "width_run" not in ctx.artefacts:
             caps.append(_cap_missing(ctx, self, "width_run", "hazard_evidence_fusion.width_evidence"))
         if "positioning_run" not in ctx.artefacts:
@@ -465,14 +494,19 @@ class RoadConditionAnalysisAgent(BaseAgent):
 
     def run(self, ctx, tools, out):
         a = ctx.artefacts
-        mot = tools.call("motion_survey", Path(ctx.package), a["alignment_run"], Path(ctx.runs_dir),
-                         Path(ctx.mount_cal) if ctx.mount_cal else None)  # fmt: skip
-        out.outputs["motion_run"] = mot
+        cap = self.current_capability
+        mot = a.get("motion_run")
+        if cap in (None, "vibration_analysis"):
+            mot = tools.call("motion_survey", Path(ctx.package), a["alignment_run"], Path(ctx.runs_dir),
+                             Path(ctx.mount_cal) if ctx.mount_cal else None)  # fmt: skip
+            out.outputs["motion_run"] = mot
+            out.details["motion_events"] = len(_lines(mot / "motion_events.jsonl"))
+            if cap:
+                return
         hz = tools.call("fuse_hazards", Path(ctx.package), a["alignment_run"], Path(ctx.runs_dir),
                         a.get("positioning_run"), mot, a.get("width_run"))  # fmt: skip
         out.outputs["hazards_run"] = hz
-        out.details |= {"motion_events": len(_lines(mot / "motion_events.jsonl")),
-                        "hazard_records": len(_lines(hz / "hazard_records.jsonl"))}  # fmt: skip
+        out.details["hazard_records"] = len(_lines(hz / "hazard_records.jsonl"))
 
 
 # ============================================================================ 12 Maintenance Planning
@@ -598,10 +632,8 @@ class UncertaintyAssessmentAgent(BaseAgent):
         never=["estimate or tighten an uncertainty", "fill a null value"],
     )
 
-    def extra_readiness(self, ctx):
-        if not _run_dirs(ctx):
-            return [], [], "no engine outputs to assess"
-        return [], [], None
+    def applicable(self, ctx):
+        return None if _run_dirs(ctx) else "no engine outputs to assess"
 
     def run(self, ctx, tools, out):
         from .inspect import CAUTION_FLAGS
@@ -769,10 +801,8 @@ class GovernmentCoWorkerAgent(BaseAgent):
         never=["approve, reject or edit records", "state a value that is not in the records"],
     )
 
-    def extra_readiness(self, ctx):
-        if not (ctx.question or "").strip():
-            return [], [], "no question asked"
-        return [], [], None
+    def applicable(self, ctx):
+        return None if (ctx.question or "").strip() else "no question asked"
 
     def run(self, ctx, tools, out):
         res = tools.call("coworker_ask", ctx.session, ctx.user, ctx.question, ctx.survey_id, ctx.coworker_interpreter)

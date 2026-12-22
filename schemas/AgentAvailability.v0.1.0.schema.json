@@ -8,7 +8,8 @@
         "SKIPPED",
         "BLOCKED",
         "FAILED",
-        "REVIEW_REQUIRED"
+        "REVIEW_REQUIRED",
+        "CANCELLED"
       ],
       "title": "AgentState",
       "type": "string"

@@ -8,6 +8,14 @@
           "title": "Description",
           "type": "string"
         },
+        "inputs": {
+          "description": "agent inputs this capability needs (task mode)",
+          "items": {
+            "type": "string"
+          },
+          "title": "Inputs",
+          "type": "array"
+        },
         "name": {
           "pattern": "^[a-z][a-z0-9_]*$",
           "title": "Name",
@@ -18,6 +26,14 @@
           "description": "the agent still completes when this capability is missing",
           "title": "Optional",
           "type": "boolean"
+        },
+        "outputs": {
+          "description": "agent outputs this capability produces",
+          "items": {
+            "type": "string"
+          },
+          "title": "Outputs",
+          "type": "array"
         },
         "tools": {
           "description": "tools used; empty only for coordination",
@@ -153,6 +169,12 @@
           "title": "Gpu",
           "type": "string"
         },
+        "large_model": {
+          "default": false,
+          "description": "loads a large AI model (exclusive slot when scheduled)",
+          "title": "Large Model",
+          "type": "boolean"
+        },
         "network": {
           "const": false,
           "default": false,
@@ -177,12 +199,6 @@
           ],
           "default": null,
           "title": "Peak Ram Mib"
-        },
-        "sequential": {
-          "const": true,
-          "default": true,
-          "title": "Sequential",
-          "type": "boolean"
         },
         "vram_mib": {
           "anyOf": [

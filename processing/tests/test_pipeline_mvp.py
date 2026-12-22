@@ -65,10 +65,19 @@ def test_empty_detections_do_not_fail_the_pipeline(tmp_path, monkeypatch):
         return d
 
     monkeypatch.setattr(registry, "detect_survey", fake_detect)
+    # since M22 the orchestrator verifies the model directory (card + weights hash) before dispatching detection
+    import hashlib
+
+    mdir = tmp / "model_test_double"
+    mdir.mkdir()
+    (mdir / "model.pt").write_bytes(b"test double")
+    (mdir / "model_card.json").write_text(
+        json.dumps({"model_id": "test-double", "weights_sha256": hashlib.sha256(b"test double").hexdigest()})
+    )
     st = run_pipeline(
         pkg,
         tmp / "runs",
-        PipelineConfig(device_cal=tmp / "dev.json", mount_cal=tmp / "mount.json", damage_model_dir=tmp),
+        PipelineConfig(device_cal=tmp / "dev.json", mount_cal=tmp / "mount.json", damage_model_dir=mdir),
     )
     by = {s["stage"]: s for s in st}
     assert by["damage_detection"]["status"] == "ran"

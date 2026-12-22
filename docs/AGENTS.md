@@ -6,8 +6,9 @@ Code: `processing/src/margatlas/agents/` (`base`, `tools`, `adapters`, `inspect`
 `processing/tests/test_agents.py`, `test_agents_db.py`.
 
 **Status: implemented and tested on SYNTHETIC data only.** M21 adds coordination around the existing engines. It
-changes no measurement and does not improve accuracy. The backend job path (`backend/pipeline.run_pipeline`) is
-unchanged, and the agents are not yet called by the API, worker or dashboard.
+changes no measurement and does not improve accuracy. **Update (M22):** the backend worker now runs through the
+Master Survey Orchestrator, task by task (one agent capability per task); see [ORCHESTRATION.md](ORCHESTRATION.md).
+Visual agents on a survey without video are now SKIPPED as not applicable, no longer BLOCKED.
 
 ## What an agent is
 

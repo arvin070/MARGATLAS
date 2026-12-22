@@ -26,7 +26,7 @@ def test_db_agents_history_reports_and_existing_coworker(env, cw, tmp_path):  # 
         eng = s.query(User).filter(User.username == "eng").one()
         sv = s.get(Survey, cw["B"])
         store = Storage(env["st"].storage_root).package_dir(sv.package_sha256)
-        ctx = AgentContext(session=s, user=eng, survey_id=cw["B"], question=q, export_dir=tmp_path / "exports",
+        ctx = AgentContext(package=store, runs_dir=tmp_path / "runs", session=s, user=eng, survey_id=cw["B"], question=q, export_dir=tmp_path / "exports",
                            package_dir_in_store=store)  # fmt: skip
         orch = reg.get("master_survey_orchestrator")
         orch.include = ["historical_monitoring", "report_generation", "government_coworker"]

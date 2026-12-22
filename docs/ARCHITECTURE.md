@@ -212,6 +212,15 @@ specialists), `orchestrator` (agent 1), `registry` (registration checks, plannin
 `backend/queries.py` (history and visibility queries shared with the API); CLI `margatlas agents`. Not yet called by
 the worker, API or dashboard. Details and the per-agent status: [AGENTS.md](AGENTS.md).
 
+## Implemented (M22) — orchestration
+
+`agents.graph` (validated task graph; stage names = pipeline stages), `agents.planner` (survey inspection, deterministic
+plan with idempotent ids, plan validation), `agents.executor` (dispatch, bounded parallelism, large-model / GPU /
+database slots, retries, soft timeouts, cooperative cancellation, checkpoints, consolidated SurveyResult),
+`contracts.orchestration`; `backend/pipeline.run_pipeline` now executes through the orchestrator (same stage record);
+migration `0004_orchestration` (job execution record, cancel flag); API plan / execution / cancel. Details:
+[ORCHESTRATION.md](ORCHESTRATION.md).
+
 ## Design decisions
 
 * One package directory per survey, CSV for high-rate streams (append-friendly on the phone, streamable
@@ -244,9 +253,9 @@ the worker, API or dashboard. Details and the per-agent status: [AGENTS.md](AGEN
 * Fused positions never claim more precision than the pose (correlated errors); unprojectable detections keep null
   positions.
 * No queues, agents, SLAM or 3D reconstruction; stages run sequentially to fit 6 GB VRAM / 15 GiB RAM.
-  (2026-12-22, M21: deterministic agents can coordinate the stages through the library and CLI, while the worker
-  still uses `run_pipeline`; see [AGENTS.md](AGENTS.md). They run one at a time and none is a language model. Still
-  no SLAM or 3D reconstruction.)
+  (2026-12-22, M21/M22: deterministic agents coordinate the stages, including in the backend worker; see
+  [AGENTS.md](AGENTS.md) and [ORCHESTRATION.md](ORCHESTRATION.md). One task at a time by default, never two large
+  models at once, and none of the agents is a language model. Still no SLAM or 3D reconstruction.)
 * Explainability is structural: hazard priority score must equal the sum of named factor contributions.
 * The dashboard shows origin (real / synthetic / unknown) and verification as separate labels, shows missing values as
   unavailable rather than zero, uses no basemap by default (no location data leaves the machine), and builds

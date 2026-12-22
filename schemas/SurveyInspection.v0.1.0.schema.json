@@ -1,0 +1,307 @@
+{
+  "$defs": {
+    "CalibrationCheck": {
+      "additionalProperties": false,
+      "properties": {
+        "calibration_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Calibration Id"
+        },
+        "kind": {
+          "enum": [
+            "device",
+            "mount"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "reasons": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Reasons",
+          "type": "array"
+        },
+        "sha256": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Sha256"
+        },
+        "status": {
+          "enum": [
+            "valid",
+            "missing",
+            "invalid",
+            "mismatch"
+          ],
+          "title": "Status",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "status"
+      ],
+      "title": "CalibrationCheck",
+      "type": "object"
+    },
+    "ModelCheck": {
+      "additionalProperties": false,
+      "properties": {
+        "card_status": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Card Status"
+        },
+        "kind": {
+          "enum": [
+            "damage",
+            "asset"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "model_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Model Id"
+        },
+        "reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Reason"
+        },
+        "status": {
+          "enum": [
+            "valid",
+            "not_configured",
+            "invalid"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "weights_sha256": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Weights Sha256"
+        }
+      },
+      "required": [
+        "kind",
+        "status"
+      ],
+      "title": "ModelCheck",
+      "type": "object"
+    },
+    "StreamInfo": {
+      "additionalProperties": false,
+      "properties": {
+        "note": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Note"
+        },
+        "present": {
+          "title": "Present",
+          "type": "boolean"
+        },
+        "rows": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "data rows in the CSV stream; null for video",
+          "title": "Rows"
+        },
+        "segments": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "video segments",
+          "title": "Segments"
+        }
+      },
+      "required": [
+        "present"
+      ],
+      "title": "StreamInfo",
+      "type": "object"
+    }
+  },
+  "$id": "https://margatlas.local/schemas/SurveyInspection.v0.1.0.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "asset_model": {
+      "$ref": "#/$defs/ModelCheck"
+    },
+    "camera": {
+      "$ref": "#/$defs/StreamInfo"
+    },
+    "damage_model": {
+      "$ref": "#/$defs/ModelCheck"
+    },
+    "data_status": {
+      "title": "Data Status",
+      "type": "string"
+    },
+    "database": {
+      "title": "Database",
+      "type": "boolean"
+    },
+    "detector_runtime": {
+      "enum": [
+        "available",
+        "unavailable"
+      ],
+      "title": "Detector Runtime",
+      "type": "string"
+    },
+    "detector_runtime_reason": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Detector Runtime Reason"
+    },
+    "device_calibration": {
+      "$ref": "#/$defs/CalibrationCheck"
+    },
+    "gnss": {
+      "$ref": "#/$defs/StreamInfo"
+    },
+    "gpu": {
+      "enum": [
+        "cuda",
+        "cpu"
+      ],
+      "title": "Gpu",
+      "type": "string"
+    },
+    "gpu_reason": {
+      "title": "Gpu Reason",
+      "type": "string"
+    },
+    "imu": {
+      "$ref": "#/$defs/StreamInfo"
+    },
+    "inspected_utc": {
+      "format": "date-time",
+      "title": "Inspected Utc",
+      "type": "string"
+    },
+    "manifest_sha256": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Manifest Sha256",
+      "type": "string"
+    },
+    "mount_calibration": {
+      "$ref": "#/$defs/CalibrationCheck"
+    },
+    "package_errors": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Package Errors",
+      "type": "array"
+    },
+    "package_valid": {
+      "title": "Package Valid",
+      "type": "boolean"
+    },
+    "survey_id": {
+      "title": "Survey Id",
+      "type": "string"
+    }
+  },
+  "required": [
+    "survey_id",
+    "data_status",
+    "manifest_sha256",
+    "package_valid",
+    "camera",
+    "gnss",
+    "imu",
+    "device_calibration",
+    "mount_calibration",
+    "damage_model",
+    "asset_model",
+    "database",
+    "detector_runtime",
+    "gpu",
+    "gpu_reason",
+    "inspected_utc"
+  ],
+  "title": "SurveyInspection",
+  "type": "object"
+}

@@ -611,6 +611,15 @@ def _cmd_agents(a) -> int:
     if a.what == "discover":
         print(json.dumps(reg.discover(a.capability, a.tool, a.contract), indent=1))
         return 0
+    if a.what == "plan":
+        from .agents.planner import plan_survey
+
+        p = lambda x: Path(x) if x else None  # noqa: E731
+        ctx = AgentContext(package=Path(a.package), runs_dir=Path("."), device_cal=p(a.device_cal),
+                           mount_cal=p(a.mount_cal), damage_model_dir=p(a.damage_model), asset_model_dir=p(a.asset_model))  # fmt: skip
+        plan = plan_survey(ctx, reg)
+        print(json.dumps(plan.model_dump(mode="json"), indent=1))
+        return 0
     pkg = Path(a.package)
     runs = Path(a.runs_dir)
     p = lambda x: Path(x) if x else None  # noqa: E731
@@ -623,7 +632,8 @@ def _cmd_agents(a) -> int:
     with out.open("w") as f:
         for r in (*ctx.results.values(),):
             f.write(r.model_dump_json() + "\n")
-    print(json.dumps({"orchestrator": res.state.value, "states": res.details.get("states"), "results": str(out)},
+    print(json.dumps({"orchestrator": res.state.value, "survey_result": res.details.get("result_state"),
+                      "states": res.details.get("states"), "results": str(out)},
                      indent=1))  # fmt: skip
     return 0 if res.state.value != "FAILED" else 1
 
@@ -973,6 +983,12 @@ def main(argv: list[str] | None = None) -> int:
     g2.add_argument("--capability")
     g2.add_argument("--tool")
     g2.add_argument("--contract")
+    g4 = agsub.add_parser("plan", help="M22: inspect a package and print the deterministic execution plan")
+    g4.add_argument("package")
+    g4.add_argument("--device-cal")
+    g4.add_argument("--mount-cal")
+    g4.add_argument("--damage-model")
+    g4.add_argument("--asset-model")
     g3 = agsub.add_parser("run", help="run the Master Survey Orchestrator on a package (file-based agents)")
     g3.add_argument("package")
     g3.add_argument("--runs-dir", required=True)

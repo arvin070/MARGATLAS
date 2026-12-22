@@ -85,13 +85,15 @@ class ProcessingJob(Base):
     survey_id: Mapped[str] = mapped_column(ForeignKey("surveys.survey_id"))
     idempotency_key: Mapped[str] = mapped_column(String(128), unique=True)
     params: Mapped[dict] = mapped_column(JSON)
-    status: Mapped[str] = mapped_column(String(16))  # queued | running | succeeded | failed
+    status: Mapped[str] = mapped_column(String(16))  # queued | running | succeeded | failed | cancelled
     attempts: Mapped[int] = mapped_column(Integer, default=0)
     max_attempts: Mapped[int] = mapped_column(Integer, default=3)
     lease_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     worker: Mapped[str | None] = mapped_column(String(64), nullable=True)
     error: Mapped[str | None] = mapped_column(Text, nullable=True)
     stages: Mapped[list | None] = mapped_column(JSON, nullable=True)
+    execution: Mapped[dict | None] = mapped_column(JSON, nullable=True)  # M22 plan, progress, result
+    cancel_requested: Mapped[bool] = mapped_column(Boolean, default=False)
     requested_by: Mapped[int] = mapped_column(ForeignKey("users.id"))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

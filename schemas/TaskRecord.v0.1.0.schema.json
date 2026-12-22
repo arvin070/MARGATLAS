@@ -1,0 +1,736 @@
+{
+  "$defs": {
+    "AgentError": {
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "enum": [
+            "TOOL_FAILED",
+            "TOOL_NOT_ALLOWED",
+            "TOOL_UNAVAILABLE",
+            "SUBAGENT_FAILED",
+            "AGENT_ERROR",
+            "TIMEOUT",
+            "CANCELLED",
+            "DEPENDENCY_VIOLATION",
+            "INJECTED_FAILURE"
+          ],
+          "title": "Code",
+          "type": "string"
+        },
+        "exception_type": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Exception Type"
+        },
+        "message": {
+          "maxLength": 4000,
+          "minLength": 1,
+          "title": "Message",
+          "type": "string"
+        },
+        "tool": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Tool"
+        },
+        "trace_tail": {
+          "anyOf": [
+            {
+              "maxLength": 2000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Trace Tail"
+        }
+      },
+      "required": [
+        "code",
+        "message"
+      ],
+      "title": "AgentError",
+      "type": "object"
+    },
+    "AgentEvidence": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "enum": [
+            "run_directory",
+            "file",
+            "db_record",
+            "report",
+            "agent_result"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "note": {
+          "anyOf": [
+            {
+              "maxLength": 500,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Note"
+        },
+        "ref": {
+          "description": "run id, package-relative path, record id or task id",
+          "minLength": 1,
+          "title": "Ref",
+          "type": "string"
+        },
+        "sha256": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Sha256"
+        }
+      },
+      "required": [
+        "kind",
+        "ref"
+      ],
+      "title": "AgentEvidence",
+      "type": "object"
+    },
+    "AgentResult": {
+      "additionalProperties": false,
+      "properties": {
+        "agent_id": {
+          "pattern": "^[a-z][a-z0-9_]{2,47}$",
+          "title": "Agent Id",
+          "type": "string"
+        },
+        "agent_version": {
+          "pattern": "^\\d+\\.\\d+\\.\\d+$",
+          "title": "Agent Version",
+          "type": "string"
+        },
+        "capability": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "the capability executed (task mode); null = all",
+          "title": "Capability"
+        },
+        "confidence": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ConfidenceMetadata"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "confidence_unavailable_reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Confidence Unavailable Reason"
+        },
+        "details": {
+          "additionalProperties": true,
+          "description": "agent-specific summary (JSON)",
+          "title": "Details",
+          "type": "object"
+        },
+        "errors": {
+          "items": {
+            "$ref": "#/$defs/AgentError"
+          },
+          "title": "Errors",
+          "type": "array"
+        },
+        "evidence": {
+          "items": {
+            "$ref": "#/$defs/AgentEvidence"
+          },
+          "title": "Evidence",
+          "type": "array"
+        },
+        "finished_utc": {
+          "format": "date-time",
+          "title": "Finished Utc",
+          "type": "string"
+        },
+        "margatlas_version": {
+          "title": "Margatlas Version",
+          "type": "string"
+        },
+        "missing_capabilities": {
+          "items": {
+            "$ref": "#/$defs/MissingCapability"
+          },
+          "title": "Missing Capabilities",
+          "type": "array"
+        },
+        "outputs": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "output name -> run id / file / reference",
+          "title": "Outputs",
+          "type": "object"
+        },
+        "readiness": {
+          "$ref": "#/$defs/ReadinessReport"
+        },
+        "review_reasons": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Review Reasons",
+          "type": "array"
+        },
+        "skip_reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Skip Reason"
+        },
+        "started_utc": {
+          "format": "date-time",
+          "title": "Started Utc",
+          "type": "string"
+        },
+        "state": {
+          "$ref": "#/$defs/AgentState"
+        },
+        "survey_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Survey Id"
+        },
+        "task_id": {
+          "pattern": "^atk_[0-9A-HJKMNP-TV-Z]{26}$",
+          "title": "Task Id",
+          "type": "string"
+        },
+        "tool_calls": {
+          "items": {
+            "$ref": "#/$defs/ToolCall"
+          },
+          "title": "Tool Calls",
+          "type": "array"
+        }
+      },
+      "required": [
+        "task_id",
+        "agent_id",
+        "agent_version",
+        "margatlas_version",
+        "state",
+        "readiness",
+        "started_utc",
+        "finished_utc"
+      ],
+      "title": "AgentResult",
+      "type": "object"
+    },
+    "AgentState": {
+      "enum": [
+        "READY",
+        "RUNNING",
+        "COMPLETED",
+        "SKIPPED",
+        "BLOCKED",
+        "FAILED",
+        "REVIEW_REQUIRED",
+        "CANCELLED"
+      ],
+      "title": "AgentState",
+      "type": "string"
+    },
+    "ConfidenceMetadata": {
+      "additionalProperties": false,
+      "properties": {
+        "data_status": {
+          "description": "data_status values seen in the outputs",
+          "items": {
+            "$ref": "#/$defs/DataStatus"
+          },
+          "title": "Data Status",
+          "type": "array"
+        },
+        "notes": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Notes",
+          "type": "array"
+        },
+        "null_values": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "description": "'<records>.<field>' -> count of values left null with a stated reason",
+          "title": "Null Values",
+          "type": "object"
+        },
+        "quality_flags": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "title": "Quality Flags",
+          "type": "object"
+        },
+        "record_counts": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "title": "Record Counts",
+          "type": "object"
+        },
+        "uncertainty": {
+          "items": {
+            "$ref": "#/$defs/UncertaintySummary"
+          },
+          "title": "Uncertainty",
+          "type": "array"
+        },
+        "validation_evidence": {
+          "enum": [
+            "field",
+            "public_dataset",
+            "synthetic_only",
+            "none"
+          ],
+          "title": "Validation Evidence",
+          "type": "string"
+        }
+      },
+      "required": [
+        "validation_evidence"
+      ],
+      "title": "ConfidenceMetadata",
+      "type": "object"
+    },
+    "DataStatus": {
+      "enum": [
+        "recorded",
+        "inferred",
+        "synthetic",
+        "human_verified"
+      ],
+      "title": "DataStatus",
+      "type": "string"
+    },
+    "MissingCapability": {
+      "additionalProperties": false,
+      "properties": {
+        "capability": {
+          "minLength": 1,
+          "title": "Capability",
+          "type": "string"
+        },
+        "reason": {
+          "minLength": 1,
+          "title": "Reason",
+          "type": "string"
+        },
+        "unblock": {
+          "minLength": 1,
+          "title": "Unblock",
+          "type": "string"
+        }
+      },
+      "required": [
+        "capability",
+        "reason",
+        "unblock"
+      ],
+      "title": "MissingCapability",
+      "type": "object"
+    },
+    "MissingInput": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "reason": {
+          "minLength": 1,
+          "title": "Reason",
+          "type": "string"
+        },
+        "unblock": {
+          "description": "what a person or another agent must do to provide it",
+          "minLength": 1,
+          "title": "Unblock",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "reason",
+        "unblock"
+      ],
+      "title": "MissingInput",
+      "type": "object"
+    },
+    "ReadinessReport": {
+      "additionalProperties": false,
+      "properties": {
+        "agent_id": {
+          "pattern": "^[a-z][a-z0-9_]{2,47}$",
+          "title": "Agent Id",
+          "type": "string"
+        },
+        "checked_utc": {
+          "format": "date-time",
+          "title": "Checked Utc",
+          "type": "string"
+        },
+        "missing": {
+          "items": {
+            "$ref": "#/$defs/MissingInput"
+          },
+          "title": "Missing",
+          "type": "array"
+        },
+        "missing_capabilities": {
+          "items": {
+            "$ref": "#/$defs/MissingCapability"
+          },
+          "title": "Missing Capabilities",
+          "type": "array"
+        },
+        "skip_reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Skip Reason"
+        },
+        "state": {
+          "enum": [
+            "READY",
+            "BLOCKED",
+            "SKIPPED"
+          ],
+          "title": "State",
+          "type": "string"
+        }
+      },
+      "required": [
+        "agent_id",
+        "state",
+        "checked_utc"
+      ],
+      "title": "ReadinessReport",
+      "type": "object"
+    },
+    "ToolCall": {
+      "additionalProperties": false,
+      "properties": {
+        "duration_s": {
+          "minimum": 0,
+          "title": "Duration S",
+          "type": "number"
+        },
+        "error": {
+          "anyOf": [
+            {
+              "maxLength": 4000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Error"
+        },
+        "output": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "run id / file name produced, if any",
+          "title": "Output"
+        },
+        "started_utc": {
+          "format": "date-time",
+          "title": "Started Utc",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "ok",
+            "reused",
+            "failed",
+            "refused"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "tool": {
+          "title": "Tool",
+          "type": "string"
+        }
+      },
+      "required": [
+        "tool",
+        "status",
+        "started_utc",
+        "duration_s"
+      ],
+      "title": "ToolCall",
+      "type": "object"
+    },
+    "UncertaintySummary": {
+      "additionalProperties": false,
+      "description": "Distribution of one stored uncertainty field (values copied from records, never estimated here).",
+      "properties": {
+        "confidence_level": {
+          "exclusiveMaximum": 1,
+          "exclusiveMinimum": 0,
+          "title": "Confidence Level",
+          "type": "number"
+        },
+        "field": {
+          "description": "dotted path inside the record, list indices removed",
+          "title": "Field",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "std_dev",
+            "half_width_ci",
+            "accuracy_radius"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "max": {
+          "minimum": 0,
+          "title": "Max",
+          "type": "number"
+        },
+        "median": {
+          "minimum": 0,
+          "title": "Median",
+          "type": "number"
+        },
+        "n": {
+          "minimum": 1,
+          "title": "N",
+          "type": "integer"
+        },
+        "p95": {
+          "minimum": 0,
+          "title": "P95",
+          "type": "number"
+        },
+        "records": {
+          "description": "record file stem, e.g. width_samples",
+          "title": "Records",
+          "type": "string"
+        },
+        "unit": {
+          "title": "Unit",
+          "type": "string"
+        }
+      },
+      "required": [
+        "records",
+        "field",
+        "unit",
+        "kind",
+        "confidence_level",
+        "n",
+        "median",
+        "p95",
+        "max"
+      ],
+      "title": "UncertaintySummary",
+      "type": "object"
+    }
+  },
+  "$id": "https://margatlas.local/schemas/TaskRecord.v0.1.0.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "agent_id": {
+      "title": "Agent Id",
+      "type": "string"
+    },
+    "attempts": {
+      "minimum": 0,
+      "title": "Attempts",
+      "type": "integer"
+    },
+    "capability": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Capability"
+    },
+    "errors": {
+      "items": {
+        "$ref": "#/$defs/AgentError"
+      },
+      "title": "Errors",
+      "type": "array"
+    },
+    "finished_utc": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Finished Utc"
+    },
+    "outputs": {
+      "additionalProperties": {
+        "type": "string"
+      },
+      "description": "artefact name -> run id",
+      "title": "Outputs",
+      "type": "object"
+    },
+    "reason": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "why it did not complete (skip, block, failure)",
+      "title": "Reason"
+    },
+    "restored_from_checkpoint": {
+      "default": false,
+      "title": "Restored From Checkpoint",
+      "type": "boolean"
+    },
+    "result": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/AgentResult"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "started_utc": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Started Utc"
+    },
+    "state": {
+      "$ref": "#/$defs/AgentState"
+    },
+    "task": {
+      "title": "Task",
+      "type": "string"
+    },
+    "task_id": {
+      "pattern": "^atk_[0-9A-HJKMNP-TV-Z]{26}$",
+      "title": "Task Id",
+      "type": "string"
+    }
+  },
+  "required": [
+    "task_id",
+    "task",
+    "agent_id",
+    "capability",
+    "state",
+    "attempts"
+  ],
+  "title": "TaskRecord",
+  "type": "object"
+}

@@ -6,6 +6,7 @@ import csv
 import json
 import os
 from datetime import UTC, date, datetime, timedelta
+from pathlib import Path
 from typing import Literal
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request, UploadFile
@@ -114,6 +115,8 @@ class ProcessIn(BaseModel):
     damage_model_dir: str | None = None
     asset_model_dir: str | None = None
     fail_at_stage: str | None = None
+    max_workers: int | None = Field(default=None, ge=1, le=4)  # bounded parallel tasks (default 1)
+    task_attempts: int | None = Field(default=None, ge=1, le=3)
 
 
 class HistoryDecisionIn(BaseModel):
@@ -503,10 +506,66 @@ def create_app(settings: Settings) -> FastAPI:
             raise HTTPException(404, "job not found")
         if j.status != "failed":
             raise HTTPException(409, f"only failed jobs can be retried (status {j.status})")
-        j.status, j.attempts, j.error, j.finished_at = "queued", 0, None, None
+        j.status, j.attempts, j.error, j.finished_at, j.cancel_requested = "queued", 0, None, None, False
         audit(s, u.id, "job.retry", "processing_job", j.id)
         s.commit()
         return {"job_id": j.id, "status": j.status}
+
+    # ---------------------------------------------------------------- M22 orchestration: plan, status, cancel
+    @app.get("/surveys/{survey_id}/plan")
+    def survey_plan(
+        survey_id: str,
+        damage_model_dir: str | None = None,
+        asset_model_dir: str | None = None,
+        u: User = Depends(need("read")),
+        s=Depends(db),
+    ):
+        """Dry run of the Master Survey Orchestrator: inspection of the stored package and the deterministic plan
+        (which tasks can run, which are skipped or blocked and why) with the registered calibrations. Nothing runs."""
+        import tempfile
+
+        from ..agents import AgentContext, default_registry
+        from ..agents.planner import plan_survey
+        from .jobs import _calibration_files, job_config
+
+        sv = survey_visible(s, u, survey_id)
+        with tempfile.TemporaryDirectory() as tmp:
+            dev, mount = _calibration_files(s, survey_id, Path(tmp))
+            cfg = job_config({"damage_model_dir": damage_model_dir, "asset_model_dir": asset_model_dir}, dev, mount)
+            ctx = AgentContext(package=storage.package_dir(sv.package_sha256), runs_dir=settings.data_dir / "runs",
+                               device_cal=cfg.device_cal, mount_cal=cfg.mount_cal,
+                               damage_model_dir=cfg.damage_model_dir, asset_model_dir=cfg.asset_model_dir)  # fmt: skip
+            plan = plan_survey(ctx, default_registry())
+        return plan.model_dump(mode="json")
+
+    @app.get("/jobs/{job_id}/execution")
+    def job_execution(job_id: str, u: User = Depends(need("read")), s=Depends(db)):
+        """Plan, live task progress and the consolidated survey result of a processing job."""
+        j = s.get(ProcessingJob, job_id)
+        if j is None:
+            raise HTTPException(404, "job not found")
+        survey_visible(s, u, j.survey_id)
+        ex = j.execution or {}
+        return {"job_id": j.id, "status": j.status, "cancel_requested": j.cancel_requested,
+                "plan": ex.get("plan"), "tasks": ex.get("tasks", []), "result": ex.get("result")}  # fmt: skip
+
+    @app.post("/jobs/{job_id}/cancel")
+    def cancel_job(job_id: str, u: User = Depends(need("process")), s=Depends(db)):
+        """Cooperative cancellation: a queued job is cancelled at once; a running job stops dispatching new tasks
+        (running tasks finish) and ends 'cancelled'; finished tasks stay checkpointed for a later run."""
+        j = s.get(ProcessingJob, job_id)
+        if j is None:
+            raise HTTPException(404, "job not found")
+        survey_visible(s, u, j.survey_id)
+        if j.status == "queued":
+            j.status, j.finished_at, j.error = "cancelled", datetime.now(UTC), "cancelled on request"
+        elif j.status == "running":
+            j.cancel_requested = True
+        else:
+            raise HTTPException(409, f"job is {j.status}: nothing to cancel")
+        audit(s, u.id, "job.cancel", "processing_job", j.id, {"status_before": j.status})
+        s.commit()
+        return {"job_id": j.id, "status": j.status, "cancel_requested": j.cancel_requested}
 
     # ---------------------------------------------------------------- spatial layers
     def spatial_query(model, survey_id, bbox, lon, lat, radius_m):

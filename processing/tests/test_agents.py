@@ -185,7 +185,10 @@ def test_capability_discovery_and_honest_availability():
 
 
 # ================================================================ input validation
+@FFMPEG
 def test_input_validation_blocks_with_reasons(tmp_path):
+    from margatlas.package.synthetic import generate
+
     reg = default_registry()
     bad = tmp_path / "bad"
     bad.mkdir()
@@ -194,12 +197,13 @@ def test_input_validation_blocks_with_reasons(tmp_path):
     assert r.state is AgentState.BLOCKED and "SurveyManifest" in r.readiness.missing[0].reason
     assert r.tool_calls == []  # nothing ran
 
+    vid = generate(tmp_path / "vid", seed=5, duration_s=6, with_video=True, video_size=(64, 36))
     (tmp_path / "dev.json").write_text("{not json")
-    ctx = AgentContext(device_cal=tmp_path / "dev.json", damage_model_dir=tmp_path / "model")
+    ctx = AgentContext(package=vid, device_cal=tmp_path / "dev.json", damage_model_dir=tmp_path / "model")
     agent = reg.get("road_geometry")
     miss = {m.name: m for m in agent.check(ctx).missing}
     assert "DeviceCalibration" in miss["device_cal"].reason and "no mount calibration" in miss["mount_cal"].reason
-    assert "package" in miss and "ingest_run" in miss
+    assert "ingest_run" in miss
 
     m = tmp_path / "model"
     m.mkdir()
@@ -211,6 +215,17 @@ def test_input_validation_blocks_with_reasons(tmp_path):
     assert "model.pt missing" in {x.name: x for x in dmg.check(ctx).missing}["damage_model"].reason
     (m / "model.pt").write_bytes(b"weights")
     assert "does not match" in {x.name: x for x in dmg.check(ctx).missing}["damage_model"].reason
+
+
+def test_visual_agents_do_not_apply_without_video(tmp_path):
+    from margatlas.package.synthetic import generate
+
+    pkg = generate(tmp_path / "pkg", seed=3, duration_s=10)
+    reg = default_registry()
+    ctx = AgentContext(package=pkg, runs_dir=tmp_path / "runs", damage_model_dir=tmp_path)
+    for a in ("road_damage", "infrastructure_asset", "computer_vision", "road_geometry", "geospatial_intelligence"):
+        r = reg.get(a).execute(ctx)
+        assert r.state is AgentState.SKIPPED and "no camera video" in r.skip_reason and not r.tool_calls
 
 
 # ================================================================ tool invocation
@@ -250,22 +265,20 @@ def test_sensors_only_survey_states_and_reasons(tmp_path):
     ctx = AgentContext(package=pkg, runs_dir=tmp_path / "runs")
     res = reg.get("master_survey_orchestrator").execute(ctx)
     st = res.details["states"]
-    assert res.state is AgentState.COMPLETED
+    assert res.state is AgentState.COMPLETED and res.details["result_state"] == "partial"
     done = {a for a, s in st.items() if s == "COMPLETED"}
-    assert done == {"sensor_fusion", "road_condition_analysis", "maintenance_planning", "evidence_verification",
+    assert done == {"ingest", "align", "motion", "hazards", "assessment", "evidence_verification",
                     "uncertainty_assessment"}  # fmt: skip
-    blocked = res.details["blocked"]
-    assert set(blocked) == set(st) - done
-    names = {a: {m["name"] for m in ms} for a, ms in blocked.items()}
-    assert names["road_damage"] >= {"damage_model", "video"}
-    assert names["road_geometry"] >= {"device_cal", "mount_cal", "video", "orientation_run"}
-    assert names["historical_monitoring"] >= {"db_session", "user"}
-    orient = next(m for m in blocked["road_geometry"] if m["name"] == "orientation_run")
-    assert "mount_orientation" in orient["reason"] and "no mount calibration" in orient["reason"]
-    caps = {c["capability"] for c in res.details["missing_capabilities"]["road_condition_analysis"]}
-    assert caps == {"hazard_evidence_fusion.width_evidence", "hazard_evidence_fusion.camera_evidence"}
-    sf = ctx.results["sensor_fusion"]
-    assert [c.tool for c in sf.tool_calls] == ["ingest_survey", "align_survey"]
+    assert res.details["blocked"] == {"orient": "mount_calibration: no mount calibration registered"}
+    visual = {"width", "damage_detection", "asset_detection", "tracking", "geolocation"}
+    assert set(res.details["skipped"]) == visual and all(
+        "no camera video" in v for v in res.details["skipped"].values()
+    )
+    caps = {c["capability"]: c for c in res.details["missing_capabilities"]["hazards"]}
+    assert set(caps) == {"hazard_evidence_fusion.width_evidence", "hazard_evidence_fusion.camera_evidence"}
+    assert "no camera video" in caps["hazard_evidence_fusion.width_evidence"]["reason"]
+    sf = ctx.results["sensor_fusion"]  # last task of the agent: alignment
+    assert sf.capability == "gnss_alignment" and [c.tool for c in sf.tool_calls] == ["align_survey"]
     assert sf.confidence and "synthetic" in [d.value for d in sf.confidence.data_status]
     assert all(e.sha256 for e in sf.evidence)
     ev = ctx.results["evidence_verification"].details
@@ -289,14 +302,17 @@ def test_failed_tool_blocks_only_its_dependants(tmp_path):
     ctx = AgentContext(package=pkg, runs_dir=tmp_path / "runs")
     res = reg.get("master_survey_orchestrator").execute(ctx)
     assert res.state is AgentState.FAILED and res.errors[0].code == "SUBAGENT_FAILED"
+    st = res.details["states"]
+    assert st["hazards"] == "FAILED" and "simulated engine failure" in res.details["failed"]["hazards"]
     rc = ctx.results["road_condition_analysis"]
-    assert rc.state is AgentState.FAILED and rc.errors[0].code == "TOOL_FAILED" and rc.errors[0].tool == "fuse_hazards"
-    assert [(c.tool, c.status) for c in rc.tool_calls] == [("motion_survey", "ok"), ("fuse_hazards", "failed")]
-    mp = ctx.results["maintenance_planning"]
-    assert mp.state is AgentState.BLOCKED and "road_condition_analysis ended FAILED" in mp.readiness.missing[0].reason
-    for a in ("sensor_fusion", "evidence_verification", "uncertainty_assessment"):  # independent branches ran
-        assert ctx.results[a].state is AgentState.COMPLETED
-    assert "motion_run" not in ctx.artefacts  # outputs of a failed agent are not published to the blackboard
+    assert rc.errors[0].code == "TOOL_FAILED" and rc.errors[0].tool == "fuse_hazards"
+    assert (
+        st["assessment"] == "BLOCKED"
+        and "needs task hazards, which ended FAILED" in res.details["blocked"]["assessment"]
+    )
+    for a in ("ingest", "align", "motion", "evidence_verification", "uncertainty_assessment"):  # independent tasks ran
+        assert st[a] == "COMPLETED"
+    assert "hazards_run" not in ctx.artefacts  # outputs of a failed task are not published
 
 
 # ================================================================ full file-based run + parity with the pipeline
@@ -428,14 +444,13 @@ def test_full_file_run_executes_every_file_engine_and_matches_the_pipeline(tmp_p
     res = reg.get("master_survey_orchestrator").execute(ctx)
     st = res.details["states"]
     ran = {a for a, s in st.items() if s in ("COMPLETED", "REVIEW_REQUIRED")}
-    assert ran == {"sensor_fusion", "road_geometry", "road_damage", "computer_vision", "geospatial_intelligence",
-                   "road_condition_analysis", "maintenance_planning", "evidence_verification",
-                   "uncertainty_assessment"}, st  # fmt: skip
-    assert st["infrastructure_asset"] == "BLOCKED"  # no asset model exists
-    assert st["road_damage"] == "REVIEW_REQUIRED"  # detections from an unvalidated model
+    assert ran == set(st) - {"asset_detection"}, st
+    assert st["asset_detection"] == "BLOCKED" and "no asset model" in res.details["blocked"]["asset_detection"]
+    assert st["damage_detection"] == "REVIEW_REQUIRED"  # detections from an unvalidated model
     assert ctx.results["computer_vision"].details["tracks"]["confirmed"] >= 2
     assert ctx.results["geospatial_intelligence"].details["object_locations"] >= 1
-    assert ctx.results["road_condition_analysis"].missing_capabilities == []  # width and camera evidence present
+    hz = ctx.results["road_condition_analysis"]
+    assert hz.capability == "hazard_evidence_fusion" and hz.missing_capabilities == []  # all evidence present
     unc = ctx.results["uncertainty_assessment"]
     assert unc.confidence.uncertainty and unc.details["caution_flags"].get("MODEL_UNVALIDATED")
     assert ctx.results["evidence_verification"].details["evidence"]["references_checked"] > 0
@@ -470,7 +485,7 @@ def test_zero_detections_skip_tracking_like_the_pipeline(tmp_path):
     assert "not evidence" in ctx.results["road_damage"].details["note"]
     cv = ctx.results["computer_vision"]
     assert cv.state is AgentState.SKIPPED and cv.skip_reason == "detection ran but produced no detections"
-    assert ctx.results["geospatial_intelligence"].state is AgentState.BLOCKED
+    assert "geospatial_intelligence" not in ctx.results  # never dispatched: its prerequisite was skipped
 
 
 def test_evidence_verification_detects_tampering(tmp_path):

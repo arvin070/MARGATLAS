@@ -13,7 +13,9 @@ REVIEW_REQUIRED with the reasons.
 
 from __future__ import annotations
 
+import hashlib
 import json
+import threading
 import traceback
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
@@ -38,8 +40,8 @@ from ..contracts.agents import (
     MissingCapability,
     MissingInput,
     ReadinessReport,
-    new_task_id,
 )
+from ..contracts.common import _b32
 from .tools import ToolFailure, ToolNotAllowed, ToolRegistry, ToolSession, ToolUnavailable
 
 
@@ -70,6 +72,10 @@ class AgentContext:
     artefacts: dict[str, Path] = field(default_factory=dict)
     results: dict[str, AgentResult] = field(default_factory=dict)
     producers: dict[str, str] = field(default_factory=dict)  # artefact name -> producing agent id
+    output_status: dict[str, AgentResult] = field(default_factory=dict)  # artefact -> result of its producing task
+    unavailable: dict[str, tuple[str, str]] = field(default_factory=dict)  # artefact -> (reason, unblock) from tasks
+    # the orchestrator did not dispatch (not applicable, blocked, failed, cancelled)
+    lock: threading.RLock = field(default_factory=threading.RLock, repr=False)  # concurrent task updates
 
     def __post_init__(self) -> None:
         if self.survey_id is None and self.manifest:
@@ -156,8 +162,10 @@ class BaseAgent(ABC):
 
     # ------------------------------------------------------------------ readiness
     def _producer_note(self, ctx: AgentContext, artefact: str) -> tuple[str, str]:
+        if artefact in ctx.unavailable and artefact not in ctx.output_status:
+            return ctx.unavailable[artefact]
         pid = ctx.producers.get(artefact)
-        res = ctx.results.get(pid) if pid else None
+        res = ctx.output_status.get(artefact) or (ctx.results.get(pid) if pid else None)
         if res is None:
             who = pid or "an upstream agent"
             return f"run '{artefact}' has not been produced", f"run the {who} agent first"
@@ -256,19 +264,42 @@ class BaseAgent(ABC):
         raise AssertionError(k)
 
     def extra_readiness(self, ctx: AgentContext) -> tuple[list[MissingInput], list[MissingCapability], str | None]:
-        """Agent-specific checks: (more missing inputs, missing optional capabilities, skip reason)."""
+        """Agent-specific checks: (more missing inputs, missing optional capabilities, skip reason). The capability
+        being checked is ``self.current_capability`` (None = the whole agent)."""
         return [], [], None
 
-    def check(self, ctx: AgentContext) -> ReadinessReport:
+    def applicable(self, ctx: AgentContext) -> str | None:
+        """Reason the agent (or ``self.current_capability``) does not apply to this survey at all, e.g. a visual
+        analysis of a survey without camera data. Checked first: no configuration could make it apply."""
+        return None
+
+    def capability(self, name: str):
+        for c in self.spec.capabilities:
+            if c.name == name:
+                return c
+        raise KeyError(f"{self.agent_id} has no capability {name!r}")
+
+    def check(self, ctx: AgentContext, capability: str | None = None) -> ReadinessReport:
+        self.current_capability = capability
+        cap = self.capability(capability) if capability else None
+        na = self.applicable(ctx)
+        if na:
+            self._resolved = {}
+            self.status = AgentState.SKIPPED
+            return ReadinessReport(agent_id=self.agent_id, state=AgentState.SKIPPED, skip_reason=na,
+                                   checked_utc=now())  # fmt: skip
         missing: list[MissingInput] = []
         resolved: dict[str, str | None] = {}
+        wanted = set(cap.inputs) if cap and cap.inputs else None
         for inp in self.spec.inputs:
+            if wanted is not None and inp.name not in wanted:
+                continue
             val, m = self.resolve(inp, ctx)
             resolved[inp.name] = val
-            if m is not None and inp.required:
+            if m is not None and (inp.required or wanted is not None):
                 missing.append(m)
         caps: list[MissingCapability] = []
-        for c in self.spec.capabilities:
+        for c in [cap] if cap else self.spec.capabilities:
             for t in c.tools:
                 ok, why = self.tools.get(t).availability() if t in self.tools else (False, "tool not registered")
                 if ok:
@@ -316,11 +347,18 @@ class BaseAgent(ABC):
         else:
             outcome.confidence_unavailable_reason = "the agent produced no record files"
 
-    def execute(self, ctx: AgentContext, params: dict | None = None) -> AgentResult:
+    def execute(
+        self, ctx: AgentContext, params: dict | None = None, capability: str | None = None, task_id: str | None = None
+    ) -> AgentResult:
+        """Run the agent (or one capability, in task mode). ``task_id`` makes the task idempotent: the orchestrator
+        derives it from the plan; standalone calls derive it from the resolved inputs."""
         started = now()
-        rd = self.check(ctx)
+        rd = self.check(ctx, capability)
+        tid = task_id or "atk_" + _b32(hashlib.sha256(json.dumps(
+            [self.agent_id, self.spec.version, capability, ctx.survey_id, getattr(self, "_resolved", {}),
+             sorted((params or {}).items(), key=str)], default=str).encode()).digest())  # fmt: skip
         task = AgentTask(
-            task_id=new_task_id(),
+            task_id=tid,
             agent_id=self.agent_id,
             survey_id=ctx.survey_id,
             inputs=dict(getattr(self, "_resolved", {})),
@@ -329,6 +367,7 @@ class BaseAgent(ABC):
         )
         base = dict(
             task_id=task.task_id,
+            capability=capability,
             agent_id=self.agent_id,
             agent_version=self.spec.version,
             margatlas_version=__version__,
@@ -342,7 +381,8 @@ class BaseAgent(ABC):
                               confidence_unavailable_reason="not executed")  # fmt: skip
             return self._finish(ctx, res)
         self.status = AgentState.RUNNING
-        session = self.tools.session(self.agent_id, self.spec.allowed_tools)
+        allowed = self.capability(capability).tools if capability else self.spec.allowed_tools
+        session = self.tools.session(self.agent_id, allowed)
         out = Outcome(missing_capabilities=list(rd.missing_capabilities))
         err: AgentError | None = None
         try:
@@ -373,7 +413,8 @@ class BaseAgent(ABC):
         evidence = list(out.evidence)
         for name, val in out.outputs.items():
             if isinstance(val, Path) and val.is_dir():
-                ctx.artefacts[name] = val
+                with ctx.lock:
+                    ctx.artefacts[name] = val
                 outputs[name] = val.name
                 rj = val / "run.json"
                 from ..package.validate import sha256_file
@@ -407,5 +448,14 @@ class BaseAgent(ABC):
     def _finish(self, ctx: AgentContext, res: AgentResult) -> AgentResult:
         self.status = res.state
         self.last_result = res
-        ctx.results[self.agent_id] = res
+        cap = self.capability(res.capability) if res.capability else None
+        names = (
+            (cap.outputs if cap and cap.outputs else [o.name for o in self.spec.outputs])
+            if cap
+            else [o.name for o in self.spec.outputs]
+        )
+        with ctx.lock:
+            ctx.results[self.agent_id] = res
+            for n in names:
+                ctx.output_status[n] = res
         return res

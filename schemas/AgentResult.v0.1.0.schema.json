@@ -9,7 +9,11 @@
             "TOOL_NOT_ALLOWED",
             "TOOL_UNAVAILABLE",
             "SUBAGENT_FAILED",
-            "AGENT_ERROR"
+            "AGENT_ERROR",
+            "TIMEOUT",
+            "CANCELLED",
+            "DEPENDENCY_VIOLATION",
+            "INJECTED_FAILURE"
           ],
           "title": "Code",
           "type": "string"
@@ -127,7 +131,8 @@
         "SKIPPED",
         "BLOCKED",
         "FAILED",
-        "REVIEW_REQUIRED"
+        "REVIEW_REQUIRED",
+        "CANCELLED"
       ],
       "title": "AgentState",
       "type": "string"
@@ -463,6 +468,19 @@
       "pattern": "^\\d+\\.\\d+\\.\\d+$",
       "title": "Agent Version",
       "type": "string"
+    },
+    "capability": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "the capability executed (task mode); null = all",
+      "title": "Capability"
     },
     "confidence": {
       "anyOf": [

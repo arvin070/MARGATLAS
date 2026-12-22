@@ -708,3 +708,40 @@ Per-agent implementation status: [AGENTS.md](AGENTS.md).
 * There is no field data.
 * Observation: on the featureless synthetic video, the existing M13 edge / shoulder rules produced 6 low-confidence
   "verify on site" recommendations although no width was measured (pre-existing behaviour, not changed in M21).
+
+## M22 — Master Survey Orchestrator and dynamic task planning — **at acceptance gate (2026-12-22), synthetic data only**
+
+### Delivered
+* Validated task graph: the 11 pipeline stages plus verification, uncertainty, history, reports and the CoWorker,
+  each with its scientific prerequisites.
+* Survey inspection: camera / GNSS / IMU; calibration validity, resolution and device link; model card, kind and
+  weights hash; detector runtime; GPU.
+* Deterministic plan (idempotent plan and task ids) and a plan validator. Forged or re-ordered plans are refused
+  before anything runs.
+* Executor:
+  * task dispatch to agent capabilities, run-time dependency enforcement, dependant triggering;
+  * bounded parallelism with exclusive large-model / GPU / database slots;
+  * retries, soft timeouts, cooperative cancellation;
+  * checkpoints with resume;
+  * consolidated SurveyResult.
+* The backend `run_pipeline` executes through the orchestrator with the same stage record. Migration
+  `0004_orchestration`; API `GET /surveys/{id}/plan`, `GET /jobs/{id}/execution`, `POST /jobs/{id}/cancel`; CLI
+  `margatlas agents plan`.
+* No LLM-assisted planning: there is no decision for a model to improve (docs/ORCHESTRATION.md).
+
+### Verified (executed 2026-12-22)
+| Check | Result |
+|---|---|
+| `tests/test_orchestration.py` | 8 passed: GNSS+IMU only, complete, missing model, calibration mismatch, forged plan, partial, failure + retry, timeout, interrupted + resume, no two large models at once, backend plan / execution / cancel |
+| Full gate `scripts/check.sh` | 378 passed, 1 skipped (PostGIS locally); dashboard 41 + 13 passed |
+| Parallelism, synthetic 40 s video survey | 1 / 2 / 3 workers: 9.1–11.5 / 9.3 / 9.0–9.3 s: no meaningful speed-up (width is on the critical path); default stays 1 |
+
+### Found and fixed during M22
+The checkpoint restored a stage that the backend's injected-failure test hook targets, so the failure test passed
+vacuously in the full suite. A task targeted by the hook is now never restored.
+
+### Not verified / limitations
+* Timeouts cannot kill a running thread: an over-time task is abandoned, not stopped.
+* GPU scheduling has never used a GPU (CPU-only torch build; M06 detection has no device option).
+* The dashboard does not yet show the plan or task progress (API only).
+* Synthetic data only.

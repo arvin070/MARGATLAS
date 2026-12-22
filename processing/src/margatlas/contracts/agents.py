@@ -36,10 +36,18 @@ class AgentState(StrEnum):
     BLOCKED = "BLOCKED"  # a required input, tool or upstream result is missing
     FAILED = "FAILED"  # an underlying tool raised; see errors
     REVIEW_REQUIRED = "REVIEW_REQUIRED"  # completed, but the outputs need an engineer's decision before use
+    CANCELLED = "CANCELLED"  # not started (or abandoned) because the run was cancelled
 
 
 FINAL_STATES = frozenset(
-    {AgentState.COMPLETED, AgentState.SKIPPED, AgentState.BLOCKED, AgentState.FAILED, AgentState.REVIEW_REQUIRED}
+    {
+        AgentState.COMPLETED,
+        AgentState.SKIPPED,
+        AgentState.BLOCKED,
+        AgentState.FAILED,
+        AgentState.REVIEW_REQUIRED,
+        AgentState.CANCELLED,
+    }
 )
 SUCCESS_STATES = frozenset({AgentState.COMPLETED, AgentState.REVIEW_REQUIRED})
 
@@ -103,7 +111,7 @@ class ResourceRequirements(Contract):
     peak_ram_basis: str = Field(
         min_length=1, description="the measurement behind peak_ram_mib, or why there is no per-agent measurement"
     )
-    sequential: Literal[True] = True  # stages share one laptop (6 GB VRAM): never run two heavy agents at once
+    large_model: bool = Field(default=False, description="loads a large AI model (exclusive slot when scheduled)")
 
     @model_validator(mode="after")
     def _ram(self) -> ResourceRequirements:
@@ -117,6 +125,8 @@ class Capability(Contract):
     description: str = Field(min_length=1)
     tools: list[str] = Field(default_factory=list, description="tools used; empty only for coordination")
     optional: bool = Field(default=False, description="the agent still completes when this capability is missing")
+    inputs: list[str] = Field(default_factory=list, description="agent inputs this capability needs (task mode)")
+    outputs: list[str] = Field(default_factory=list, description="agent outputs this capability produces")
 
 
 class AgentSpec(Contract):
@@ -142,7 +152,11 @@ class AgentSpec(Contract):
         tools = set(self.allowed_tools)
         if len(tools) != len(self.allowed_tools):
             raise ValueError("duplicate allowed tool")
+        names_in = {i.name for i in self.inputs}
+        names_out = {o.name for o in self.outputs}
         for c in self.capabilities:
+            if set(c.inputs) - names_in or set(c.outputs) - names_out:
+                raise ValueError(f"capability {c.name} names inputs or outputs the agent does not declare")
             extra = set(c.tools) - tools
             if extra:
                 raise ValueError(f"capability {c.name} uses tools not allowed for the agent: {sorted(extra)}")
@@ -206,7 +220,17 @@ class ToolCall(Contract):
 
 
 class AgentError(Contract):
-    code: Literal["TOOL_FAILED", "TOOL_NOT_ALLOWED", "TOOL_UNAVAILABLE", "SUBAGENT_FAILED", "AGENT_ERROR"]
+    code: Literal[
+        "TOOL_FAILED",
+        "TOOL_NOT_ALLOWED",
+        "TOOL_UNAVAILABLE",
+        "SUBAGENT_FAILED",
+        "AGENT_ERROR",
+        "TIMEOUT",
+        "CANCELLED",
+        "DEPENDENCY_VIOLATION",
+        "INJECTED_FAILURE",
+    ]
     message: str = Field(min_length=1, max_length=4000)
     tool: str | None = None
     exception_type: str | None = None
@@ -280,6 +304,7 @@ class AgentResult(Contract):
     agent_version: str = Field(pattern=SEMVER_PATTERN)
     margatlas_version: str
     survey_id: str | None = None
+    capability: str | None = Field(default=None, description="the capability executed (task mode); null = all")
     state: AgentState
     readiness: ReadinessReport
     outputs: dict[str, str] = Field(default_factory=dict, description="output name -> run id / file / reference")
@@ -310,6 +335,8 @@ class AgentResult(Contract):
             raise ValueError("SKIPPED needs a skip_reason")
         if s is AgentState.REVIEW_REQUIRED and not self.review_reasons:
             raise ValueError("REVIEW_REQUIRED needs review_reasons")
+        if s is AgentState.CANCELLED and not self.errors:
+            raise ValueError("CANCELLED needs the cancellation recorded as an error")
         if s in SUCCESS_STATES and self.confidence is None and not self.confidence_unavailable_reason:
             raise ValueError("a completed result needs confidence metadata or the reason it is unavailable")
         if self.finished_utc < self.started_utc:

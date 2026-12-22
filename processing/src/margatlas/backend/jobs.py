@@ -21,7 +21,7 @@ from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
 from .models import AuditLog, DeviceCalibrationRow, ProcessingJob, Survey
-from .pipeline import PipelineConfig, StageFailed, run_pipeline
+from .pipeline import PipelineConfig, StageCancelled, StageFailed, run_orchestrated
 from .settings_holder import get_settings
 from .storage import Storage
 
@@ -112,6 +112,19 @@ def _calibration_files(s: Session, survey_id: str, work: Path) -> tuple[Path | N
     return dev, mount
 
 
+def job_config(p: dict, dev: Path | None, mount: Path | None) -> PipelineConfig:
+    """Pipeline configuration from job parameters (shared by the worker and the plan endpoint)."""
+    return PipelineConfig(
+        device_cal=dev,
+        mount_cal=mount,
+        damage_model_dir=Path(p["damage_model_dir"]) if p.get("damage_model_dir") else None,
+        asset_model_dir=Path(p["asset_model_dir"]) if p.get("asset_model_dir") else None,
+        fail_at_stage=p.get("fail_at_stage"),
+        max_workers=int(p.get("max_workers") or 1),
+        task_attempts=int(p.get("task_attempts") or 1),
+    )
+
+
 def run_job(sessions, job_id: str) -> str:
     """Execute a claimed job: pipeline + import. Returns the final status."""
     from .importer import import_stages
@@ -126,15 +139,34 @@ def run_job(sessions, job_id: str) -> str:
         work.mkdir(parents=True, exist_ok=True)
         dev, mount = _calibration_files(s, sv.survey_id, work)
         p = j.params or {}
-        cfg = PipelineConfig(
-            device_cal=dev,
-            mount_cal=mount,
-            damage_model_dir=Path(p["damage_model_dir"]) if p.get("damage_model_dir") else None,
-            asset_model_dir=Path(p["asset_model_dir"]) if p.get("asset_model_dir") else None,
-            fail_at_stage=p.get("fail_at_stage"),
-        )
+        cfg = job_config(p, dev, mount)
+        survey_id = sv.survey_id
+    exec_state: dict = {"plan": None, "tasks": [], "result": None}
+
+    def save(**kw) -> None:  # live progress on the job row (own session: visible to the API while running)
+        exec_state.update(kw)
+        with sessions() as s2:
+            jj2 = s2.get(ProcessingJob, job_id)
+            jj2.execution = json.loads(json.dumps(exec_state, default=str))
+            s2.commit()
+
+    def cancelled() -> bool:
+        with sessions() as s2:
+            return bool(s2.get(ProcessingJob, job_id).cancel_requested)
+
+    cfg.on_plan = lambda plan: save(plan=plan.model_dump(mode="json"))
+    cfg.progress = lambda recs: save(tasks=[
+        {k: v for k, v in r.model_dump(mode="json").items() if k != "result"} for r in recs])  # fmt: skip
+    cfg.cancel = cancelled
+    cfg.checkpoint_dir = st.data_dir / "orchestration" / survey_id
     try:
-        stages = run_pipeline(pkg, st.data_dir / "runs", cfg)
+        stages, _plan, result = run_orchestrated(pkg, st.data_dir / "runs", cfg)
+        save(result={k: v for k, v in result.model_dump(mode="json").items() if k != "tasks"})
+        failed = [x for x in stages if x["status"] == "failed"]
+        if failed:
+            raise StageFailed(failed[0]["stage"], failed[0]["error"], stages)
+        if result.state == "cancelled":
+            raise StageCancelled(stages)
         with sessions() as s:
             counts = import_stages(s, j.survey_id, j.id, stages)
             jj = s.get(ProcessingJob, job_id)
@@ -143,6 +175,15 @@ def run_job(sessions, job_id: str) -> str:
             audit(s, None, "job.succeeded", "processing_job", job_id, {"imported": counts})
             s.commit()
         return "succeeded"
+    except StageCancelled as e:
+        with sessions() as s:
+            jj = s.get(ProcessingJob, job_id)
+            jj.status, jj.stages, jj.finished_at, jj.lease_until = "cancelled", e.stages, now(), None
+            jj.error = "cancelled on request"
+            s.get(Survey, jj.survey_id).status = "validated"
+            audit(s, None, "job.cancelled", "processing_job", job_id, {"attempt": jj.attempts})
+            s.commit()
+        return "cancelled"
     except Exception as e:  # noqa: BLE001 - failure recovery path
         stages = e.stages if isinstance(e, StageFailed) else []
         with sessions() as s:

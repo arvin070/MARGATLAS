@@ -199,4 +199,7 @@ def default_registry(tools: ToolRegistry | None = None) -> AgentRegistry:
     for cls in SPECIALISTS:
         reg.register(cls(tools))
     reg.validate()
+    from .graph import validate_graph
+
+    validate_graph(reg)
     return reg

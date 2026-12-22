@@ -1,20 +1,36 @@
-"""Agent 1, the Master Survey Orchestrator: plans the specialist agents in dependency order and runs them one at a
-time (one laptop, 6 GB VRAM), on the shared survey context.
-
-A failure or a block stops only the agents that need that output: each agent checks its own inputs, so independent
-branches still run. The backend job path (``backend/pipeline.run_pipeline``) is unchanged by M21.
-"""
+"""Agent 1, the Master Survey Orchestrator (M22): inspects the survey, plans the validated task graph, dispatches
+the tasks to the specialist agents, monitors them, triggers dependants, handles missing inputs and failures, and
+produces one consolidated survey result. The backend processing job runs through it (``backend/pipeline.py``)."""
 
 from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from ..contracts.agents import AgentSpec, AgentState, Capability, ResourceRequirements
+from ..contracts.agents import AgentSpec, Capability, ResourceRequirements
 from .base import AgentContext, BaseAgent, Outcome, SubagentFailure
+from .executor import ExecutionOptions, execute_plan
+from .planner import plan_survey
 from .tools import ToolSession
 
 if TYPE_CHECKING:
     from .registry import AgentRegistry
+
+
+def orchestrate(
+    ctx: AgentContext,
+    registry: AgentRegistry,
+    targets: list[str] | None = None,
+    *,
+    max_workers: int = 1,
+    max_attempts: int = 1,
+    allow_gpu: bool = False,
+    timeouts: dict[str, float] | None = None,
+    options: ExecutionOptions | None = None,
+):
+    """Plan and execute: returns (ExecutionPlan, SurveyResult)."""
+    plan = plan_survey(ctx, registry, targets, max_workers=max_workers, max_attempts=max_attempts,
+                       allow_gpu=allow_gpu, timeouts=timeouts)  # fmt: skip
+    return plan, execute_plan(plan, ctx, registry, options)
 
 
 class MasterSurveyOrchestrator(BaseAgent):
@@ -22,55 +38,49 @@ class MasterSurveyOrchestrator(BaseAgent):
         agent_id="master_survey_orchestrator",
         number=1,
         name="Master Survey Orchestrator",
-        version="0.1.0",
-        role="Plans the specialist agents for one survey from their declared dependencies, runs them sequentially, "
-        "and reports every agent's state with the reasons; never runs an agent whose inputs are missing.",
+        version="0.2.0",
+        role="Inspects the survey package, plans the validated task graph (scientific prerequisites enforced), "
+        "dispatches tasks to the specialist agents with bounded parallelism and exclusive model / GPU / database "
+        "slots, retries, times out, checkpoints and consolidates the survey result.",
         capabilities=[
-            Capability(name="dependency_planning", description="topological order over requires / after"),
-            Capability(name="sequential_execution", description="one agent at a time on the shared context"),
-            Capability(name="state_aggregation", description="per-agent states, blocks and review reasons"),
+            Capability(name="survey_inspection", description="camera / GNSS / IMU, calibrations, models"),
+            Capability(name="dependency_planning", description="deterministic plan over the validated task graph"),
+            Capability(name="task_dispatch", description="bounded parallel execution with resource slots"),
+            Capability(name="result_consolidation", description="one SurveyResult with every task's state"),
         ],
-        resources=ResourceRequirements(peak_ram_basis="the largest agent it runs; agents run one at a time"),
+        resources=ResourceRequirements(peak_ram_basis="the largest task it runs; default one task at a time"),
         validation_evidence="synthetic_only",
-        validation_ref="processing/tests/test_agents.py (parity with the backend pipeline on synthetic surveys)",
-        reuses="backend pipeline stage order (M14)",
-        never=["mark an agent completed that did not run", "approve anything"],
+        validation_ref="processing/tests/test_orchestration.py (synthetic complete / partial / failing surveys)",
+        reuses="M14 job queue and pipeline stage names",
+        never=["dispatch a task whose prerequisites failed or are missing", "approve anything"],
     )
+
+    include: list[str] | None = None  # targets (None = the processing tasks)
 
     def __init__(self, tools, registry: AgentRegistry):
         super().__init__(tools)
         self.registry = registry
 
+    def applicable(self, ctx):
+        return None if ctx.package is not None else "no survey package"
+
     def run(self, ctx: AgentContext, tools: ToolSession, out: Outcome) -> None:
-        ctx.producers = self.registry.producers()
-        order = self.registry.plan(include=self.include)
-        states: dict[str, str] = {}
-        for aid in order:
-            res = self.registry.get(aid).execute(ctx, ctx.params)
-            states[aid] = res.state.value
-            if res.state is AgentState.REVIEW_REQUIRED:
-                out.review_reasons += [f"{aid}: {r}" for r in res.review_reasons]
+        plan, res = orchestrate(ctx, self.registry, self.include, max_workers=int(ctx.params.get("max_workers", 1)))
         out.details = {
-            "plan": order,
-            "states": states,
-            "counts": {
-                s.value: sum(v == s.value for v in states.values()) for s in AgentState if s.value in states.values()
-            },
-            "blocked": {
-                a: [m.model_dump() for m in ctx.results[a].readiness.missing]
-                for a, s in states.items()
-                if s == AgentState.BLOCKED.value
-            },  # fmt: skip
-            "skipped": {a: ctx.results[a].skip_reason for a, s in states.items() if s == AgentState.SKIPPED.value},
+            "plan_id": plan.plan_id,
+            "plan": [t.task for t in plan.tasks],
+            "states": {r.task: r.state.value for r in res.tasks},
+            "result_state": res.state,
+            "skipped": res.skipped,
+            "blocked": res.blocked,
+            "failed": res.failed,
             "missing_capabilities": {
-                a: [c.model_dump() for c in ctx.results[a].missing_capabilities]
-                for a in states
-                if ctx.results[a].missing_capabilities
+                r.task: [c.model_dump() for c in r.result.missing_capabilities]
+                for r in res.tasks
+                if r.result and r.result.missing_capabilities
             },  # fmt: skip
         }
-        out.confidence_unavailable_reason = "coordination only; see each agent's result"
-        failed = [a for a, s in states.items() if s == AgentState.FAILED.value]
-        if failed:
-            raise SubagentFailure("; ".join(f"{a}: {ctx.results[a].errors[0].message}" for a in failed))
-
-    include: list[str] | None = None  # restrict the plan (None = every specialist)
+        out.review_reasons += res.review_reasons
+        out.confidence_unavailable_reason = "coordination only; see each task's result"
+        if res.failed:
+            raise SubagentFailure("; ".join(f"{k}: {v}" for k, v in res.failed.items()))

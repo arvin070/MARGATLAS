@@ -1,0 +1,524 @@
+{
+  "$defs": {
+    "CalibrationCheck": {
+      "additionalProperties": false,
+      "properties": {
+        "calibration_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Calibration Id"
+        },
+        "kind": {
+          "enum": [
+            "device",
+            "mount"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "reasons": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Reasons",
+          "type": "array"
+        },
+        "sha256": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Sha256"
+        },
+        "status": {
+          "enum": [
+            "valid",
+            "missing",
+            "invalid",
+            "mismatch"
+          ],
+          "title": "Status",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "status"
+      ],
+      "title": "CalibrationCheck",
+      "type": "object"
+    },
+    "MissingInput": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "reason": {
+          "minLength": 1,
+          "title": "Reason",
+          "type": "string"
+        },
+        "unblock": {
+          "description": "what a person or another agent must do to provide it",
+          "minLength": 1,
+          "title": "Unblock",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "reason",
+        "unblock"
+      ],
+      "title": "MissingInput",
+      "type": "object"
+    },
+    "ModelCheck": {
+      "additionalProperties": false,
+      "properties": {
+        "card_status": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Card Status"
+        },
+        "kind": {
+          "enum": [
+            "damage",
+            "asset"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "model_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Model Id"
+        },
+        "reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Reason"
+        },
+        "status": {
+          "enum": [
+            "valid",
+            "not_configured",
+            "invalid"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "weights_sha256": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Weights Sha256"
+        }
+      },
+      "required": [
+        "kind",
+        "status"
+      ],
+      "title": "ModelCheck",
+      "type": "object"
+    },
+    "PlannedTask": {
+      "additionalProperties": false,
+      "properties": {
+        "agent_id": {
+          "title": "Agent Id",
+          "type": "string"
+        },
+        "capability": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Capability"
+        },
+        "depends_on": {
+          "description": "tasks whose success is required",
+          "items": {
+            "type": "string"
+          },
+          "title": "Depends On",
+          "type": "array"
+        },
+        "device": {
+          "default": "none",
+          "enum": [
+            "cpu",
+            "cuda",
+            "none"
+          ],
+          "title": "Device",
+          "type": "string"
+        },
+        "max_attempts": {
+          "default": 1,
+          "maximum": 5,
+          "minimum": 1,
+          "title": "Max Attempts",
+          "type": "integer"
+        },
+        "predicted_state": {
+          "enum": [
+            "READY",
+            "BLOCKED",
+            "SKIPPED"
+          ],
+          "title": "Predicted State",
+          "type": "string"
+        },
+        "reasons": {
+          "items": {
+            "$ref": "#/$defs/MissingInput"
+          },
+          "title": "Reasons",
+          "type": "array"
+        },
+        "resources": {
+          "description": "exclusive slots held while running",
+          "items": {
+            "type": "string"
+          },
+          "title": "Resources",
+          "type": "array"
+        },
+        "skip_reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Skip Reason"
+        },
+        "task": {
+          "pattern": "^[a-z][a-z0-9_]*$",
+          "title": "Task",
+          "type": "string"
+        },
+        "task_id": {
+          "pattern": "^atk_[0-9A-HJKMNP-TV-Z]{26}$",
+          "title": "Task Id",
+          "type": "string"
+        },
+        "timeout_s": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Timeout S"
+        },
+        "uses_if_available": {
+          "description": "tasks whose outputs are optional",
+          "items": {
+            "type": "string"
+          },
+          "title": "Uses If Available",
+          "type": "array"
+        },
+        "visual": {
+          "default": false,
+          "title": "Visual",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "task_id",
+        "task",
+        "agent_id",
+        "capability",
+        "predicted_state"
+      ],
+      "title": "PlannedTask",
+      "type": "object"
+    },
+    "StreamInfo": {
+      "additionalProperties": false,
+      "properties": {
+        "note": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Note"
+        },
+        "present": {
+          "title": "Present",
+          "type": "boolean"
+        },
+        "rows": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "data rows in the CSV stream; null for video",
+          "title": "Rows"
+        },
+        "segments": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "video segments",
+          "title": "Segments"
+        }
+      },
+      "required": [
+        "present"
+      ],
+      "title": "StreamInfo",
+      "type": "object"
+    },
+    "SurveyInspection": {
+      "additionalProperties": false,
+      "properties": {
+        "asset_model": {
+          "$ref": "#/$defs/ModelCheck"
+        },
+        "camera": {
+          "$ref": "#/$defs/StreamInfo"
+        },
+        "damage_model": {
+          "$ref": "#/$defs/ModelCheck"
+        },
+        "data_status": {
+          "title": "Data Status",
+          "type": "string"
+        },
+        "database": {
+          "title": "Database",
+          "type": "boolean"
+        },
+        "detector_runtime": {
+          "enum": [
+            "available",
+            "unavailable"
+          ],
+          "title": "Detector Runtime",
+          "type": "string"
+        },
+        "detector_runtime_reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Detector Runtime Reason"
+        },
+        "device_calibration": {
+          "$ref": "#/$defs/CalibrationCheck"
+        },
+        "gnss": {
+          "$ref": "#/$defs/StreamInfo"
+        },
+        "gpu": {
+          "enum": [
+            "cuda",
+            "cpu"
+          ],
+          "title": "Gpu",
+          "type": "string"
+        },
+        "gpu_reason": {
+          "title": "Gpu Reason",
+          "type": "string"
+        },
+        "imu": {
+          "$ref": "#/$defs/StreamInfo"
+        },
+        "inspected_utc": {
+          "format": "date-time",
+          "title": "Inspected Utc",
+          "type": "string"
+        },
+        "manifest_sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Manifest Sha256",
+          "type": "string"
+        },
+        "mount_calibration": {
+          "$ref": "#/$defs/CalibrationCheck"
+        },
+        "package_errors": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Package Errors",
+          "type": "array"
+        },
+        "package_valid": {
+          "title": "Package Valid",
+          "type": "boolean"
+        },
+        "survey_id": {
+          "title": "Survey Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "survey_id",
+        "data_status",
+        "manifest_sha256",
+        "package_valid",
+        "camera",
+        "gnss",
+        "imu",
+        "device_calibration",
+        "mount_calibration",
+        "damage_model",
+        "asset_model",
+        "database",
+        "detector_runtime",
+        "gpu",
+        "gpu_reason",
+        "inspected_utc"
+      ],
+      "title": "SurveyInspection",
+      "type": "object"
+    }
+  },
+  "$id": "https://margatlas.local/schemas/ExecutionPlan.v0.1.0.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "created_utc": {
+      "format": "date-time",
+      "title": "Created Utc",
+      "type": "string"
+    },
+    "graph_version": {
+      "title": "Graph Version",
+      "type": "string"
+    },
+    "inspection": {
+      "$ref": "#/$defs/SurveyInspection"
+    },
+    "max_workers": {
+      "maximum": 8,
+      "minimum": 1,
+      "title": "Max Workers",
+      "type": "integer"
+    },
+    "plan_id": {
+      "pattern": "^apl_[0-9A-HJKMNP-TV-Z]{26}$",
+      "title": "Plan Id",
+      "type": "string"
+    },
+    "planner": {
+      "const": "deterministic",
+      "title": "Planner",
+      "type": "string"
+    },
+    "survey_id": {
+      "title": "Survey Id",
+      "type": "string"
+    },
+    "targets": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Targets",
+      "type": "array"
+    },
+    "tasks": {
+      "items": {
+        "$ref": "#/$defs/PlannedTask"
+      },
+      "title": "Tasks",
+      "type": "array"
+    }
+  },
+  "required": [
+    "plan_id",
+    "survey_id",
+    "graph_version",
+    "planner",
+    "inspection",
+    "tasks",
+    "max_workers",
+    "created_utc"
+  ],
+  "title": "ExecutionPlan",
+  "type": "object"
+}
