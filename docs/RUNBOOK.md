@@ -34,7 +34,8 @@ MARGATLAS_STACK=/tmp/mstack/stack.json npm run test:integration   # against a ru
 
 ```bash
 cd processing
-uv run --extra backend --extra reports python ../scripts/dashboard_stack.py --dir /tmp/mstack --port 8765 --seed-history
+uv run --extra backend --extra reports python ../scripts/dashboard_stack.py --dir /tmp/mstack --port 8765 --seed-history --seed-video
+# --seed-video: synthetic video survey, TEST-DOUBLE detections (needs ffmpeg)
 # READY -> http://127.0.0.1:8765/app/ ; local test accounts in /tmp/mstack/stack.json (never commit it); Ctrl-C stops
 ```
 

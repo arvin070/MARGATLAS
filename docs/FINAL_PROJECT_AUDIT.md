@@ -124,7 +124,9 @@ Two views, both measured:
 
 * **Registered:** 14.
 * **Executed their tools in the e2e run:** 13 (all except the Infrastructure Asset Agent).
-* **Operational in today's demo stack:** 5.
+* **Operational in today's demo stack:** 5. After the demo fix (2026-12-23, `scripts/demo.sh` with `--seed-video`):
+  **9**. Computer Vision, Road Geometry, Geospatial Intelligence and Road Damage now run on the synthetic video
+  survey; the Road Damage input there is a labelled test double, not a model result.
 * **Field validated:** 0.
 
 **Inter-agent communication:**
@@ -246,9 +248,12 @@ Plus hazard verification, evidence integrity and uncertainty: completed on both 
   * Tests: `test_safety.py`, three new (ranking, engineer confirmation, weight 1 = off, English and Tamil CoWorker
     output with the minus sign, grounded).
   * Executed: `scripts/check.sh` 434 passed, 1 skipped; dashboard 45 + 14 passed.
-* **Demo readiness gap.** `scripts/demo.sh` seeds only sensors-only surveys, so the live dashboard shows no detection,
-  tracking, geolocation or width, and 9 of 14 agents as "registered only". The visual chain is shown only by
-  `scripts/e2e_demo.py` and `examples/e2e/`.
+* ~~**Demo readiness gap.**~~ **Fixed after the audit (2026-12-23).** `scripts/demo.sh` seeded only sensors-only
+  surveys, so the live dashboard showed no detection, tracking, geolocation or width, and 9 of 14 agents as
+  "registered only". It now also seeds a SYNTHETIC video survey with SYNTHETIC calibrations, whose detector output is
+  a labelled TEST DOUBLE (`--seed-video`; see §4 note). Re-run 2026-12-23: 14 registered / **9 operational** / 0 field
+  validated. Still registered only: the orchestrator and the three on-request agents (the tier finding below) and the
+  Infrastructure Asset Agent (no asset model). The width engine still measured 0 widths (finding above).
 * **Width has never measured a width inside the full system** (0 / 870 on synthetic package video).
 * The Control Centre's "operational" tier ignores on-request agents and the orchestrator.
 * The CoWorker page's example questions do not include the M25 questions.

@@ -74,7 +74,7 @@ scripts/setup_endeavouros.sh                          # reports missing tools; -
 cd processing && uv sync --locked --extra vision --extra backend --extra reports && cd ..
 cd frontend && npm ci && npm run build && cd ..
 scripts/check.sh                                      # full quality gate
-scripts/demo.sh                                       # demo stack with two synthetic surveys → http://127.0.0.1:8765/app/
+scripts/demo.sh                                       # demo stack with three synthetic surveys (one with video) → http://127.0.0.1:8765/app/
 ```
 
 Requirements: Linux (tested on EndeavourOS), uv 0.13.15, Python 3.12, Node ≥ 20.18, PostgreSQL server binaries,

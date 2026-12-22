@@ -6,7 +6,10 @@
 2. Run the end-to-end demonstration and keep its report and exports as the fallback:
    `cd processing && uv run --extra backend --extra reports python ../scripts/e2e_demo.py`. It takes about 4 min and
    writes `docs/e2e/<date>/e2e_report.json` and `examples/e2e/*`.
-3. Start the live dashboard: `scripts/demo.sh`, then open http://127.0.0.1:8765/app/. The pages to show are *Agents*,
+3. Start the live dashboard: `scripts/demo.sh` (about 1 min to seed; needs ffmpeg), then open
+   http://127.0.0.1:8765/app/. It seeds three SYNTHETIC surveys: two sensors-only surveys of the same road (history)
+   and one video survey, selected by default, whose detections are a labelled TEST DOUBLE (projected synthetic
+   potholes, model status `test_double_not_a_model`). Say so if you show the detections. The pages to show are *Agents*,
    *Road safety*, *Road map* (with the hazard record's *Evidence verification*), *CoWorker* and *Downloads*.
 4. The two-minute script with timings, visuals and narration is in [STORYBOARD.md](STORYBOARD.md). The M19 script
    below is still valid for the core product.
@@ -14,7 +17,8 @@
 # Two-minute hackathon demonstration (M19 version)
 
 Start it with `scripts/demo.sh`, then open http://127.0.0.1:8765/app/ and sign in as `engineer` with the password
-from the printed `stack.json`. The demo data are **two synthetic surveys of the same synthetic road**, and the
+from the printed `stack.json`. The demo data are **two synthetic surveys of the same synthetic road** plus one synthetic video survey with
+test-double detections (select a sensors-only survey for *Survey history*), and the
 dashboard shows a violet "synthetic" band throughout; say so on stage. Rehearse with a stopwatch: the timings below
 add up to 120 s.
 

@@ -263,6 +263,13 @@ database. `scripts/benchmark_m27_pipeline_vs_agents.py` compares the orchestrato
 many surveys (it fixes an M14 bug found by the e2e run). Status of every component and agent:
 [FINAL_STATUS.md](FINAL_STATUS.md).
 
+## Post-audit fix: demo stack with a video survey
+
+`scripts/dashboard_stack.py --seed-video` (used by `scripts/demo.sh`) uploads a SYNTHETIC video package, registers
+SYNTHETIC device and mount calibrations through the API, registers a test-double model card by id in
+`<state>/models`, and runs the worker with the detector replaced by projected synthetic potholes for that job only.
+It reuses the M24 scenario helpers in `processing/tests/test_agents.py`, as `scripts/e2e_demo.py` does.
+
 ## Post-audit fix F1 — registered model ids (`backend/model_store.py`)
 
 The API names models by id: a single path component resolved inside the model root (`MARGATLAS_MODEL_ROOT`, default

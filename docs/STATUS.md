@@ -956,3 +956,26 @@ The steps are in FIELD_SURVEY_REPORT.md.
 ### Not run
 * The live demo was not re-run, so the new scores of the demo's vibration candidates were not observed. The
   expected value is 31–35 (P3), by arithmetic.
+
+## Post-audit fix: demo readiness gap — **fixed (2026-12-23)**
+
+### Delivered
+* `scripts/dashboard_stack.py --seed-video`, now passed by `scripts/demo.sh`: a third SYNTHETIC survey with video and
+  SYNTHETIC calibrations. Its detector output is a labelled TEST DOUBLE (model card `test_double_not_a_model`,
+  registered by id in the stack's own model root). `stack.json` gains `video_survey_id`.
+* DEMO, RUNBOOK, README, ARCHITECTURE and FINAL_PROJECT_AUDIT updated.
+
+### Verified (executed 2026-12-23, this laptop)
+| Check | Result |
+|---|---|
+| `scripts/demo.sh` (port 8771) | 3 surveys processed (worker `succeeded` ×3), READY in about 1 min |
+| `GET /agents` | 14 registered / **9 operational** (was 5) / 0 field validated |
+| Video survey tasks | damage 10 test-double detections (review required), tracking, geolocation (2 objects), hazards 2, width completed with 0 narrow sections; asset BLOCKED (no asset model) |
+| Dashboard in the browser | video survey selected by default; Agents page 9 operational; Road map shows 2 damage records, 2 hazards, 23 width samples |
+| ruff | clean |
+
+### Not done
+* No automated test for `--seed-video` (it is exercised only by starting the stack).
+* The orchestrator and the on-request agents still show "registered only" (separate audit finding); the asset agent
+  stays blocked; width still measured no width.
+
