@@ -1,0 +1,165 @@
+{
+ "date_utc": "2026-12-22T15:16:28.716533+00:00",
+ "evidence": "system_measurement on SYNTHETIC packages",
+ "legacy_code": "git b26e9e6 (M21, run_pipeline before M22)",
+ "workloads": {
+  "sensors_180s": {
+   "wall_s_median": {
+    "pipeline": 3.95,
+    "agents": 2.83
+   },
+   "wall_s_all": {
+    "pipeline": [
+     3.95,
+     3.92,
+     3.98
+    ],
+    "agents": [
+     2.83,
+     2.82,
+     2.84
+    ]
+   },
+   "overhead_s": -1.12,
+   "stage_outcomes": {
+    "align": {
+     "pipeline": "ran",
+     "agents": "ran"
+    },
+    "assessment": {
+     "pipeline": "ran",
+     "agents": "ran"
+    },
+    "asset_detection": {
+     "pipeline": "skipped",
+     "agents": "skipped"
+    },
+    "damage_detection": {
+     "pipeline": "skipped",
+     "agents": "skipped"
+    },
+    "geolocation": {
+     "pipeline": "skipped",
+     "agents": "skipped"
+    },
+    "hazards": {
+     "pipeline": "ran",
+     "agents": "ran"
+    },
+    "ingest": {
+     "pipeline": "ran",
+     "agents": "ran"
+    },
+    "motion": {
+     "pipeline": "ran",
+     "agents": "ran"
+    },
+    "orient": {
+     "pipeline": "skipped",
+     "agents": "skipped"
+    },
+    "tracking": {
+     "pipeline": "skipped",
+     "agents": "skipped"
+    },
+    "width": {
+     "pipeline": "skipped",
+     "agents": "skipped"
+    }
+   },
+   "run_ids_identical_for_stages_that_ran": true
+  },
+  "video_width_60s": {
+   "wall_s_median": {
+    "pipeline": 15.73,
+    "agents": 14.8
+   },
+   "wall_s_all": {
+    "pipeline": [
+     16.05,
+     15.58,
+     15.73
+    ],
+    "agents": [
+     14.66,
+     14.8,
+     14.8
+    ]
+   },
+   "overhead_s": -0.94,
+   "stage_outcomes": {
+    "align": {
+     "pipeline": "ran",
+     "agents": "ran"
+    },
+    "assessment": {
+     "pipeline": "ran",
+     "agents": "ran"
+    },
+    "asset_detection": {
+     "pipeline": "skipped",
+     "agents": "skipped"
+    },
+    "damage_detection": {
+     "pipeline": "skipped",
+     "agents": "skipped"
+    },
+    "geolocation": {
+     "pipeline": "skipped",
+     "agents": "skipped"
+    },
+    "hazards": {
+     "pipeline": "ran",
+     "agents": "ran"
+    },
+    "ingest": {
+     "pipeline": "ran",
+     "agents": "ran"
+    },
+    "motion": {
+     "pipeline": "ran",
+     "agents": "ran"
+    },
+    "orient": {
+     "pipeline": "ran",
+     "agents": "ran"
+    },
+    "tracking": {
+     "pipeline": "skipped",
+     "agents": "skipped"
+    },
+    "width": {
+     "pipeline": "ran",
+     "agents": "ran"
+    }
+   },
+   "run_ids_identical_for_stages_that_ran": true
+  }
+ },
+ "failure_isolation_width_injected": {
+  "pipeline": {
+   "failed_stage": "width",
+   "stages_completed": [
+    "ingest",
+    "align",
+    "orient",
+    "motion"
+   ],
+   "n_completed": 4,
+   "error": null
+  },
+  "agents": {
+   "failed_stage": "width",
+   "stages_completed": [
+    "ingest",
+    "align",
+    "orient",
+    "motion",
+    "hazards",
+    "assessment"
+   ],
+   "n_completed": 6,
+   "error": null
+  }
+ }
+}

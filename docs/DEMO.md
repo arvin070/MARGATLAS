@@ -1,4 +1,17 @@
-# Two-minute hackathon demonstration (M19)
+# Hackathon demonstration (updated M27)
+
+## Preparation (on the presenting laptop, offline)
+
+1. Run the full check once: `scripts/check.sh` (about 4 min).
+2. Run the end-to-end demonstration and keep its report and exports as the fallback:
+   `cd processing && uv run --extra backend --extra reports python ../scripts/e2e_demo.py`. It takes about 4 min and
+   writes `docs/e2e/<date>/e2e_report.json` and `examples/e2e/*`.
+3. Start the live dashboard: `scripts/demo.sh`, then open http://127.0.0.1:8765/app/. The pages to show are *Agents*,
+   *Road safety*, *Road map* (with the hazard record's *Evidence verification*), *CoWorker* and *Downloads*.
+4. The two-minute script with timings, visuals and narration is in [STORYBOARD.md](STORYBOARD.md). The M19 script
+   below is still valid for the core product.
+
+# Two-minute hackathon demonstration (M19 version)
 
 Start it with `scripts/demo.sh`, then open http://127.0.0.1:8765/app/ and sign in as `engineer` with the password
 from the printed `stack.json`. The demo data are **two synthetic surveys of the same synthetic road**, and the

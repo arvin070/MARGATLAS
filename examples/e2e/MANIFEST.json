@@ -1,0 +1,48 @@
+{
+ "what": "M27 end-to-end demonstration exports: SYNTHETIC survey, TEST-DOUBLE detections; not a field result",
+ "survey_id": "svy_YCSRRYZAGG0SW99TS8E7A6ZVGG",
+ "exports": {
+  "margatlas_svy_YCSRRYZAGG0SW99TS8E7A6ZVGG_SYNTHETIC.geojson": {
+   "bytes": 874820,
+   "fingerprint": "a70ab869c24be4ac0474d2004362a0cc9c50cd738539612994199a103ba927d2",
+   "features": 882,
+   "fingerprint_inside": true
+  },
+  "margatlas_svy_YCSRRYZAGG0SW99TS8E7A6ZVGG_SYNTHETIC.kml": {
+   "bytes": 4075464,
+   "fingerprint": "a70ab869c24be4ac0474d2004362a0cc9c50cd738539612994199a103ba927d2",
+   "gdal_layers": {
+    "Road alignment (travelled path)": 1,
+    "Road segments": 3,
+    "Road defects": 2,
+    "Road safety hazards": 2,
+    "Carriageway width samples": 870,
+    "Position uncertainty (95 % circles)": 4
+   }
+  },
+  "margatlas_svy_YCSRRYZAGG0SW99TS8E7A6ZVGG_SYNTHETIC.kmz": {
+   "bytes": 362119,
+   "fingerprint": "a70ab869c24be4ac0474d2004362a0cc9c50cd738539612994199a103ba927d2",
+   "gdal_layers": {
+    "Road alignment (travelled path)": 1,
+    "Road segments": 3,
+    "Road defects": 2,
+    "Road safety hazards": 2,
+    "Carriageway width samples": 870,
+    "Position uncertainty (95 % circles)": 4
+   }
+  },
+  "margatlas_report_svy_YCSRRYZAGG0SW99TS8E7A6ZVGG_SYNTHETIC.html": {
+   "bytes": 694789,
+   "fingerprint": "a70ab869c24be4ac0474d2004362a0cc9c50cd738539612994199a103ba927d2",
+   "fingerprint_inside": true
+  },
+  "margatlas_report_svy_YCSRRYZAGG0SW99TS8E7A6ZVGG_SYNTHETIC.pdf": {
+   "bytes": 212755,
+   "fingerprint": "a70ab869c24be4ac0474d2004362a0cc9c50cd738539612994199a103ba927d2",
+   "pages": 17,
+   "fingerprint_inside": true,
+   "says_synthetic": true
+  }
+ }
+}

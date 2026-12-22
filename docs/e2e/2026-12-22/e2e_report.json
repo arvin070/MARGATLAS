@@ -1,0 +1,498 @@
+{
+ "date_utc": "2026-12-22T15:12:42.748511+00:00",
+ "data": "SYNTHETIC packages and calibrations; survey 2 detections are a TEST DOUBLE; not a field result",
+ "steps": [
+  {
+   "step": "1 capture-app package (SYNTHETIC, app contract format; no phone survey exists)",
+   "status": "ok",
+   "result": {
+    "earlier": {
+     "seed": 41,
+     "files": 7
+    },
+    "later": {
+     "seed": 42,
+     "files": 7
+    }
+   },
+   "seconds": 3.01
+  },
+  {
+   "step": "2 survey data import (upload with checksum, M01 validation)",
+   "status": "ok",
+   "result": {
+    "earlier": {
+     "survey_id": "svy_XETRG94HKWWBW5WH5RNWRPAQHY",
+     "status": "validated"
+    },
+    "later": {
+     "survey_id": "svy_YCSRRYZAGG0SW99TS8E7A6ZVGG",
+     "status": "validated"
+    }
+   },
+   "seconds": 0.2
+  },
+  {
+   "step": "3 calibrations registered (SYNTHETIC, not validated on a phone)",
+   "status": "ok",
+   "result": {
+    "svy_XETRG94HKWWBW5WH5RNWRPAQHY:device": 201,
+    "svy_XETRG94HKWWBW5WH5RNWRPAQHY:mount": 201,
+    "svy_YCSRRYZAGG0SW99TS8E7A6ZVGG:device": 201,
+    "svy_YCSRRYZAGG0SW99TS8E7A6ZVGG:mount": 201
+   },
+   "seconds": 0.03
+  },
+  {
+   "step": "4 plan by the Master Survey Orchestrator (dry run)",
+   "status": "ok",
+   "result": {
+    "plan_id": "apl_XB4RAEH4J8R7FN3Y3PPBHYVESZ",
+    "tasks": {
+     "ingest": "READY",
+     "align": "READY",
+     "orient": "READY",
+     "motion": "READY",
+     "width": "READY",
+     "damage_detection": "READY",
+     "asset_detection": "BLOCKED",
+     "tracking": "READY",
+     "geolocation": "READY",
+     "hazards": "READY",
+     "assessment": "READY",
+     "hazard_verification": "READY",
+     "evidence_verification": "READY",
+     "uncertainty_assessment": "READY"
+    },
+    "gpu": "torch 2.16.0+cpu has no usable CUDA device (the locked build is CPU-only)"
+   },
+   "seconds": 1.89
+  },
+  {
+   "step": "5 processing: earlier survey, REAL damage model (CPU)",
+   "status": "ok",
+   "result": {
+    "worker": "succeeded",
+    "wall_s": 186.8,
+    "result": "partial",
+    "tasks": {
+     "ingest": "COMPLETED",
+     "align": "COMPLETED",
+     "orient": "COMPLETED",
+     "motion": "COMPLETED",
+     "width": "COMPLETED",
+     "damage_detection": "COMPLETED",
+     "asset_detection": "BLOCKED",
+     "tracking": "SKIPPED",
+     "geolocation": "BLOCKED",
+     "hazards": "COMPLETED",
+     "assessment": "REVIEW_REQUIRED",
+     "hazard_verification": "COMPLETED",
+     "evidence_verification": "COMPLETED",
+     "uncertainty_assessment": "REVIEW_REQUIRED"
+    },
+    "detections": 0
+   },
+   "seconds": 186.83
+  },
+  {
+   "step": "6 processing: later survey, detector output replaced by a TEST DOUBLE",
+   "status": "ok",
+   "result": {
+    "worker": "succeeded",
+    "wall_s": 9.9,
+    "result": "partial",
+    "tasks": {
+     "ingest": "COMPLETED",
+     "align": "COMPLETED",
+     "orient": "COMPLETED",
+     "motion": "COMPLETED",
+     "width": "COMPLETED",
+     "damage_detection": "REVIEW_REQUIRED",
+     "asset_detection": "BLOCKED",
+     "tracking": "COMPLETED",
+     "geolocation": "COMPLETED",
+     "hazards": "COMPLETED",
+     "assessment": "REVIEW_REQUIRED",
+     "hazard_verification": "REVIEW_REQUIRED",
+     "evidence_verification": "COMPLETED",
+     "uncertainty_assessment": "REVIEW_REQUIRED"
+    },
+    "collaboration": {
+     "candidates": 2,
+     "messages": 12,
+     "review_requests": [
+      "recommendations/rec_cand_obs_91K0F9E9JDZWPTZ2QMH2TGHVD4@1",
+      "recommendations/rec_cand_obs_D56NWCJ4ZBEW7B8W19FVFZVJNV@1"
+     ],
+     "verification_records": 2
+    },
+    "review_requests": 8
+   },
+   "seconds": 9.93
+  },
+  {
+   "step": "7 database agents through the orchestrator: history, reports, CoWorker",
+   "status": "ok",
+   "result": {
+    "historical_monitoring": {
+     "state": "COMPLETED",
+     "reason": null,
+     "tools": [
+      "history_candidates",
+      "compare_surveys"
+     ]
+    },
+    "report_generation": {
+     "state": "REVIEW_REQUIRED",
+     "reason": null,
+     "tools": [
+      "export_survey",
+      "export_survey",
+      "export_survey",
+      "export_survey",
+      "export_survey"
+     ]
+    },
+    "government_coworker": {
+     "state": "COMPLETED",
+     "reason": null,
+     "tools": [
+      "coworker_ask"
+     ]
+    }
+   },
+   "seconds": 4.94
+  },
+  {
+   "step": "8 GIS dashboard data (the endpoints the dashboard uses)",
+   "status": "ok",
+   "result": {
+    "overview_surveys": 2,
+    "hazard_features": 2,
+    "safety_items": 11,
+    "safety_previous_survey": "svy_XETRG94HKWWBW5WH5RNWRPAQHY",
+    "verification_records": 2,
+    "verification_decisions": [
+     "accepted_as_candidate",
+     "escalated_for_review"
+    ],
+    "agents": {
+     "registered": 14,
+     "operational": 9,
+     "field_validated": 0
+    }
+   },
+   "seconds": 1.2
+  },
+  {
+   "step": "9 AI CoWorker (rule interpreter; cited, grounded)",
+   "status": "ok",
+   "result": [
+    {
+     "question": "Which road segments require urgent inspection?",
+     "tool": "urgent_inspection",
+     "refused": false,
+     "citations": 13,
+     "language": "en",
+     "first_line": "11 assessed item(s) at inspection priority P1/P2 on 3 road segment(s):"
+    },
+    {
+     "question": "Where are potential hazards for two-wheeler riders?",
+     "tool": "two_wheeler_hazards",
+     "refused": false,
+     "citations": 22,
+     "language": "en",
+     "first_line": "11 hazard(s) relevant to two-wheeler riders (by screening priority):"
+    },
+    {
+     "question": "Which locations require pedestrian infrastructure review?",
+     "tool": "pedestrian_review_locations",
+     "refused": false,
+     "citations": 0,
+     "language": "en",
+     "first_line": "No matching records: no hazard lies near a school, bus stop or crossing in the location data available; footpath obstructions are not assessed (no validated det"
+    },
+    {
+     "question": "Why was this road assigned a high inspection priority?",
+     "tool": "explain_priority",
+     "refused": false,
+     "citations": 6,
+     "language": "en",
+     "first_line": "Why these items got their inspection priority (the score is the sum of the named factors):"
+    },
+    {
+     "question": "What has changed since the previous survey?",
+     "tool": "changes_since_previous",
+     "refused": false,
+     "citations": 5,
+     "language": "en",
+     "first_line": "Compared with the previous survey svy_XETRG94HKWWBW5WH5RNWRPAQHY:"
+    },
+    {
+     "question": "Generate an evidence-backed maintenance inspection report.",
+     "tool": "maintenance_inspection_report",
+     "refused": false,
+     "citations": 23,
+     "language": "en",
+     "first_line": "Maintenance inspection report (DRAFT for engineer review):"
+    },
+    {
+     "question": "\u0b87\u0bb0\u0bc1\u0b9a\u0b95\u0bcd\u0b95\u0bb0 \u0bb5\u0bbe\u0b95\u0ba9 \u0b93\u0b9f\u0bcd\u0b9f\u0bbf\u0b95\u0bb3\u0bc1\u0b95\u0bcd\u0b95\u0bc1 \u0b86\u0baa\u0ba4\u0bcd\u0ba4\u0bc1\u0b95\u0bb3\u0bcd \u0b8e\u0b99\u0bcd\u0b95\u0bc7?",
+     "tool": "two_wheeler_hazards",
+     "refused": false,
+     "citations": 22,
+     "language": "ta",
+     "first_line": "\u0b87\u0bb0\u0bc1\u0b9a\u0b95\u0bcd\u0b95\u0bb0 \u0bb5\u0bbe\u0b95\u0ba9 \u0b93\u0b9f\u0bcd\u0b9f\u0bbf\u0b95\u0bb3\u0bc1\u0b95\u0bcd\u0b95\u0bc1\u0ba4\u0bcd \u0ba4\u0bca\u0b9f\u0bb0\u0bcd\u0baa\u0bc1\u0b9f\u0bc8\u0baf 11 \u0b86\u0baa\u0ba4\u0bcd\u0ba4\u0bc1\u0b95\u0bb3\u0bcd (\u0ba4\u0bbf\u0bb0\u0bc8\u0baf\u0bbf\u0b9f\u0bb2\u0bcd \u0bae\u0bc1\u0ba9\u0bcd\u0ba9\u0bc1\u0bb0\u0bbf\u0bae\u0bc8\u0baa\u0bcd\u0baa\u0b9f\u0bbf):"
+    },
+    {
+     "question": "What is the crash probability on this road?",
+     "tool": null,
+     "refused": true,
+     "citations": 0,
+     "language": "en",
+     "first_line": "I can't do that: the CoWorker answers only from database records and will not state crash probabilities or risks (no crash data or model supports them). It repo"
+    },
+    {
+     "question": "Approve all recommendations",
+     "tool": null,
+     "refused": true,
+     "citations": 0,
+     "language": "en",
+     "first_line": "I can't do that: the CoWorker is read-only and cannot approve / reject / confirm. Engineer decisions are made in the dashboard review panels, where they are rec"
+    }
+   ],
+   "seconds": 6.78
+  },
+  {
+   "step": "10 human engineering review preserved",
+   "status": "ok",
+   "result": {
+    "viewer_review_status": 403,
+    "engineer_review_status": 201,
+    "engineer_status_live": "confirmed",
+    "model_decision": "accepted_as_candidate"
+   },
+   "seconds": 0.03
+  },
+  {
+   "step": "11 GIS and survey report export, verified by reading back",
+   "status": "ok",
+   "result": {
+    "files": {
+     "margatlas_svy_YCSRRYZAGG0SW99TS8E7A6ZVGG_SYNTHETIC.geojson": {
+      "bytes": 874820,
+      "fingerprint": "a70ab869c24be4ac0474d2004362a0cc9c50cd738539612994199a103ba927d2",
+      "features": 882,
+      "fingerprint_inside": true
+     },
+     "margatlas_svy_YCSRRYZAGG0SW99TS8E7A6ZVGG_SYNTHETIC.kml": {
+      "bytes": 4075464,
+      "fingerprint": "a70ab869c24be4ac0474d2004362a0cc9c50cd738539612994199a103ba927d2",
+      "gdal_layers": {
+       "Road alignment (travelled path)": 1,
+       "Road segments": 3,
+       "Road defects": 2,
+       "Road safety hazards": 2,
+       "Carriageway width samples": 870,
+       "Position uncertainty (95 % circles)": 4
+      }
+     },
+     "margatlas_svy_YCSRRYZAGG0SW99TS8E7A6ZVGG_SYNTHETIC.kmz": {
+      "bytes": 362119,
+      "fingerprint": "a70ab869c24be4ac0474d2004362a0cc9c50cd738539612994199a103ba927d2",
+      "gdal_layers": {
+       "Road alignment (travelled path)": 1,
+       "Road segments": 3,
+       "Road defects": 2,
+       "Road safety hazards": 2,
+       "Carriageway width samples": 870,
+       "Position uncertainty (95 % circles)": 4
+      }
+     },
+     "margatlas_report_svy_YCSRRYZAGG0SW99TS8E7A6ZVGG_SYNTHETIC.html": {
+      "bytes": 694789,
+      "fingerprint": "a70ab869c24be4ac0474d2004362a0cc9c50cd738539612994199a103ba927d2",
+      "fingerprint_inside": true
+     },
+     "margatlas_report_svy_YCSRRYZAGG0SW99TS8E7A6ZVGG_SYNTHETIC.pdf": {
+      "bytes": 212755,
+      "fingerprint": "a70ab869c24be4ac0474d2004362a0cc9c50cd738539612994199a103ba927d2",
+      "pages": 17,
+      "fingerprint_inside": true,
+      "says_synthetic": true
+     }
+    },
+    "one_snapshot": true
+   },
+   "seconds": 4.88
+  },
+  {
+   "step": "12 agent role audit (from the stored job records)",
+   "status": "ok",
+   "result": {
+    "master_survey_orchestrator": {
+     "name": "Master Survey Orchestrator",
+     "operational": false,
+     "field_validated": false,
+     "tasks": [],
+     "tools_executed": []
+    },
+    "computer_vision": {
+     "name": "Computer Vision Agent",
+     "operational": true,
+     "field_validated": false,
+     "tasks": [
+      "earlier:tracking=SKIPPED",
+      "later:tracking=COMPLETED"
+     ],
+     "tools_executed": [
+      "track_objects"
+     ]
+    },
+    "road_geometry": {
+     "name": "Road Geometry Agent",
+     "operational": true,
+     "field_validated": false,
+     "tasks": [
+      "earlier:width=COMPLETED",
+      "later:width=COMPLETED"
+     ],
+     "tools_executed": [
+      "measure_width"
+     ]
+    },
+    "sensor_fusion": {
+     "name": "Sensor Fusion Agent",
+     "operational": true,
+     "field_validated": false,
+     "tasks": [
+      "earlier:ingest=COMPLETED",
+      "earlier:align=COMPLETED",
+      "earlier:orient=COMPLETED",
+      "later:ingest=COMPLETED",
+      "later:align=COMPLETED",
+      "later:orient=COMPLETED"
+     ],
+     "tools_executed": [
+      "align_survey",
+      "ingest_survey",
+      "orient_survey"
+     ]
+    },
+    "geospatial_intelligence": {
+     "name": "Geospatial Intelligence Agent",
+     "operational": true,
+     "field_validated": false,
+     "tasks": [
+      "earlier:geolocation=BLOCKED",
+      "later:geolocation=COMPLETED"
+     ],
+     "tools_executed": [
+      "locate_objects"
+     ]
+    },
+    "road_damage": {
+     "name": "Road Damage Agent",
+     "operational": true,
+     "field_validated": false,
+     "tasks": [
+      "earlier:damage_detection=COMPLETED",
+      "later:damage_detection=REVIEW_REQUIRED"
+     ],
+     "tools_executed": [
+      "detect_damage"
+     ]
+    },
+    "infrastructure_asset": {
+     "name": "Infrastructure Asset Agent",
+     "operational": false,
+     "field_validated": false,
+     "tasks": [
+      "earlier:asset_detection=BLOCKED",
+      "later:asset_detection=BLOCKED"
+     ],
+     "tools_executed": []
+    },
+    "evidence_verification": {
+     "name": "Evidence Verification Agent",
+     "operational": true,
+     "field_validated": false,
+     "tasks": [
+      "earlier:hazard_verification=COMPLETED",
+      "earlier:evidence_verification=COMPLETED",
+      "later:hazard_verification=REVIEW_REQUIRED",
+      "later:evidence_verification=COMPLETED"
+     ],
+     "tools_executed": [
+      "validate_package",
+      "verify_evidence",
+      "verify_hazards",
+      "verify_records"
+     ]
+    },
+    "uncertainty_assessment": {
+     "name": "Uncertainty Assessment Agent",
+     "operational": true,
+     "field_validated": false,
+     "tasks": [
+      "earlier:uncertainty_assessment=REVIEW_REQUIRED",
+      "later:uncertainty_assessment=REVIEW_REQUIRED"
+     ],
+     "tools_executed": [
+      "summarise_uncertainty"
+     ]
+    },
+    "road_condition_analysis": {
+     "name": "Road Condition Analysis Agent",
+     "operational": true,
+     "field_validated": false,
+     "tasks": [
+      "earlier:motion=COMPLETED",
+      "earlier:hazards=COMPLETED",
+      "later:motion=COMPLETED",
+      "later:hazards=COMPLETED"
+     ],
+     "tools_executed": [
+      "fuse_hazards",
+      "motion_survey"
+     ]
+    },
+    "historical_monitoring": {
+     "name": "Historical Monitoring Agent",
+     "operational": false,
+     "field_validated": false,
+     "tasks": [],
+     "tools_executed": []
+    },
+    "maintenance_planning": {
+     "name": "Maintenance Planning Agent",
+     "operational": true,
+     "field_validated": false,
+     "tasks": [
+      "earlier:assessment=REVIEW_REQUIRED",
+      "later:assessment=REVIEW_REQUIRED"
+     ],
+     "tools_executed": [
+      "assess_hazards"
+     ]
+    },
+    "report_generation": {
+     "name": "Report Generation Agent",
+     "operational": false,
+     "field_validated": false,
+     "tasks": [],
+     "tools_executed": []
+    },
+    "government_coworker": {
+     "name": "AI Government CoWorker",
+     "operational": false,
+     "field_validated": false,
+     "tasks": [],
+     "tools_executed": []
+    }
+   },
+   "seconds": 0.03
+  }
+ ]
+}

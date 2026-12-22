@@ -79,6 +79,17 @@ class DeviceCalibrationRow(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
 
 
+class SurveyCalibration(Base):
+    """M27: which calibrations apply to which survey (many-to-many; one calibration serves many surveys)."""
+
+    __tablename__ = "survey_calibrations"
+    survey_id: Mapped[str] = mapped_column(ForeignKey("surveys.survey_id"), primary_key=True)
+    calibration_id: Mapped[str] = mapped_column(ForeignKey("device_calibrations.calibration_id"), primary_key=True)
+    kind: Mapped[str] = mapped_column(String(16))
+    registered_by: Mapped[int | None] = mapped_column(ForeignKey("users.id"), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
 class ProcessingJob(Base):
     __tablename__ = "processing_jobs"
     id: Mapped[str] = mapped_column(String(36), primary_key=True)

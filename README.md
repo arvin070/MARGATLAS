@@ -2,11 +2,13 @@
 
 **Low-cost smartphone road surveying and road-safety hazard intelligence.** Road Safety Hackathon 2027
 
-> **Honest status (2026-12-20).** The software runs end to end, from phone package to processing, engineer review,
-> GIS export, history and evaluation, and every module is tested. **But no field survey has been carried out:** all
-> data in this repository is synthetic or from a public dataset, and is labelled as such. The road-damage detector
-> does **not** meet its targets on the public RDD2022 test set, and the Android app has run only on an emulator.
-> Read [docs/EVALUATION.md](docs/EVALUATION.md) and the blocker list at the end before relying on anything here.
+> **Honest status (2026-12-22, M27).** The software runs end to end on this laptop: survey package → import →
+> Master Survey Orchestrator and 14 agents → verification → road-safety indicators → dashboard → CoWorker → GIS and
+> report exports, with engineer review kept separate. Every module is tested. **But no field survey has been carried
+> out:** all data in this repository is synthetic or from a public dataset, and is labelled as such. **No component is
+> field validated.** The road-damage detector does **not** meet its targets on RDD2022, there is no asset model, and
+> the Android app has run only on an emulator. Start with [docs/FINAL_STATUS.md](docs/FINAL_STATUS.md),
+> [docs/EVALUATION_M27.md](docs/EVALUATION_M27.md) and [docs/LIMITATIONS.md](docs/LIMITATIONS.md).
 
 ## Hackathon theme and problem
 
@@ -42,10 +44,11 @@ it cannot approve or change anything.
  Android capture app (Kotlin, CameraX, GNSS, IMU, offline)            docs/MOBILE.md
         │  checksummed survey package (.zip, contracts v0.1.0)
         ▼
- FastAPI backend + PostgreSQL/PostGIS + job queue (single machine)     docs/BACKEND.md, docs/DEPLOYMENT.md
-        │  worker runs the processing pipeline (Python, CPU):
+ FastAPI backend + PostgreSQL/PostGIS + job queue (single machine)     docs/BACKEND.md, docs/DEPLOYMENT.md, docs/API.md
+        │  worker → Master Survey Orchestrator (validated task graph, 14 agents)  docs/ORCHESTRATION.md, docs/AGENTS.md
         │  M03 ingest/sync → M04 alignment/chainage → M05 orientation → M11 vibration → M08 width
         │  → M06/M07 detection → M09 tracking → M10 geolocation → M12 hazard fusion → M13 assessment
+        │  → M24 verification → integrity + uncertainty; agents share evidence (M23)   docs/MESSAGING.md
         ▼
  Records with evidence, uncertainty, provenance, review status (append-only reviews + audit log)
         │
@@ -56,7 +59,8 @@ it cannot approve or change anything.
         ├─ M20 CoWorker: questions → allow-listed read-only tools → cited answers       docs/COWORKER.md
         ├─ M21–M23 agents: 14 deterministic agents, orchestration, shared intelligence  docs/AGENTS.md, ORCHESTRATION.md, MESSAGING.md
         ├─ M24 evidence verification and conflict resolution                           docs/VERIFICATION.md
-        └─ M25 road-safety indicators for two-wheelers and pedestrians (screening)      docs/SAFETY.md
+        ├─ M25 road-safety indicators for two-wheelers and pedestrians (screening)      docs/SAFETY.md
+        └─ M26 Agent Control Centre, telemetry, health, redacted logs                 docs/OBSERVABILITY.md
 ```
 
 Details: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) (module list and design decisions), and
@@ -81,9 +85,11 @@ ZIP. Guides:
 * [RUNBOOK](docs/RUNBOOK.md): processing and testing commands;
 * [MODELS](docs/MODELS.md): model and dataset acquisition and licensing;
 * [TROUBLESHOOTING](docs/TROUBLESHOOTING.md);
-* [DEMO](docs/DEMO.md): two-minute demonstration script.
+* [DEMO](docs/DEMO.md) and [STORYBOARD](docs/STORYBOARD.md): reproducible demonstration and the two-minute script;
+* [API](docs/API.md): every endpoint with its permission (generated).
 
-Example survey package and GIS exports (synthetic): [examples/](examples/).
+Example survey package and GIS exports (synthetic): [examples/](examples/); the M27 end-to-end exports (synthetic survey,
+test-double detections): [examples/e2e/](examples/e2e/).
 
 ## Data requirements
 
@@ -109,7 +115,7 @@ Example survey package and GIS exports (synthetic): [examples/](examples/).
   measuring wheel, high-visibility vests and RTK GNSS access. **Prices have not been researched for this
   document:** obtain local quotes. No cost-effectiveness against manual inspection has been measured.
 
-## Actual evaluation results (summary of [docs/EVALUATION.md](docs/EVALUATION.md))
+## Actual evaluation results (summary of [docs/EVALUATION_M27.md](docs/EVALUATION_M27.md))
 
 | Measure | Evidence | Result | Target (provisional) |
 |---|---|---|---|
@@ -121,6 +127,10 @@ Example survey package and GIS exports (synthetic): [examples/](examples/).
 | Hazard fusion precision / recall | synthetic | 0.88 precision; potholes driven over 1.0, avoided 0.8, at night 0.5 | — |
 | Offline processing | this laptop, network blocked | passed, 0 connection attempts | — |
 | CoWorker question routing (held-out paraphrases, 14) | synthetic records | rule interpreter 0.29; local Qwen3 8B (CPU) 1.00; 0 fabricated citations | — |
+| M24 verification baselines (camera / IMU / multimodal precision) | synthetic scenario, test-double detections | 1.0 / 0.5 / 1.0 | — |
+| Processing latency | this laptop, synthetic input (M26) | 2.0 s/km sensors only; 38.4 s/km with width; 875 s/km with CPU damage detection; peak 1.3 GiB | — |
+| Agent orchestration vs original pipeline | this laptop (M27) | identical run ids; failure isolation 6 vs 4 stages completed; 20 fault-injected runs, 0 crashes | — |
+| End-to-end workflow (M27) | two synthetic surveys, real detector + test double | 12 / 12 steps; 31 agent tasks: 27 succeeded, 3 blocked with reasons, 1 skipped, 0 failed | — |
 | **Field validation** | — | **none** | — |
 | Battery, phone storage, offline capture on a phone | — | **not measured** | — |
 
@@ -162,18 +172,20 @@ No result here concerns crash or casualty reduction; that would need a longitudi
 
 ## Remaining blockers
 
-See [docs/STATUS.md](docs/STATUS.md) for the full status. Main blockers:
-* no field pilot;
+See [docs/FINAL_STATUS.md](docs/FINAL_STATUS.md) for the classification of every component and agent, and
+[docs/FIELD_SURVEY_REPORT.md](docs/FIELD_SURVEY_REPORT.md) for what the pilot needs. Main blockers:
+* no authorised field pilot (no real phone recording, no validated calibration, no reference measurements);
 * the detector is below target;
 * no labelled asset data;
 * the app is untested on real devices;
 * the Docker Compose stack has not been run (PostGIS is tested in CI only);
 * the face / plate detector is inactive;
 * team contributions have not been provided;
+* the GPU is unused (CPU-only torch build) and the Tamil wording is unreviewed;
 * the release keystore and store publishing are not set up.
 
 Docs index: [ARCHITECTURE](docs/ARCHITECTURE.md) · [STATUS](docs/STATUS.md) · [ROADMAP](docs/ROADMAP.md) ·
 [CONTRACTS](docs/CONTRACTS.md) · [MOBILE](docs/MOBILE.md) · [BACKEND](docs/BACKEND.md) · [DASHBOARD](docs/DASHBOARD.md) ·
 [EXPORTS](docs/EXPORTS.md) · [HISTORY](docs/HISTORY.md) · [EVALUATION](docs/EVALUATION.md) · [SECURITY](docs/SECURITY.md) ·
-[PILOT_PROTOCOL](docs/PILOT_PROTOCOL.md) · [COWORKER](docs/COWORKER.md) · [AGENTS](docs/AGENTS.md) · [ORCHESTRATION](docs/ORCHESTRATION.md) · [MESSAGING](docs/MESSAGING.md) · [VERIFICATION](docs/VERIFICATION.md) · [SAFETY](docs/SAFETY.md) · module docs (INGEST, ALIGNMENT, CALIBRATION, DAMAGE, ASSETS, WIDTH, TRACKING,
+[PILOT_PROTOCOL](docs/PILOT_PROTOCOL.md) · [COWORKER](docs/COWORKER.md) · [AGENTS](docs/AGENTS.md) · [ORCHESTRATION](docs/ORCHESTRATION.md) · [MESSAGING](docs/MESSAGING.md) · [VERIFICATION](docs/VERIFICATION.md) · [SAFETY](docs/SAFETY.md) · [OBSERVABILITY](docs/OBSERVABILITY.md) · [API](docs/API.md) · [EVALUATION_M27](docs/EVALUATION_M27.md) · [FIELD_SURVEY_REPORT](docs/FIELD_SURVEY_REPORT.md) · [FINAL_STATUS](docs/FINAL_STATUS.md) · [LIMITATIONS](docs/LIMITATIONS.md) · [STORYBOARD](docs/STORYBOARD.md) · module docs (INGEST, ALIGNMENT, CALIBRATION, DAMAGE, ASSETS, WIDTH, TRACKING,
 POSITIONING, MOTION, HAZARD_FUSION, ASSESSMENT) in `docs/`.

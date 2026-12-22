@@ -93,6 +93,10 @@ now calls the same functions, so the agents and the API share one implementation
 
 ## The 14 agents: actual implementation status (2026-12-22)
 
+**M27 audit:** the end-to-end run re-audited every role from stored task records; see
+[FINAL_STATUS.md](FINAL_STATUS.md#agent-role-audit-m27-end-to-end-run-2026-12-22-two-synthetic-surveys). 13 of 14 agents executed
+their tools; the Infrastructure Asset Agent is BLOCKED (no asset model). The table below is the M21 record.
+
 "Executed" means it ran in a test or a recorded run on this laptop. Every run used **synthetic** surveys.
 
 | # | Agent | Wraps | Tools on this laptop | Executed (state reached) | Validation evidence | Gaps |

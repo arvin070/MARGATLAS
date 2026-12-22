@@ -255,6 +255,14 @@ executor; detector model cache (one large model per process); memory-bounded con
 `/agents/health`, `/surveys/{id}/agents`; dashboard *Agents* (Agent Control Centre). Details:
 [OBSERVABILITY.md](OBSERVABILITY.md).
 
+## Implemented (M27) — end-to-end integration
+
+`scripts/e2e_demo.py` runs the whole workflow through the real API, worker, orchestrator and agents on a throw-away
+database. `scripts/benchmark_m27_pipeline_vs_agents.py` compares the orchestrator with the pre-M22 pipeline from git.
+`scripts/make_api_doc.py` generates [API.md](API.md). Migration `0006_survey_calibrations` lets one calibration serve
+many surveys (it fixes an M14 bug found by the e2e run). Status of every component and agent:
+[FINAL_STATUS.md](FINAL_STATUS.md).
+
 ## Design decisions
 
 * One package directory per survey, CSV for high-rate streams (append-friendly on the phone, streamable

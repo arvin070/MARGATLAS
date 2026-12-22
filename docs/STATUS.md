@@ -875,3 +875,41 @@ a regression test was added.
 * The CUDA path is not executed (CPU-only torch build; the GPU has 5.8 GiB free).
 * The API's LLM use (Ollama) is outside the orchestrator's large-model slot and was not profiled.
 * Synthetic workloads only.
+
+## M27 — End-to-end multi-agent integration and field validation — **integration done; field validation BLOCKED (2026-12-22)**
+
+### Delivered
+* `scripts/e2e_demo.py`: the complete workflow through the real API, worker, orchestrator and agents on this laptop:
+  * two synthetic surveys of one road, the real damage model on one, a labelled test double on the other;
+  * database agents, dashboard endpoints, CoWorker (English / Tamil), human review;
+  * GIS / report export verified by reading back.
+
+  Report: `docs/e2e/2026-12-22/e2e_report.json`; exports in `examples/e2e/`.
+* Agent role audit of all 14 agents from stored task records (FINAL_STATUS.md): 13 executed their tools; the
+  Infrastructure Asset Agent is BLOCKED.
+* Original pipeline (git `b26e9e6`) vs orchestration benchmark (`docs/benchmarks/m27/`).
+* Generated API documentation (`docs/API.md`).
+* Documentation: EVALUATION_M27, FIELD_SURVEY_REPORT, FINAL_STATUS (component classification), LIMITATIONS,
+  STORYBOARD; DEMO, DEPLOYMENT, MODELS, README, ARCHITECTURE and AGENTS updated.
+
+### Found and fixed by the end-to-end run
+**M14 calibration registration:** the calibration id was the primary key and the row held one survey id, so
+registering the same phone / mount calibration for a second survey silently removed it from the first. The first e2e
+run showed survey 1's orientation and width BLOCKED as a result. The fix is migration `0006_survey_calibrations`
+(many-to-many; re-registering different content under the same id gives 409), with a regression test.
+
+### Verified (executed 2026-12-22, this laptop)
+| Check | Result |
+|---|---|
+| End-to-end demonstration | 12 / 12 steps ok in 3 min 42 s; 31 agent tasks: 27 succeeded, 3 blocked with reasons, 1 skipped, 0 failed; exports: one fingerprint, GDAL reads 6 KML / KMZ layers, PDF 17 pages marked SYNTHETIC |
+| Pipeline vs agents | identical run ids; agents 2.83 vs 3.95 s and 14.80 vs 15.73 s (median of 3; cause not isolated, not claimed); failure isolation 6 vs 4 stages completed |
+| Full gate `scripts/check.sh` | 417 passed, 1 skipped (PostGIS locally); dashboard 45 + 14 passed |
+| Android `scripts/check_mobile.sh` (JVM tests re-run) | APK build OK; 18 JVM tests passed; 2 Kotlin packages VALID; instrumented tests not run (no device / emulator attached) |
+
+### BLOCKED (cannot be done by the development assistant)
+* the authorised pilot survey, real phone recordings, validated calibrations, independent reference measurements and
+  battery measurement;
+* every field metric;
+* the asset model (no labelled data).
+
+The steps are in FIELD_SURVEY_REPORT.md.

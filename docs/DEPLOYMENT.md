@@ -83,3 +83,20 @@ Real `.env` files are git-ignored and excluded from Docker builds and from the r
 * Backups of the database and storage volumes.
 * Retention rules for raw video agreed with the road authority.
 * An external security review. See SECURITY.md for the remaining risks.
+
+## Agents, orchestration and observability (M21–M27)
+
+* **Migrations:** `margatlas backend migrate` applies 0004 (job execution record, cancel flag), 0005 (agent messages
+  and shared records, append-only), and 0006 (survey ↔ calibration links; existing links are copied).
+* **Worker:** unchanged command (`margatlas backend worker`). Each job runs through the Master Survey Orchestrator.
+  * Structured, redacted logs go to `<data_dir>/logs/agents.jsonl`.
+  * Checkpoints go to `<data_dir>/orchestration/<survey_id>/`.
+  * Job parameters `max_workers` (1–4, capped by available RAM) and `task_attempts` (1–3).
+* **Health:** `GET /agents/health` (engineer / admin) checks database, worker leases, disk, memory, GPU, torch CUDA,
+  ffmpeg, detector runtime, local LLM and agent tools.
+* **Optional:**
+  * `MARGATLAS_SAFETY_CONFIG=<json>` for the M25 priority weights;
+  * `MARGATLAS_COWORKER_LLM=ollama:qwen3:8b` for the local CoWorker interpreter (CPU).
+* **End-to-end check of a deployment:**
+  `cd processing && uv run --extra backend --extra reports python ../scripts/e2e_demo.py` (throw-away database;
+  synthetic data).

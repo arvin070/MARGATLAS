@@ -439,16 +439,23 @@ def create_app(settings: Settings) -> FastAPI:
         js = json.loads(rec.model_dump_json())
         import hashlib
 
-        s.merge(
-            DeviceCalibrationRow(
-                calibration_id=rec.calibration_id,
-                kind=body.kind,
-                survey_id=survey_id,
-                record=js,
-                record_sha256=hashlib.sha256(json.dumps(js, sort_keys=True).encode()).hexdigest(),
-                created_at=datetime.now(UTC),
-            )
-        )
+        from .models import SurveyCalibration
+
+        sha = hashlib.sha256(json.dumps(js, sort_keys=True).encode()).hexdigest()
+        cur = s.get(DeviceCalibrationRow, rec.calibration_id)
+        if cur is not None and cur.record_sha256 != sha:
+            raise HTTPException(409, f"calibration {rec.calibration_id} is already registered with different content")
+        if cur is None:
+            s.add(DeviceCalibrationRow(calibration_id=rec.calibration_id, kind=body.kind, survey_id=survey_id, record=js,
+                                       record_sha256=sha, created_at=datetime.now(UTC)))  # fmt: skip
+            s.flush()
+        old = [link for link in s.scalars(select(SurveyCalibration).where(SurveyCalibration.survey_id == survey_id,
+               SurveyCalibration.kind == body.kind)) if link.calibration_id != rec.calibration_id]  # fmt: skip
+        for link in old:  # one device and one mount calibration per survey: the newer registration replaces it
+            s.delete(link)
+        if s.get(SurveyCalibration, (survey_id, rec.calibration_id)) is None:
+            s.add(SurveyCalibration(survey_id=survey_id, calibration_id=rec.calibration_id, kind=body.kind,
+                                    registered_by=u.id, created_at=datetime.now(UTC)))  # fmt: skip
         audit(
             s,
             u.id,

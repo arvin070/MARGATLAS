@@ -102,7 +102,10 @@ def claim(s: Session, lease_s: int, worker: str | None = None) -> ProcessingJob 
 
 def _calibration_files(s: Session, survey_id: str, work: Path) -> tuple[Path | None, Path | None]:
     dev = mount = None
-    for c in s.scalars(select(DeviceCalibrationRow).where(DeviceCalibrationRow.survey_id == survey_id)):
+    from .models import SurveyCalibration
+
+    linked = select(SurveyCalibration.calibration_id).where(SurveyCalibration.survey_id == survey_id)
+    for c in s.scalars(select(DeviceCalibrationRow).where(DeviceCalibrationRow.calibration_id.in_(linked))):
         p = work / f"{c.kind}_{c.calibration_id}.json"
         p.write_text(json.dumps(c.record))
         if c.kind == "device":

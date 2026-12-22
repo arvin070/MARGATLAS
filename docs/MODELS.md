@@ -45,3 +45,17 @@ are **below the provisional targets**, and the model has not been validated on M
   report). A model without a measured evaluation is flagged `MODEL_UNVALIDATED`.
 * Before adding a dataset, read its licence at the official source and record it in the research note.
   Non-commercial (for example RDD2020 on Mendeley, CC BY-NC 3.0) or unlicensed data is not used.
+
+## Runtime model handling (M26)
+
+* One detector is cached per worker process; loading a different model evicts the first, so two large models are
+  never resident together. The orchestrator's `large_model` slot keeps detection and the CoWorker's model calls apart
+  within a job.
+* **Device selection reads the actual GPU state.**
+  * With the locked CPU-only torch build (`vision` extra) the detector runs on the CPU at batch 1, with that reason
+    recorded.
+  * With the `vision-cuda` extra and the team's permission, the batch size is chosen by profiling one forward pass
+    against the measured free VRAM (80 % headroom, at most 8). A CUDA error falls back to the CPU.
+  * The CUDA path has not been executed on this laptop.
+* The model is never chosen automatically: an engineer configures `damage_model_dir` for each processing request.
+  Weights are verified against the model card's SHA-256 before use.
